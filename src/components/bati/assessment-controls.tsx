@@ -1,0 +1,62 @@
+import {useState} from 'react';
+import {Link,useBlocker} from '@tanstack/react-router';
+import {ArrowLeft,ChevronLeft,ChevronRight,Save,RefreshCw,LockKeyhole,CheckCircle2,Clock,ShieldAlert} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {completion,evaluationSchema,isResolved,type Assessment,type Control} from '@/features/assessments/model';
+import type {WorkspaceData} from '@/features/assessments/queries';
+import {useEvaluationDraft} from '@/features/assessments/use-evaluation-draft';
+import type {DashboardRole} from '@/features/bati/model';
+import {AppLayout} from './layout';
+import {DemoBanner,Empty,Panel,Progress} from './primitives';
+
+export function AssessmentControls({data,assessment,role,demo}:{data:WorkspaceData;assessment:Assessment;role:DashboardRole;demo:boolean}){
+  const controls=data.controls.filter(c=>c.methodology_version_id===assessment.methodology_version_id);
+  const services=data.services.filter(s=>s.methodology_version_id===assessment.methodology_version_id);
+  const evaluations=data.evaluations.filter(e=>e.assessment_id===assessment.id);
+  const progress=completion(controls,evaluations);
+  const [selected,setSelected]=useState(controls[0]?.id??''),[service,setService]=useState(''),[search,setSearch]=useState(''),[outstanding,setOutstanding]=useState(false);
+  const filtered=controls.filter(c=>(!service||c.service_id===service)&&(!search||`${c.control_id} ${c.requirement}`.toLowerCase().includes(search.toLowerCase()))&&(!outstanding||!isResolved(evaluations.find(e=>e.control_id===c.id))));
+  const control=controls.find(c=>c.id===selected);
+  const ownRoles=data.roles.filter(r=>r.user_id===data.userId).map(r=>r.role);
+  const editable=!demo&&role!=='client'&&assessment.lifecycle_status==='In Progress'&&!assessment.paused&&(ownRoles.includes('super_admin')||(ownRoles.includes('assessor')&&data.assignments.some(a=>a.assessment_id===assessment.id&&a.assessor_id===data.userId)));
+  const name=data.profiles.find(p=>p.id===data.userId)?.display_name;
+  const organization=data.organizations.find(o=>o.id===assessment.organization_id);
+  return <AppLayout role={role} section="assessments" demo={demo} {...(name?{name}:{})}>
+    <div className="page-heading"><div><Button variant="link" className="p-0 h-auto mb-3" asChild><Link to={demo?'/demo/$role/$section':'/$role/$section'} params={{role,section:'assessments'}}><ArrowLeft/>Assessments</Link></Button><h1>{assessment.reference}</h1><p>{organization?.name} · {assessment.period} · {assessment.lifecycle_status}{assessment.paused?' · Paused':''}</p></div><span className="badge">{editable?'Assessment input':'Read only'}</span></div>
+    {(demo||assessment.is_demo)&&<DemoBanner/>}
+    <div className="assessment-context"><div><small>Scope</small><p>{assessment.scope||'Scope not recorded'}</p></div><div><small>Assessment lead</small><p>{data.profiles.find(p=>p.id===data.assignments.find(a=>a.assessment_id===assessment.id&&a.is_lead)?.assessor_id)?.display_name||'Unassigned'}</p></div><div><small>Assessment period</small><p>{assessment.start_date??'Not scheduled'} — {assessment.end_date??'Not scheduled'}</p></div></div>
+    <div className="methodology-summary"><div><strong>{progress.percent}%</strong><span>Completion</span></div><div><strong>{progress.assessed}/{progress.total}</strong><span>Resolved controls</span></div><div><strong>{progress.applicable}</strong><span>Applicable</span></div><div><strong>{progress.excluded}</strong><span>Excluded</span></div><div><strong>{progress.outstanding}</strong><span>Outstanding</span></div></div><div className="mb-6"><Progress value={progress.percent}/></div>
+    <details className="assessment-service-progress"><summary>Service completion</summary><div className="service-progress-grid">{services.map(s=>{const p=completion(controls.filter(c=>c.service_id===s.id),evaluations);return <div key={s.id}><div className="flex justify-between gap-2 mb-2"><strong>{s.code}</strong><span>{p.assessed}/{p.total} · {p.percent}%</span></div><Progress value={p.percent}/></div>})}</div></details>
+    <div className="assessment-filters"><label className="field grow">Search controls<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Control ID or requirement"/></label><label className="field">Service<select value={service} onChange={e=>setService(e.target.value)}><option value="">All services</option>{services.map(s=><option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></label><label className="check-field"><input type="checkbox" checked={outstanding} onChange={e=>setOutstanding(e.target.checked)}/>Outstanding only</label></div>
+    {control?<ControlSession key={control.id} data={data} assessment={assessment} control={control} filtered={filtered} select={setSelected} editable={editable}/>:<Empty title="No controls available" description="This assessment does not yet have an imported methodology version."/>}
+    <details className="assessment-service-progress mt-6"><summary>Assessment history</summary>{data.history.filter(h=>h.assessment_id===assessment.id).map(h=><div className="summary-row" key={h.id}><span>{h.action}</span><small className="ml-auto">{new Date(h.created_at).toLocaleString()}</small></div>)}{!data.history.some(h=>h.assessment_id===assessment.id)&&<p className="text-sm text-muted-foreground mt-4">No history recorded.</p>}</details>
+  </AppLayout>;
+}
+
+function ControlSession({data,assessment,control,filtered,select,editable}:{data:WorkspaceData;assessment:Assessment;control:Control;filtered:Control[];select:(id:string)=>void;editable:boolean}){
+  const evaluation=data.evaluations.find(e=>e.assessment_id===assessment.id&&e.control_id===control.id);
+  const {draft,update,flush,reload,dirty,state,error}=useEvaluationDraft(assessment.id,control.id,evaluation,editable);
+  const blocker=useBlocker({shouldBlockFn:()=>dirty,enableBeforeUnload:dirty,withResolver:true});
+  const index=filtered.findIndex(c=>c.id===control.id);
+  async function choose(id:string){if(await flush())select(id);}
+  const service=data.services.find(s=>s.id===control.service_id);
+  return <>
+    {blocker.status==='blocked'&&<div className="assessment-modal-backdrop"><section className="assessment-modal compact" role="dialog" aria-modal="true" aria-label="Unsaved control changes"><h2 className="text-xl font-semibold mb-4">Unsaved control changes</h2><div className="flex gap-3"><Button variant="outline" onClick={()=>blocker.reset()}>Stay</Button><Button onClick={async()=>{if(await flush())blocker.proceed();}}>Save and continue</Button></div>{error&&<p className="form-error mt-4" role="alert">{error}</p>}</section></div>}
+    <div className="assessment-console"><section className="control-selector" aria-label="Assessment controls"><div className="control-selector-heading">{filtered.length} controls</div><div className="control-selector-list">{filtered.map(c=>{const e=data.evaluations.find(e=>e.assessment_id===assessment.id&&e.control_id===c.id);return <Button key={c.id} variant="ghost" className={`control-choice ${c.id===control.id?'selected':''}`} onClick={()=>void choose(c.id)}><span className="control-choice-title"><strong>{c.control_id}</strong>{isResolved(e)?<CheckCircle2 className="text-success"/>:<Clock className="text-muted-foreground"/>}</span><span>{c.requirement}</span></Button>})}{!filtered.length&&<p className="p-5 text-sm text-muted-foreground">No matching controls.</p>}</div></section>
+      <Panel title={control.control_id} subtitle={`${service?.code??''} · ${control.trust_dimension}`} action={<span className={`badge ${control.critical?'review':'pending'}`}>{control.critical&&<ShieldAlert size={12}/>} {control.risk_class} · {control.risk_weight}</span>}>
+        <div className="panel-body"><h2 className="control-requirement">{control.requirement}</h2><div className="control-evidence"><small>Minimum evidence</small><p>{control.minimum_evidence}</p><div className="flex flex-wrap gap-5 mt-3"><span>{control.control_area}</span><span>{control.frequency}</span></div></div>
+          {!editable&&<div className="control-readonly"><LockKeyhole size={14}/><span>Read only{assessment.paused?' · Assessment paused':assessment.lifecycle_status!=='In Progress'?` · ${assessment.lifecycle_status}`:''}</span></div>}
+          <form className="form-grid" onSubmit={e=>{e.preventDefault();void flush();}}>
+            <fieldset disabled={!editable} className="form-grid">
+              <div className="form-two-columns"><label className="field">Applicability<select value={draft.applicability} onChange={e=>{const v=evaluationSchema.shape.applicability.safeParse(e.target.value);if(v.success)update({applicability:v.data,...(v.data!=='Yes'?{score:null}:{})});}}>{['Yes','No','Not Yet Determined'].map(v=><option key={v}>{v}</option>)}</select></label><label className="field">Control score<select disabled={draft.applicability!=='Yes'} value={draft.score??''} onChange={e=>update({score:e.target.value===''?null:Number(e.target.value)})}><option value="">Not scored</option>{[0,1,2,3,4].map(v=><option key={v} value={v}>{v}</option>)}</select></label></div>
+              <div className="form-two-columns"><label className="field">Finding severity<select value={draft.finding_severity} onChange={e=>{const v=evaluationSchema.shape.finding_severity.safeParse(e.target.value);if(v.success)update({finding_severity:v.data});}}>{['None','Low','Medium','High','Critical'].map(v=><option key={v}>{v}</option>)}</select></label><label className="field">Test result<select value={draft.test_result} onChange={e=>{const v=evaluationSchema.shape.test_result.safeParse(e.target.value);if(v.success)update({test_result:v.data});}}>{['Pass','Partial','Fail','Not Tested','N/A'].map(v=><option key={v}>{v}</option>)}</select></label><label className="field">Control owner<input maxLength={200} value={draft.control_owner} onChange={e=>update({control_owner:e.target.value})}/></label><label className="field">Due date<input type="date" value={draft.due_date} onChange={e=>update({due_date:e.target.value})}/></label></div>
+              <label className="field">Evidence ID / reference<input maxLength={300} value={draft.evidence_id} onChange={e=>update({evidence_id:e.target.value})}/></label><label className="field">Assessor notes<textarea rows={4} maxLength={10000} value={draft.assessor_notes} onChange={e=>update({assessor_notes:e.target.value})}/></label>
+            </fieldset>
+            {error&&<div role="alert" className="form-error">{error}<div className="flex gap-2 mt-2"><Button variant="outline" size="sm" type="button" onClick={()=>void flush()}><Save/>Retry save</Button><Button variant="outline" size="sm" type="button" onClick={()=>void reload()}><RefreshCw/>Reload saved control</Button></div></div>}
+            <div className="control-editor-footer"><span role="status" className={state==='error'?'text-destructive':'text-muted-foreground'}>{editable?(state==='saved'?'All changes saved':state==='saving'?'Saving…':state==='error'?'Changes not saved':'Unsaved changes'):`Revision ${draft.expected_revision}`}</span><div className="flex gap-2">{editable&&<Button type="submit" variant="outline" size="sm" disabled={!dirty||state==='saving'}><Save/>Save</Button>}<Button type="button" variant="outline" size="icon" aria-label="Previous control" disabled={index<=0} onClick={()=>{const c=filtered[index-1];if(c)void choose(c.id);}}><ChevronLeft/></Button><Button type="button" variant="outline" size="icon" aria-label="Next control" disabled={index<0||index>=filtered.length-1} onClick={()=>{const c=filtered[index+1];if(c)void choose(c.id);}}><ChevronRight/></Button></div></div>
+          </form>
+        </div>
+      </Panel>
+    </div>
+  </>;
+}

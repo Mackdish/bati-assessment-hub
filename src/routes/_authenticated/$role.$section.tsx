@@ -4,6 +4,9 @@ import { WorkspacePage } from '@/components/bati/workspace-page';
 import { workspaceQuery } from '@/features/bati/queries';
 import { batiScore, dashboardForRole, pageNames, roleCanAccess } from '@/features/bati/model';
 import { batiHead, workspaceParams } from '@/features/bati/routing';
+import { assessmentWorkspaceQuery } from '@/features/assessments/queries';
+import type { DashboardRole } from '@/features/bati/model';
+import type { OrganizationRow } from '@/features/bati/demo';
 
 export const Route = createFileRoute('/_authenticated/$role/$section')({
   beforeLoad: ({params}) => workspaceParams(params.role, params.section),
@@ -12,6 +15,7 @@ export const Route = createFileRoute('/_authenticated/$role/$section')({
     const roles = workspace.roles.filter(row => row.user_id === workspace.userId).map(row => row.role);
     if (!roles.length) throw redirect({to:'/auth'});
     if (!roleCanAccess(roles, context.role)) throw redirect({to:'/$role/$section', params:{role:dashboardForRole(roles), section:'dashboard'}});
+    if (context.section === 'assessments') await context.queryClient.ensureQueryData(assessmentWorkspaceQuery);
   },
   head: ({params}) => batiHead(`${params.role} ${pageNames[params.section] ?? 'Workspace'}`, 'Your secure BATI organisation and assessment workspace.'),
   pendingComponent: () => <div className="loading-state">Loading your workspace…</div>,
@@ -26,5 +30,12 @@ function LiveWorkspace() {
     const score = assessment?.ces != null && assessment.eas != null && assessment.oas != null ? batiScore(assessment.ces, assessment.eas, assessment.oas) : null;
     return {id:organization.id, name:organization.name, sector:organization.sector, country:organization.country, status:assessment?.status ?? 'Pending', progress:assessment?.progress ?? 0, assessor:'Not displayed', initials:organization.name.slice(0,2).toUpperCase(), score, activity:new Date(organization.updated_at).toLocaleDateString(), is_demo:organization.is_demo};
   });
-  return <WorkspacePage role={role} section={section} demo={false} rows={rows} name={data.profile?.display_name || 'My account'}/>;
+  const name=data.profile?.display_name || 'My account';
+  if(section==='assessments')return <LiveAssessments role={role} rows={rows} name={name}/>;
+  return <WorkspacePage role={role} section={section} demo={false} rows={rows} name={name}/>;
+}
+
+function LiveAssessments({role,rows,name}:{role:DashboardRole;rows:OrganizationRow[];name:string}){
+  const {data}=useSuspenseQuery(assessmentWorkspaceQuery);
+  return <WorkspacePage role={role} section="assessments" demo={false} rows={rows} name={name} assessmentData={data}/>;
 }

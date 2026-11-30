@@ -9,6 +9,7 @@
 - [x] Repair missing destination routes and verify dashboard navigation (16 tests; desktop/mobile and temporary signed-in administrator checked)
 
 # Phase 2
+- [ ] Continue remixed project: complete assessment pages and verify authenticated workflows
 - [ ] Import exact workbook methodology and 120 controls
 - [ ] Assessment lifecycle, assignments and history
 - [ ] Assessor input autosave and completion tracking

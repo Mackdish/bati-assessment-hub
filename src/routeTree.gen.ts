@@ -14,6 +14,8 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRoleSectionRouteImport } from './routes/_authenticated/$role.$section'
 import { Route as DemoRoleSectionRouteImport } from './routes/demo.$role.$section'
+import { Route as AuthenticatedRoleAssessmentsIdControlsRouteImport } from './routes/_authenticated/$role.assessments.$id.controls'
+import { Route as DemoRoleAssessmentsIdControlsRouteImport } from './routes/demo.$role.assessments.$id.controls'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,18 +42,34 @@ const DemoRoleSectionRoute = DemoRoleSectionRouteImport.update({
   path: '/demo/$role/$section',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRoleAssessmentsIdControlsRoute =
+  AuthenticatedRoleAssessmentsIdControlsRouteImport.update({
+    id: '/$role/assessments/$id/controls',
+    path: '/$role/assessments/$id/controls',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const DemoRoleAssessmentsIdControlsRoute =
+  DemoRoleAssessmentsIdControlsRouteImport.update({
+    id: '/demo/$role/assessments/$id/controls',
+    path: '/demo/$role/assessments/$id/controls',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
+  '/$role/assessments/$id/controls': typeof AuthenticatedRoleAssessmentsIdControlsRoute
+  '/demo/$role/assessments/$id/controls': typeof DemoRoleAssessmentsIdControlsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
+  '/$role/assessments/$id/controls': typeof AuthenticatedRoleAssessmentsIdControlsRoute
+  '/demo/$role/assessments/$id/controls': typeof DemoRoleAssessmentsIdControlsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -60,12 +78,26 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
+  '/_authenticated/$role/assessments/$id/controls': typeof AuthenticatedRoleAssessmentsIdControlsRoute
+  '/demo/$role/assessments/$id/controls': typeof DemoRoleAssessmentsIdControlsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/$role/$section' | '/demo/$role/$section'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/$role/$section'
+    | '/demo/$role/$section'
+    | '/$role/assessments/$id/controls'
+    | '/demo/$role/assessments/$id/controls'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/$role/$section' | '/demo/$role/$section'
+  to:
+    | '/'
+    | '/auth'
+    | '/$role/$section'
+    | '/demo/$role/$section'
+    | '/$role/assessments/$id/controls'
+    | '/demo/$role/assessments/$id/controls'
   id:
     | '__root__'
     | '/'
@@ -73,6 +105,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/$role/$section'
     | '/demo/$role/$section'
+    | '/_authenticated/$role/assessments/$id/controls'
+    | '/demo/$role/assessments/$id/controls'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -80,6 +114,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   DemoRoleSectionRoute: typeof DemoRoleSectionRoute
+  DemoRoleAssessmentsIdControlsRoute: typeof DemoRoleAssessmentsIdControlsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -119,15 +154,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoRoleSectionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/$role/assessments/$id/controls': {
+      id: '/_authenticated/$role/assessments/$id/controls'
+      path: '/$role/assessments/$id/controls'
+      fullPath: '/$role/assessments/$id/controls'
+      preLoaderRoute: typeof AuthenticatedRoleAssessmentsIdControlsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/demo/$role/assessments/$id/controls': {
+      id: '/demo/$role/assessments/$id/controls'
+      path: '/demo/$role/assessments/$id/controls'
+      fullPath: '/demo/$role/assessments/$id/controls'
+      preLoaderRoute: typeof DemoRoleAssessmentsIdControlsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedRoleSectionRoute: typeof AuthenticatedRoleSectionRoute
+  AuthenticatedRoleAssessmentsIdControlsRoute: typeof AuthenticatedRoleAssessmentsIdControlsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRoleSectionRoute: AuthenticatedRoleSectionRoute,
+  AuthenticatedRoleAssessmentsIdControlsRoute:
+    AuthenticatedRoleAssessmentsIdControlsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -138,6 +190,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   DemoRoleSectionRoute: DemoRoleSectionRoute,
+  DemoRoleAssessmentsIdControlsRoute: DemoRoleAssessmentsIdControlsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

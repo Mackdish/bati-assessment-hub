@@ -37,3 +37,4 @@ use the editor.
 - Invitation acceptance grants only a matching unexpired invitation's role and organisation to the authenticated verified email; never trust editable user metadata for privileges.
 - Keep source workbook definitions in a checksum-attributed immutable methodology fixture and versioned read-only tables; evaluations always reference an assessment and that assessment’s methodology version to prevent cross-period score leakage.
 - Save lifecycle/assignments and evaluation revisions through transactional RLS-scoped database functions; completion counts resolved applicability and scored applicable controls, without introducing final BATI calculations.
+- Assessment detail pages use role-aware protected routes and a serial revision-aware autosave queue; block navigation with unsaved changes so rapid edits and failed requests cannot silently discard input.

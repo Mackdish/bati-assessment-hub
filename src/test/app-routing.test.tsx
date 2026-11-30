@@ -15,6 +15,10 @@ describe("App routing", () => {
     ['/demo/admin/organizations', '/demo/$role/$section'],
     ['/demo/client/dashboard', '/demo/$role/$section'],
     ['/demo/assessor/assessments', '/demo/$role/$section'],
+    ['/admin/assessments/20000000-0000-4000-8000-000000000001/controls','/_authenticated/$role/assessments/$id/controls'],
+    ['/client/assessments/20000000-0000-4000-8000-000000000001/controls','/_authenticated/$role/assessments/$id/controls'],
+    ['/assessor/assessments/20000000-0000-4000-8000-000000000001/controls','/_authenticated/$role/assessments/$id/controls'],
+    ['/demo/admin/assessments/20000000-0000-4000-8000-000000000001/controls','/demo/$role/assessments/$id/controls'],
   ])('resolves linked destination %s', (path, routeId) => {
     const router = createRouter({routeTree, context:{queryClient:new QueryClient()}});
     expect(router.matchRoutes(path).at(-1)?.routeId).toBe(routeId);

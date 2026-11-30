@@ -5,14 +5,22 @@ import { demoOrganizations, type OrganizationRow } from '@/features/bati/demo';
 import { AppLayout } from './layout';
 import { Dashboard, OrganizationTable } from './dashboards';
 import { DemoBanner, Empty, Panel } from './primitives';
+import { AssessmentManagement } from './assessment-management';
+import { ControlLibrary } from './control-library';
+import { demoWorkspaceForRole } from '@/features/assessments/demo';
+import { sourceMethodology } from '@/features/assessments/model';
+import type { WorkspaceData } from '@/features/assessments/queries';
 
-export function WorkspacePage({ role, section, demo, name, rows }: {
-  role: DashboardRole; section: string; demo: boolean; name?: string; rows?: OrganizationRow[];
+export function WorkspacePage({ role, section, demo, name, rows, assessmentData }: {
+  role: DashboardRole; section: string; demo: boolean; name?: string; rows?: OrganizationRow[]; assessmentData?: WorkspaceData;
 }) {
   const organizations = rows ?? (demo ? demoOrganizations : []);
   const title = pageNames[section] ?? 'Workspace';
   return <AppLayout role={role} section={section} demo={demo} {...(name ? {name} : {})}>
-    {section === 'dashboard' ? <Dashboard role={role} demo={demo} rows={organizations}/> : <>
+    {section === 'assessments' ? <>
+      {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
+      <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
+    </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} demo={demo} rows={organizations}/> : <>
       <div className="page-heading"><div><h1>{title}</h1><p>Backspace AI Trust™ · {demo ? 'Demonstration workspace' : 'Your secure workspace'}</p></div></div>
       {(demo || organizations.some(row => row.is_demo)) && <DemoBanner/>}
       {section === 'organizations' ? <Panel title="Organisations">
