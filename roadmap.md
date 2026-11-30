@@ -5,3 +5,5 @@
 - [ ] Organisation management, user invitations and settings
 - [ ] Verify flows and tests
 - [ ] Workbook-specific dimensions: awaiting original Excel workbook
+
+- [ ] Repair missing destination routes and verify dashboard navigation

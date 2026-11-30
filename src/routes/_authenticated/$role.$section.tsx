@@ -1,0 +1,30 @@
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { WorkspacePage } from '@/components/bati/workspace-page';
+import { workspaceQuery } from '@/features/bati/queries';
+import { batiScore, dashboardForRole, pageNames, roleCanAccess } from '@/features/bati/model';
+import { batiHead, workspaceParams } from '@/features/bati/routing';
+
+export const Route = createFileRoute('/_authenticated/$role/$section')({
+  beforeLoad: ({params}) => workspaceParams(params.role, params.section),
+  loader: async ({context}) => {
+    const workspace = await context.queryClient.ensureQueryData(workspaceQuery);
+    const roles = workspace.roles.filter(row => row.user_id === workspace.userId).map(row => row.role);
+    if (!roles.length) throw redirect({to:'/auth'});
+    if (!roleCanAccess(roles, context.role)) throw redirect({to:'/$role/$section', params:{role:dashboardForRole(roles), section:'dashboard'}});
+  },
+  head: ({params}) => batiHead(`${params.role} ${pageNames[params.section] ?? 'Workspace'}`, 'Your secure BATI organisation and assessment workspace.'),
+  pendingComponent: () => <div className="loading-state">Loading your workspace…</div>,
+  component: LiveWorkspace,
+});
+
+function LiveWorkspace() {
+  const {role, section} = Route.useRouteContext();
+  const {data} = useSuspenseQuery(workspaceQuery);
+  const rows = data.organizations.map(organization => {
+    const assessment = data.assessments.find(row => row.organization_id === organization.id);
+    const score = assessment?.ces != null && assessment.eas != null && assessment.oas != null ? batiScore(assessment.ces, assessment.eas, assessment.oas) : null;
+    return {id:organization.id, name:organization.name, sector:organization.sector, country:organization.country, status:assessment?.status ?? 'Pending', progress:assessment?.progress ?? 0, assessor:'Not displayed', initials:organization.name.slice(0,2).toUpperCase(), score, activity:new Date(organization.updated_at).toLocaleDateString(), is_demo:organization.is_demo};
+  });
+  return <WorkspacePage role={role} section={section} demo={false} rows={rows} name={data.profile?.display_name || 'My account'}/>;
+}

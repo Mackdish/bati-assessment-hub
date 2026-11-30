@@ -10,33 +10,76 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedRoleSectionRouteImport } from './routes/_authenticated/$role.$section'
+import { Route as DemoRoleSectionRouteImport } from './routes/demo.$role.$section'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRoleSectionRoute =
+  AuthenticatedRoleSectionRouteImport.update({
+    id: '/$role/$section',
+    path: '/$role/$section',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const DemoRoleSectionRoute = DemoRoleSectionRouteImport.update({
+  id: '/demo/$role/$section',
+  path: '/demo/$role/$section',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/$role/$section': typeof AuthenticatedRoleSectionRoute
+  '/demo/$role/$section': typeof DemoRoleSectionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/$role/$section': typeof AuthenticatedRoleSectionRoute
+  '/demo/$role/$section': typeof DemoRoleSectionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/$role/$section': typeof AuthenticatedRoleSectionRoute
+  '/demo/$role/$section': typeof DemoRoleSectionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/auth' | '/$role/$section' | '/demo/$role/$section'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/auth' | '/$role/$section' | '/demo/$role/$section'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/$role/$section'
+    | '/demo/$role/$section'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  DemoRoleSectionRoute: typeof DemoRoleSectionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +91,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/$role/$section': {
+      id: '/_authenticated/$role/$section'
+      path: '/$role/$section'
+      fullPath: '/$role/$section'
+      preLoaderRoute: typeof AuthenticatedRoleSectionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/demo/$role/$section': {
+      id: '/demo/$role/$section'
+      path: '/demo/$role/$section'
+      fullPath: '/demo/$role/$section'
+      preLoaderRoute: typeof DemoRoleSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedRoleSectionRoute: typeof AuthenticatedRoleSectionRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedRoleSectionRoute: AuthenticatedRoleSectionRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  DemoRoleSectionRoute: DemoRoleSectionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
