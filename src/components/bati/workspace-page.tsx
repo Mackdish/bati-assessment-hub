@@ -14,9 +14,9 @@ export function WorkspacePage({ role, section, demo, name, rows }: {
   return <AppLayout role={role} section={section} demo={demo} {...(name ? {name} : {})}>
     {section === 'dashboard' ? <Dashboard role={role} demo={demo} rows={organizations}/> : <>
       <div className="page-heading"><div><h1>{title}</h1><p>Backspace AI Trust™ · {demo ? 'Demonstration workspace' : 'Your secure workspace'}</p></div></div>
-      {demo && <DemoBanner/>}
+      {(demo || organizations.some(row => row.is_demo)) && <DemoBanner/>}
       {section === 'organizations' ? <Panel title="Organisations">
-        {organizations.length ? <OrganizationTable rows={organizations} onView={() => {}}/> : <Empty title="No organisations yet" description="No organisation records are available to your account."/>}
+        {organizations.length ? <OrganizationTable rows={organizations}/> : <Empty title="No organisations yet" description="No organisation records are available to your account."/>}
       </Panel> : <Empty title={`${title} is coming soon`} description="This workspace is not available yet. Your existing assessment records are unchanged." action={
         <Button variant="outline" asChild><Link to={demo ? '/demo/$role/$section' : '/$role/$section'} params={{role, section:'dashboard'}}>Back to dashboard</Link></Button>
       }/>}
