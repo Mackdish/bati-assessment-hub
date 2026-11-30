@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Use TanStack file routes: public demonstration views are separate from the managed authenticated layout so demo access never grants live privileges.
+- Keep BATI scoring, demonstration fixtures, server operations and dashboard presentation in separate modules so later assessment engines can replace fixtures without restructuring pages.
+- Authorise every privileged server action using the caller's protected role table before dynamically importing the administrative client; live reads use the caller's RLS-scoped client.
+- Invitation acceptance grants only a matching unexpired invitation's role and organisation to the authenticated verified email; never trust editable user metadata for privileges.
