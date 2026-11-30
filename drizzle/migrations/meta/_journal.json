@@ -1,27 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1796016205309,
-      "tag": "0000_bati_foundation",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796017097343,
-      "tag": "0001_bati_phase2_assessment_management",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1796017142737,
-      "tag": "0002_bati_phase2_atomic_operations",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
