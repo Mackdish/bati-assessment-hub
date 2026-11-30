@@ -35,3 +35,5 @@ use the editor.
 - Keep BATI scoring, demonstration fixtures, server operations and dashboard presentation in separate modules so later assessment engines can replace fixtures without restructuring pages.
 - Authorise every privileged server action using the caller's protected role table before dynamically importing the administrative client; live reads use the caller's RLS-scoped client.
 - Invitation acceptance grants only a matching unexpired invitation's role and organisation to the authenticated verified email; never trust editable user metadata for privileges.
+- Keep source workbook definitions in a checksum-attributed immutable methodology fixture and versioned read-only tables; evaluations always reference an assessment and that assessment’s methodology version to prevent cross-period score leakage.
+- Save lifecycle/assignments and evaluation revisions through transactional RLS-scoped database functions; completion counts resolved applicability and scored applicable controls, without introducing final BATI calculations.

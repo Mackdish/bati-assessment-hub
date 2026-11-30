@@ -19,22 +19,31 @@ export type Database = {
           assessment_id: string
           assessor_id: string
           created_at: string
+          created_by: string | null
           id: string
+          is_lead: boolean
           updated_at: string
+          updated_by: string | null
         }
         Insert: {
           assessment_id: string
           assessor_id: string
           created_at?: string
+          created_by?: string | null
           id?: string
+          is_lead?: boolean
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           assessment_id?: string
           assessor_id?: string
           created_at?: string
+          created_by?: string | null
           id?: string
+          is_lead?: boolean
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -51,60 +60,234 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "assessment_assignments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_assignments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_history: {
+        Row: {
+          action: string
+          actor_id: string | null
+          assessment_id: string
+          created_at: string
+          details: Json
+          id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          assessment_id: string
+          created_at?: string
+          details?: Json
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          assessment_id?: string
+          created_at?: string
+          details?: Json
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_history_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_history_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_services: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          id: string
+          methodology_version_id: string
+          name: string
+          position: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          methodology_version_id: string
+          name: string
+          position: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          methodology_version_id?: string
+          name?: string
+          position?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_services_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_services_methodology_version_id_fkey"
+            columns: ["methodology_version_id"]
+            isOneToOne: false
+            referencedRelation: "methodology_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_services_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       assessments: {
         Row: {
+          assessment_version: number
           ces: number | null
           created_at: string
+          created_by: string | null
           due_at: string | null
+          duplicate_authorized: boolean
+          duplicate_reason: string
           eas: number | null
+          end_date: string | null
           id: string
           is_demo: boolean
+          lifecycle_status: string
+          methodology_version_id: string | null
           oas: number | null
           organization_id: string
+          paused: boolean
           period: string
+          priority: string
           progress: number
           reference: string
+          scope: string
+          sector: string
+          start_date: string | null
           status: string
           updated_at: string
+          updated_by: string | null
         }
         Insert: {
+          assessment_version?: number
           ces?: number | null
           created_at?: string
+          created_by?: string | null
           due_at?: string | null
+          duplicate_authorized?: boolean
+          duplicate_reason?: string
           eas?: number | null
+          end_date?: string | null
           id?: string
           is_demo?: boolean
+          lifecycle_status?: string
+          methodology_version_id?: string | null
           oas?: number | null
           organization_id: string
+          paused?: boolean
           period?: string
+          priority?: string
           progress?: number
           reference: string
+          scope?: string
+          sector?: string
+          start_date?: string | null
           status?: string
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
+          assessment_version?: number
           ces?: number | null
           created_at?: string
+          created_by?: string | null
           due_at?: string | null
+          duplicate_authorized?: boolean
+          duplicate_reason?: string
           eas?: number | null
+          end_date?: string | null
           id?: string
           is_demo?: boolean
+          lifecycle_status?: string
+          methodology_version_id?: string | null
           oas?: number | null
           organization_id?: string
+          paused?: boolean
           period?: string
+          priority?: string
           progress?: number
           reference?: string
+          scope?: string
+          sector?: string
+          start_date?: string | null
           status?: string
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "assessments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_methodology_version_id_fkey"
+            columns: ["methodology_version_id"]
+            isOneToOne: false
+            referencedRelation: "methodology_versions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "assessments_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -147,6 +330,238 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      control_assessments: {
+        Row: {
+          applicability: string
+          assessment_id: string
+          assessment_version: number
+          assessor_notes: string
+          control_id: string
+          control_owner: string
+          created_at: string
+          created_by: string | null
+          due_date: string | null
+          evidence_id: string
+          finding_severity: string
+          id: string
+          methodology_version_id: string
+          revision: number
+          score: number | null
+          test_result: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          applicability?: string
+          assessment_id: string
+          assessment_version?: number
+          assessor_notes?: string
+          control_id: string
+          control_owner?: string
+          created_at?: string
+          created_by?: string | null
+          due_date?: string | null
+          evidence_id?: string
+          finding_severity?: string
+          id?: string
+          methodology_version_id: string
+          revision?: number
+          score?: number | null
+          test_result?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          applicability?: string
+          assessment_id?: string
+          assessment_version?: number
+          assessor_notes?: string
+          control_id?: string
+          control_owner?: string
+          created_at?: string
+          created_by?: string | null
+          due_date?: string | null
+          evidence_id?: string
+          finding_severity?: string
+          id?: string
+          methodology_version_id?: string
+          revision?: number
+          score?: number | null
+          test_result?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "control_assessments_assessment_id_methodology_version_id_fkey"
+            columns: ["assessment_id", "methodology_version_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id", "methodology_version_id"]
+          },
+          {
+            foreignKeyName: "control_assessments_control_id_methodology_version_id_fkey"
+            columns: ["control_id", "methodology_version_id"]
+            isOneToOne: false
+            referencedRelation: "controls"
+            referencedColumns: ["id", "methodology_version_id"]
+          },
+          {
+            foreignKeyName: "control_assessments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "control_assessments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      controls: {
+        Row: {
+          applicable_status: string
+          control_area: string
+          control_id: string
+          created_at: string
+          created_by: string | null
+          critical: boolean
+          frequency: string
+          id: string
+          methodology_version_id: string
+          minimum_evidence: string
+          position: number
+          requirement: string
+          risk_class: string
+          risk_weight: number
+          service_id: string
+          trust_dimension: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          applicable_status: string
+          control_area: string
+          control_id: string
+          created_at?: string
+          created_by?: string | null
+          critical: boolean
+          frequency: string
+          id?: string
+          methodology_version_id: string
+          minimum_evidence: string
+          position: number
+          requirement: string
+          risk_class: string
+          risk_weight: number
+          service_id: string
+          trust_dimension: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          applicable_status?: string
+          control_area?: string
+          control_id?: string
+          created_at?: string
+          created_by?: string | null
+          critical?: boolean
+          frequency?: string
+          id?: string
+          methodology_version_id?: string
+          minimum_evidence?: string
+          position?: number
+          requirement?: string
+          risk_class?: string
+          risk_weight?: number
+          service_id?: string
+          trust_dimension?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "controls_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "controls_methodology_version_id_fkey"
+            columns: ["methodology_version_id"]
+            isOneToOne: false
+            referencedRelation: "methodology_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "controls_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "assessment_services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "controls_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      methodology_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          source_file: string
+          source_sha256: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          source_file: string
+          source_sha256: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          source_file?: string
+          source_sha256?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "methodology_versions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "methodology_versions_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -315,6 +730,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_evaluate_assessment: { Args: { _id: string }; Returns: boolean }
+      can_read_assessment: { Args: { _id: string }; Returns: boolean }
       can_read_org: { Args: { _org: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -325,6 +742,36 @@ export type Database = {
       }
       is_assigned: { Args: { _assessment: string }; Returns: boolean }
       is_member: { Args: { _org: string }; Returns: boolean }
+      manage_bati_assessment: { Args: { payload: Json }; Returns: string }
+      save_bati_evaluation: {
+        Args: { payload: Json }
+        Returns: {
+          applicability: string
+          assessment_id: string
+          assessment_version: number
+          assessor_notes: string
+          control_id: string
+          control_owner: string
+          created_at: string
+          created_by: string | null
+          due_date: string | null
+          evidence_id: string
+          finding_severity: string
+          id: string
+          methodology_version_id: string
+          revision: number
+          score: number | null
+          test_result: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "control_assessments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       app_role: "super_admin" | "assessor" | "client"
