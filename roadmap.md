@@ -9,9 +9,11 @@
 - [x] Repair missing destination routes and verify dashboard navigation (16 tests; desktop/mobile and temporary signed-in administrator checked)
 
 # Phase 2
-- [ ] Continue remixed project: complete assessment pages and verify authenticated workflows
-- [ ] Import exact workbook methodology and 120 controls
-- [ ] Assessment lifecycle, assignments and history
-- [ ] Assessor input autosave and completion tracking
-- [ ] Read-only client progress and RLS verification
-- [ ] End-to-end demo organisation workflow and regression tests
+- [x] Import exact workbook methodology and 120 controls
+- [x] Assessment lifecycle, assignments and history
+- [x] Assessor input autosave and completion tracking
+- [ ] Complete remaining organisation, assessor and account management screens
+- [ ] Add evidence files and governance registers for AI systems, models, vendors, incidents, remediation and regulations
+- [ ] Add progress reporting, read-only methodology configuration and audit views
+- [ ] Add invitation acceptance and password recovery
+- [ ] Verify role-scoped live workflows, demo navigation and regression tests

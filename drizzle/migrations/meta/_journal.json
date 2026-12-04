@@ -1,5 +1,69 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796373481739,
+      "tag": "0000_bati_operational_access_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796373492121,
+      "tag": "0001_bati_ai_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796373508846,
+      "tag": "0002_bati_model_register",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796373515909,
+      "tag": "0003_bati_vendor_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796373523941,
+      "tag": "0004_bati_incident_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796373533175,
+      "tag": "0005_bati_remediation_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796373544822,
+      "tag": "0006_bati_regulatory_mapping",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796373577008,
+      "tag": "0007_bati_evidence_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796373583423,
+      "tag": "0008_bati_evidence_file_access",
+      "breakpoints": true
+    }
+  ]
 }

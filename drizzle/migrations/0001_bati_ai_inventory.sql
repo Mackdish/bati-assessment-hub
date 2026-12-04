@@ -1,0 +1,30 @@
+CREATE TABLE public.ai_systems (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id uuid NOT NULL REFERENCES public.organizations(id),
+  reference text NOT NULL,
+  title text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  owner text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'Draft',
+  risk_level text NOT NULL DEFAULT 'Not assessed',
+  due_date date,
+  business_unit text NOT NULL DEFAULT '',
+  ai_type text NOT NULL DEFAULT '',
+  lifecycle_stage text NOT NULL DEFAULT 'Development',
+  revision integer NOT NULL DEFAULT 1,
+  created_by uuid REFERENCES public.profiles(id),
+  updated_by uuid REFERENCES public.profiles(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (organization_id, reference),
+  CHECK (char_length(trim(reference)) > 0 AND char_length(trim(title)) > 0)
+);
+GRANT SELECT, INSERT, UPDATE ON public.ai_systems TO authenticated;
+GRANT ALL ON public.ai_systems TO service_role;
+ALTER TABLE public.ai_systems ENABLE ROW LEVEL SECURITY;
+CREATE POLICY ai_systems_read ON public.ai_systems FOR SELECT TO authenticated USING (public.can_read_org(organization_id));
+CREATE POLICY ai_systems_insert ON public.ai_systems FOR INSERT TO authenticated WITH CHECK (public.can_manage_org_records(organization_id) AND created_by = (select auth.uid()) AND updated_by = (select auth.uid()));
+CREATE POLICY ai_systems_update ON public.ai_systems FOR UPDATE TO authenticated USING (public.can_manage_org_records(organization_id)) WITH CHECK (public.can_manage_org_records(organization_id) AND updated_by = (select auth.uid()));
+CREATE INDEX ai_systems_org_idx ON public.ai_systems (organization_id, updated_at DESC);
+CREATE TRIGGER ai_systems_guard BEFORE INSERT OR UPDATE ON public.ai_systems FOR EACH ROW EXECUTE FUNCTION public.operational_record_guard();
+CREATE TRIGGER ai_systems_audit AFTER INSERT OR UPDATE ON public.ai_systems FOR EACH ROW EXECUTE FUNCTION public.record_operational_audit();
