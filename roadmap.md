@@ -17,3 +17,7 @@
 - [ ] Add progress reporting, read-only methodology configuration and audit views
 - [ ] Add invitation acceptance and password recovery
 - [ ] Verify role-scoped live workflows, demo navigation and regression tests
+
+# Landing page replacement
+- [x] Replace the public demo dashboard with a system landing page
+- [x] Retire demo URLs and verify landing page and sign-in navigation (31 tests; desktop, mobile and sign-in links verified)

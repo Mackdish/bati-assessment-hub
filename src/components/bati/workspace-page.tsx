@@ -20,7 +20,7 @@ export function WorkspacePage({ role, section, demo, name, rows, assessmentData 
     {section === 'assessments' ? <>
       {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
       <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
-    </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} demo={demo} rows={organizations}/> : <>
+    </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} rows={organizations}/> : <>
       <div className="page-heading"><div><h1>{title}</h1><p>{demo ? 'Demonstration workspace' : 'Your workspace'}</p></div></div>
       {(demo || organizations.some(row => row.is_demo)) && <DemoBanner/>}
       {section === 'organizations' ? <Panel title="Organisations">

@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { createRouter, rootRouteId } from "@tanstack/react-router";
+import { createRouter, createMemoryHistory, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
@@ -7,6 +7,12 @@ import { routeTree } from "@/routeTree.gen";
 // Match routes without running loaders or rendering: loaders may need a server or
 // network the test run lacks, and jsdom never loads the stylesheets React waits on.
 describe("App routing", () => {
+  it.each(['/demo/admin/dashboard', '/demo/client/dashboard', '/demo/assessor/dashboard', '/demo/admin/assessments/example/controls'])('retires demo destination %s to the landing page', async (path) => {
+    const router = createRouter({ routeTree, history: createMemoryHistory({initialEntries:[path]}), context:{queryClient:new QueryClient()} });
+    await router.load();
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.matches.at(-1)?.routeId).toBe('/');
+  });
   it.each([
     ['/auth', '/auth'],
     ['/admin/dashboard', '/_authenticated/$role/$section'],
