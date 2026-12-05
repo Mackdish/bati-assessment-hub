@@ -466,3 +466,9 @@ CREATE POLICY evidence_files_update ON storage.objects FOR UPDATE TO authenticat
     AND public.has_org_permission(((storage.foldername(name))[1])::uuid,'evidence.update'))
   WITH CHECK (bucket_id='bati-evidence'
     AND public.has_org_permission(((storage.foldername(name))[1])::uuid,'evidence.update'));
+
+
+DROP POLICY IF EXISTS evidence_files_delete ON storage.objects;
+CREATE POLICY evidence_files_delete ON storage.objects FOR DELETE TO authenticated
+  USING (bucket_id='bati-evidence'
+    AND public.has_org_permission(((storage.foldername(name))[1])::uuid,'evidence.delete'));
