@@ -2,16 +2,27 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 export const getWorkspace = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
-  const [organizations, assessments, roles, profile, invitations, people] = await Promise.all([
+  const [organizations, assessments, platformRoles, profile, memberships] = await Promise.all([
     context.supabase.from('organizations').select('*').order('created_at',{ascending:false}),
     context.supabase.from('assessments').select('*'),
-    context.supabase.from('user_roles').select('*'),
+    context.supabase.from('user_roles').select('*').eq('user_id',context.userId),
     context.supabase.from('profiles').select('*').eq('id',context.userId).maybeSingle(),
-    context.supabase.from('user_invitations').select('*').order('created_at',{ascending:false}),
-    context.supabase.from('profiles').select('*'),
+    (context.supabase as any).from('organization_members')
+      .select('organization_id,user_id,role_id,organization_roles(slug)')
+      .eq('user_id',context.userId),
   ]);
-  for(const result of [organizations,assessments,roles,profile,invitations,people]) if(result.error) throw new Error(result.error.message);
-  return {organizations:organizations.data ?? [],assessments:assessments.data ?? [],roles:roles.data ?? [],profile:profile.data,invitations:invitations.data ?? [],people:people.data ?? [],userId:context.userId};
+  for(const result of [organizations,assessments,platformRoles,profile,memberships]) if(result.error) throw new Error(result.error.message);
+  const scopedRoles=(memberships.data??[]).map((member:any)=>({
+    user_id:member.user_id,
+    role:member.organization_roles?.slug==='organisation_admin'?'org_admin':member.organization_roles?.slug??'client',
+    organization_id:member.organization_id,
+    role_id:member.role_id,
+  }));
+  return {
+    organizations:organizations.data??[],assessments:assessments.data??[],
+    roles:[...(platformRoles.data??[]),...scopedRoles],profile:profile.data,
+    invitations:[],people:[],memberships:memberships.data??[],userId:context.userId,
+  };
 });
 export const saveOrganization = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({id:z.string().uuid().optional(),name:z.string().trim().min(2).max(150),sector:z.string().min(1),country:z.string().trim().min(2).max(80)})).handler(async ({data,context})=>{
   const {data:allowed,error:roleError}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'super_admin'});
