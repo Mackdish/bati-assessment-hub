@@ -23,6 +23,12 @@
 - [x] Retire demo URLs and verify landing page and sign-in navigation (31 tests; desktop, mobile and sign-in links verified)
 
 # Self-service accounts and organisations
-- [ ] Add email-confirmed sign-up and first-organisation setup
-- [ ] Add secure organisation creation and creation links in live workspaces
-- [ ] Verify registration, live organisation read-back and access isolation
+- [x] Add organisation-scoped administrator, assessor, viewer and custom-role model (migration drafted in docs/migrations/0010_organisation_scoped_rbac.sql)
+- [x] Add organisation creator profile repair and automatic profile trigger
+- [x] Assign organisation creator the organisation administrator role atomically
+- [x] Add role creation, member role assignment, removal and last-administrator protection
+- [x] Add organisation-scoped invitations and verified invitation acceptance
+- [x] Add organisation member, role and pending invitation management UI
+- [ ] Apply and verify migration against the managed Supabase database
+- [ ] Run full build, lint, unit and authenticated RLS integration tests
+- [ ] Add edit/deactivate/delete workflows for custom roles and invitation revocation
