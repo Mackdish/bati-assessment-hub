@@ -304,3 +304,42 @@ GRANT EXECUTE ON FUNCTION public.remove_organisation_member(uuid,uuid) TO authen
 ALTER TABLE public.organizations DROP CONSTRAINT IF EXISTS organizations_self_service_creator_id_fkey;
 ALTER TABLE public.organizations ADD CONSTRAINT organizations_self_service_creator_id_fkey
   FOREIGN KEY(self_service_creator_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+
+CREATE OR REPLACE FUNCTION public.get_organisation_admin_data(_organization_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE result jsonb;
+BEGIN
+  IF NOT public.is_org_admin(_organization_id) THEN RAISE EXCEPTION 'Organisation administrator access required'; END IF;
+  SELECT jsonb_build_object(
+    'roles', COALESCE((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.is_system DESC,r.name)
+      FROM public.organization_roles r WHERE r.organization_id=_organization_id), '[]'::jsonb),
+    'members', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+      'user_id',m.user_id,'role_id',m.role_id,'created_at',m.created_at,
+      'display_name',p.display_name,'role_name',r.name,'role_slug',r.slug
+    ) ORDER BY p.display_name)
+      FROM public.organization_members m
+      LEFT JOIN public.profiles p ON p.id=m.user_id
+      LEFT JOIN public.organization_roles r ON r.id=m.role_id
+      WHERE m.organization_id=_organization_id), '[]'::jsonb),
+    'invitations', COALESCE((SELECT jsonb_agg(to_jsonb(i) ORDER BY i.created_at DESC)
+      FROM public.user_invitations i WHERE i.organization_id=_organization_id AND i.accepted_at IS NULL), '[]'::jsonb)
+  ) INTO result;
+  RETURN result;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.get_organisation_admin_data(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_organisation_admin_data(uuid) TO authenticated;
+
+-- RLS helpers use SECURITY DEFINER to avoid recursive membership-policy evaluation.
+DROP POLICY IF EXISTS organization_members_org_admin_read ON public.organization_members;
+CREATE POLICY organization_members_org_admin_read ON public.organization_members
+  FOR SELECT TO authenticated USING (
+    user_id = auth.uid() OR public.is_org_admin(organization_id)
+  );
+
+DROP POLICY IF EXISTS user_invitations_org_admin_read ON public.user_invitations;
+CREATE POLICY user_invitations_org_admin_read ON public.user_invitations
+  FOR SELECT TO authenticated USING (
+    invited_by = auth.uid() OR (organization_id IS NOT NULL AND public.is_org_admin(organization_id))
+  );
