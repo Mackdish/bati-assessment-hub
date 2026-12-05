@@ -15,7 +15,8 @@ const permissionGroups = [
   {label:'Organisation',items:[['reports.read','View reports'],['users.read','View members'],['users.invite','Invite members'],['users.manage','Manage members'],['roles.manage','Manage roles'],['settings.manage','Manage settings']]},
 ] as const;
 
-export function OrganisationAccessManagement({organizationId}:{organizationId:string}) {
+export function OrganisationAccessManagement({organizations}:{organizations:Array<{id:string;name:string}>}) {
+  const [organizationId,setOrganizationId]=useState(organizations[0]?.id??'');
   const queryClient=useQueryClient();
   const load=useServerFn(getOrganisationAdminData);
   const createRole=useServerFn(createOrganisationRole);
@@ -53,9 +54,10 @@ export function OrganisationAccessManagement({organizationId}:{organizationId:st
   if(isLoading)return <Panel title="Organisation access"><p className="text-sm text-muted-foreground">Loading members and roles…</p></Panel>;
   if(error)return <Panel title="Organisation access"><p role="alert" className="form-error">{error instanceof Error?error.message:'Unable to load organisation access.'}</p></Panel>;
   if(!data)return null;
+  if(!organizationId)return <Panel title="Organisation access"><p className="text-sm text-muted-foreground">No organisation is available.</p></Panel>;
 
   return <div className="space-y-6">
-    <div className="page-heading"><div><h1>Users and access</h1><p>Manage members, invitations and organisation-specific roles.</p></div></div>
+    <div className="page-heading"><div><h1>Users and access</h1><p>Manage members, invitations and organisation-specific roles.</p></div><label className="field min-w-56">Organisation<select value={organizationId} onChange={event=>setOrganizationId(event.target.value)}>{organizations.map(org=><option key={org.id} value={org.id}>{org.name}</option>)}</select></label></div>
     {failure&&<p role="alert" className="form-error">{failure}</p>}
     {message&&<p role="status" className="text-sm text-emerald-700">{message}</p>}
     <div className="flex flex-wrap gap-2 border-b pb-3">
