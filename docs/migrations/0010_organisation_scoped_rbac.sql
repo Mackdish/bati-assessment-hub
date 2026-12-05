@@ -343,3 +343,50 @@ CREATE POLICY user_invitations_org_admin_read ON public.user_invitations
   FOR SELECT TO authenticated USING (
     invited_by = auth.uid() OR (organization_id IS NOT NULL AND public.is_org_admin(organization_id))
   );
+
+
+CREATE OR REPLACE FUNCTION public.accept_organisation_invitation(_invitation_id uuid)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  caller uuid := auth.uid();
+  auth_email text;
+  invitation public.user_invitations%ROWTYPE;
+BEGIN
+  IF caller IS NULL THEN RAISE EXCEPTION 'Sign in to accept this invitation'; END IF;
+  SELECT lower(email) INTO auth_email FROM auth.users
+    WHERE id=caller AND email_confirmed_at IS NOT NULL;
+  IF auth_email IS NULL THEN RAISE EXCEPTION 'A verified email address is required'; END IF;
+
+  SELECT * INTO invitation FROM public.user_invitations
+    WHERE id=_invitation_id AND lower(email)=auth_email
+      AND accepted_at IS NULL AND expires_at > now()
+    FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Invitation is invalid, expired or already accepted'; END IF;
+  IF invitation.organization_id IS NULL OR invitation.role_id IS NULL THEN
+    RAISE EXCEPTION 'This invitation does not contain an organisation role';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.organization_roles
+      WHERE id=invitation.role_id AND organization_id=invitation.organization_id AND is_active) THEN
+    RAISE EXCEPTION 'The invited organisation role is no longer available';
+  END IF;
+
+  INSERT INTO public.profiles(id,display_name)
+  SELECT u.id, COALESCE(NULLIF(BTRIM(u.raw_user_meta_data->>'display_name'), ''),
+      NULLIF(SPLIT_PART(COALESCE(u.email,''),'@',1),''),'User')
+  FROM auth.users u WHERE u.id=caller
+  ON CONFLICT(id) DO NOTHING;
+
+  INSERT INTO public.organization_members(organization_id,user_id,role_id)
+  VALUES(invitation.organization_id,caller,invitation.role_id)
+  ON CONFLICT(organization_id,user_id)
+  DO UPDATE SET role_id=EXCLUDED.role_id,updated_at=now();
+
+  UPDATE public.user_invitations SET accepted_at=now(),updated_at=now()
+    WHERE id=invitation.id;
+  INSERT INTO public.audit_logs(actor_id,organization_id,action)
+    VALUES(caller,invitation.organization_id,'Accepted organisation invitation');
+  RETURN invitation.organization_id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.accept_organisation_invitation(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.accept_organisation_invitation(uuid) TO authenticated;
