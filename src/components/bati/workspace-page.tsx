@@ -18,7 +18,7 @@ export function WorkspacePage({ role, section, demo, name, rows, assessmentData 
   const organizations = rows ?? (demo ? demoOrganizations : []);
   const title = pageNames[section] ?? 'Workspace';
   return <AppLayout role={role} section={section} demo={demo} {...(name ? {name} : {})}>
-    {section === 'users' && !demo && role === 'client' && organizations[0] ? <OrganisationAccessManagement organizationId={organizations[0].id}/> : section === 'assessments' ? <>
+    {section === 'users' && !demo && role === 'client' && organizations[0] ? <OrganisationAccessManagement organizations={organizations.map(org=>({id:org.id,name:org.name}))}/> : section === 'assessments' ? <>
       {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
       <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
     </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} rows={organizations}/> : <>
