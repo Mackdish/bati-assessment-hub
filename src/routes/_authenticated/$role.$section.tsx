@@ -14,7 +14,8 @@ export const Route = createFileRoute('/_authenticated/$role/$section')({
     const workspace = await context.queryClient.ensureQueryData(workspaceQuery);
     const roles = workspace.roles.filter(row => row.user_id === workspace.userId).map(row => row.role);
     if (!roles.length) throw redirect({to:'/create-organisation'});
-    if (context.section === 'users' && !roles.includes('org_admin') && !roles.includes('super_admin')) throw redirect({to:'/$role/$section', params:{role:dashboardForRole(roles), section:'dashboard'}});\n    if (!roleCanAccess(roles, context.role)) throw redirect({to:'/$role/$section', params:{role:dashboardForRole(roles), section:'dashboard'}});
+    if (context.section === 'users' && !roles.includes('org_admin') && !roles.includes('super_admin')) throw redirect({to:'/$role/$section', params:{role:dashboardForRole(roles), section:'dashboard'}});
+    if (!roleCanAccess(roles, context.role)) throw redirect({to:'/$role/$section', params:{role:dashboardForRole(roles), section:'dashboard'}});
     if (context.section === 'assessments') await context.queryClient.ensureQueryData(assessmentWorkspaceQuery);
   },
   head: ({params}) => batiHead(`${params.role} ${pageNames[params.section] ?? 'Workspace'}`, 'Your secure BATI organisation and assessment workspace.'),
