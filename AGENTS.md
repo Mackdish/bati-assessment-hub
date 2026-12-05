@@ -38,3 +38,5 @@ use the editor.
 - Keep source workbook definitions in a checksum-attributed immutable methodology fixture and versioned read-only tables; evaluations always reference an assessment and that assessment’s methodology version to prevent cross-period score leakage.
 - Save lifecycle/assignments and evaluation revisions through transactional RLS-scoped database functions; completion counts resolved applicability and scored applicable controls, without introducing final BATI calculations.
 - Assessment detail pages use role-aware protected routes and a serial revision-aware autosave queue; block navigation with unsaved changes so rapid edits and failed requests cannot silently discard input.
+
+- Self-service onboarding uses a verified-user database transaction with fixed client privileges and caller-only membership; request IDs make retries idempotent without using editable metadata for access.

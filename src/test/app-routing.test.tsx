@@ -15,6 +15,8 @@ describe("App routing", () => {
   });
   it.each([
     ['/auth', '/auth'],
+    ['/signup', '/signup'],
+    ['/create-organisation', '/_authenticated/create-organisation'],
     ['/admin/dashboard', '/_authenticated/$role/$section'],
     ['/client/dashboard', '/_authenticated/$role/$section'],
     ['/assessor/dashboard', '/_authenticated/$role/$section'],

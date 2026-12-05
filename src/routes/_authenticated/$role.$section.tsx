@@ -13,7 +13,7 @@ export const Route = createFileRoute('/_authenticated/$role/$section')({
   loader: async ({context}) => {
     const workspace = await context.queryClient.ensureQueryData(workspaceQuery);
     const roles = workspace.roles.filter(row => row.user_id === workspace.userId).map(row => row.role);
-    if (!roles.length) throw redirect({to:'/auth'});
+    if (!roles.length) throw redirect({to:'/create-organisation'});
     if (!roleCanAccess(roles, context.role)) throw redirect({to:'/$role/$section', params:{role:dashboardForRole(roles), section:'dashboard'}});
     if (context.section === 'assessments') await context.queryClient.ensureQueryData(assessmentWorkspaceQuery);
   },

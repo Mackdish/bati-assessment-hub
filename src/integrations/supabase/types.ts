@@ -991,6 +991,7 @@ export type Database = {
           is_demo: boolean
           name: string
           sector: string
+          self_service_creator_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1001,6 +1002,7 @@ export type Database = {
           is_demo?: boolean
           name: string
           sector: string
+          self_service_creator_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -1010,9 +1012,18 @@ export type Database = {
           is_demo?: boolean
           name?: string
           sector?: string
+          self_service_creator_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organizations_self_service_creator_id_fkey"
+            columns: ["self_service_creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -1383,6 +1394,15 @@ export type Database = {
       can_manage_org_records: { Args: { _org: string }; Returns: boolean }
       can_read_assessment: { Args: { _id: string }; Returns: boolean }
       can_read_org: { Args: { _org: string }; Returns: boolean }
+      create_bati_organisation: {
+        Args: {
+          _country: string
+          _name: string
+          _request_id: string
+          _sector: string
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

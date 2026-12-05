@@ -21,3 +21,8 @@
 # Landing page replacement
 - [x] Replace the public demo dashboard with a system landing page
 - [x] Retire demo URLs and verify landing page and sign-in navigation (31 tests; desktop, mobile and sign-in links verified)
+
+# Self-service accounts and organisations
+- [ ] Add email-confirmed sign-up and first-organisation setup
+- [ ] Add secure organisation creation and creation links in live workspaces
+- [ ] Verify registration, live organisation read-back and access isolation

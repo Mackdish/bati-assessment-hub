@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as AuthenticatedCreateOrganisationRouteImport } from './routes/_authenticated/create-organisation'
 import { Route as AuthenticatedRoleSectionRouteImport } from './routes/_authenticated/$role.$section'
 import { Route as DemoRoleSectionRouteImport } from './routes/demo.$role.$section'
 import { Route as AuthenticatedRoleAssessmentsIdControlsRouteImport } from './routes/_authenticated/$role.assessments.$id.controls'
@@ -31,6 +33,17 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedCreateOrganisationRoute =
+  AuthenticatedCreateOrganisationRouteImport.update({
+    id: '/create-organisation',
+    path: '/create-organisation',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRoleSectionRoute =
   AuthenticatedRoleSectionRouteImport.update({
     id: '/$role/$section',
@@ -58,6 +71,8 @@ const DemoRoleAssessmentsIdControlsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/signup': typeof SignupRoute
+  '/create-organisation': typeof AuthenticatedCreateOrganisationRoute
   '/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
   '/$role/assessments/$id/controls': typeof AuthenticatedRoleAssessmentsIdControlsRoute
@@ -66,6 +81,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/signup': typeof SignupRoute
+  '/create-organisation': typeof AuthenticatedCreateOrganisationRoute
   '/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
   '/$role/assessments/$id/controls': typeof AuthenticatedRoleAssessmentsIdControlsRoute
@@ -76,6 +93,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/signup': typeof SignupRoute
+  '/_authenticated/create-organisation': typeof AuthenticatedCreateOrganisationRoute
   '/_authenticated/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
   '/_authenticated/$role/assessments/$id/controls': typeof AuthenticatedRoleAssessmentsIdControlsRoute
@@ -86,6 +105,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/signup'
+    | '/create-organisation'
     | '/$role/$section'
     | '/demo/$role/$section'
     | '/$role/assessments/$id/controls'
@@ -94,6 +115,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/signup'
+    | '/create-organisation'
     | '/$role/$section'
     | '/demo/$role/$section'
     | '/$role/assessments/$id/controls'
@@ -103,6 +126,8 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/signup'
+    | '/_authenticated/create-organisation'
     | '/_authenticated/$role/$section'
     | '/demo/$role/$section'
     | '/_authenticated/$role/assessments/$id/controls'
@@ -113,6 +138,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  SignupRoute: typeof SignupRoute
   DemoRoleSectionRoute: typeof DemoRoleSectionRoute
   DemoRoleAssessmentsIdControlsRoute: typeof DemoRoleAssessmentsIdControlsRoute
 }
@@ -139,6 +165,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/create-organisation': {
+      id: '/_authenticated/create-organisation'
+      path: '/create-organisation'
+      fullPath: '/create-organisation'
+      preLoaderRoute: typeof AuthenticatedCreateOrganisationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/$role/$section': {
       id: '/_authenticated/$role/$section'
@@ -172,11 +212,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCreateOrganisationRoute: typeof AuthenticatedCreateOrganisationRoute
   AuthenticatedRoleSectionRoute: typeof AuthenticatedRoleSectionRoute
   AuthenticatedRoleAssessmentsIdControlsRoute: typeof AuthenticatedRoleAssessmentsIdControlsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCreateOrganisationRoute: AuthenticatedCreateOrganisationRoute,
   AuthenticatedRoleSectionRoute: AuthenticatedRoleSectionRoute,
   AuthenticatedRoleAssessmentsIdControlsRoute:
     AuthenticatedRoleAssessmentsIdControlsRoute,
@@ -189,6 +231,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  SignupRoute: SignupRoute,
   DemoRoleSectionRoute: DemoRoleSectionRoute,
   DemoRoleAssessmentsIdControlsRoute: DemoRoleAssessmentsIdControlsRoute,
 }

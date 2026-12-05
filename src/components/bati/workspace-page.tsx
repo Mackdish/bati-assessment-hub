@@ -21,7 +21,7 @@ export function WorkspacePage({ role, section, demo, name, rows, assessmentData 
       {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
       <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
     </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} rows={organizations}/> : <>
-      <div className="page-heading"><div><h1>{title}</h1><p>{demo ? 'Demonstration workspace' : 'Your workspace'}</p></div></div>
+      <div className="page-heading"><div><h1>{title}</h1><p>{demo ? 'Demonstration workspace' : 'Your workspace'}</p></div>{section==='organizations' && !demo && <Button asChild><Link to="/create-organisation">Create organisation</Link></Button>}</div>
       {(demo || organizations.some(row => row.is_demo)) && <DemoBanner/>}
       {section === 'organizations' ? <Panel title="Organisations">
         {organizations.length ? <OrganizationTable rows={organizations}/> : <Empty title="No organisations yet" description="No organisation records are available to your account."/>}

@@ -24,7 +24,7 @@ function LandingPage() {
           <p className="landing-eyebrow"><span/> GOVERNANCE. ASSURANCE. TRUST.</p>
           <h1 id="landing-title">Backspace<br/>AI Trust<sup>™</sup></h1>
           <p className="landing-hero-copy">A clear standard for responsible AI.<br/>Assess your controls. Strengthen your governance.<br className="desktop-break"/> Build trust that stands up to scrutiny.</p>
-          <Button asChild size="lg" className="landing-primary"><Link to="/auth">Access your workspace <ArrowRight/></Link></Button>
+          <Button asChild size="lg" className="landing-primary"><Link to="/signup">Create your organisation <ArrowRight/></Link></Button>
           <p className="landing-access"><LockKeyhole size={13}/> Secure access for organisations and assessors</p>
         </div>
         <div className="landing-hero-caption"><span>THE BATI™ ASSESSMENT PLATFORM</span><span>Built for accountable AI.</span></div>
@@ -41,7 +41,7 @@ function LandingPage() {
           {[{icon:ShieldCheck,number:'01',title:'A consistent standard',text:'Assess AI governance against the BATI control framework, from regulatory alignment to operational resilience.'},{icon:ClipboardCheck,number:'02',title:'An accountable process',text:'Keep assessment scope, control evaluations, assignments and progress connected throughout the assessment lifecycle.'},{icon:UsersRound,number:'03',title:'The right access',text:'Dedicated workspaces for administrators, assessors and client organisations keep responsibilities clear.'}].map(item=><article key={item.number}><div className="landing-pillar-top"><item.icon size={24}/><span>{item.number}</span></div><h3>{item.title}</h3><p>{item.text}</p></article>)}
         </div>
       </section>
-      <section className="landing-closing"><div><p className="landing-eyebrow">YOUR NEXT STEP</p><h2>Put AI governance into practice.</h2></div><Button asChild size="lg"><Link to="/auth">Sign in to BATI <ArrowRight/></Link></Button></section>
+      <section className="landing-closing"><div><p className="landing-eyebrow">YOUR NEXT STEP</p><h2>Put AI governance into practice.</h2></div><Button asChild size="lg"><Link to="/signup">Get started with BATI <ArrowRight/></Link></Button></section>
     </main>
     <footer className="landing-footer"><Link to="/"><Brand/></Link><p>© 2026 Backspace AI Trust™</p><span>Responsible AI. Measurable trust.</span></footer>
   </div>;

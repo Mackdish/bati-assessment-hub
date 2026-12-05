@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,19 @@ function SignIn() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    async function resume() {
+      const {data} = await supabase.auth.getUser();
+      if(!data.user || !active)return;
+      const roles = await supabase.from('user_roles').select('role').eq('user_id',data.user.id);
+      if(roles.error || !active)return;
+      if(!roles.data.length){await navigate({to:'/create-organisation'});return;}
+      await navigate({to:'/$role/$section',params:{role:dashboardForRole(roles.data.map(row=>row.role)),section:'dashboard'}});
+    }
+    void resume();
+    return () => {active=false;};
+  },[navigate]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('');
     try {
@@ -26,10 +39,10 @@ function SignIn() {
       if (user.error || !user.data.user) throw new Error('Please sign in again.');
       const roles = await supabase.from('user_roles').select('role').eq('user_id', user.data.user.id);
       if (roles.error) throw roles.error;
-      if (!roles.data.length) {setError('Your account has no workspace access yet. Contact your administrator.'); return;}
+      if (!roles.data.length) {await navigate({to:'/create-organisation'}); return;}
       await navigate({to:'/$role/$section', params:{role:dashboardForRole(roles.data.map(row => row.role)), section:'dashboard'}});
     } catch (cause) {setError(cause instanceof Error ? cause.message : 'Sign-in failed. Please try again.');}
     finally {setBusy(false);}
   }
-  return <main className="auth-page"><div className="w-full max-w-[420px]"><div className="auth-brand"><Brand/></div><section className="auth-card"><h1>Sign in to your workspace</h1><p>Enter your work email and password.</p><form className="form-grid" onSubmit={submit}><label className="field">Email address<input required type="email" autoComplete="username" value={email} onChange={event=>setEmail(event.target.value)}/></label><label className="field">Password<input required type="password" autoComplete="current-password" value={password} onChange={event=>setPassword(event.target.value)}/></label>{error && <p role="alert" className="form-error">{error}</p>}<Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button></form><div className="auth-foot"><Link to="/">Return to home</Link></div></section></div></main>;
+  return <main className="auth-page"><div className="w-full max-w-[420px]"><div className="auth-brand"><Brand/></div><section className="auth-card"><h1>Sign in to your workspace</h1><p>Enter your work email and password.</p><form className="form-grid" onSubmit={submit}><label className="field">Email address<input required type="email" autoComplete="username" value={email} onChange={event=>setEmail(event.target.value)}/></label><label className="field">Password<input required type="password" autoComplete="current-password" value={password} onChange={event=>setPassword(event.target.value)}/></label>{error && <p role="alert" className="form-error">{error}</p>}<Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button></form><div className="auth-foot">New to BATI? <Button asChild variant="link" className="px-1"><Link to="/signup">Create an account</Link></Button><div className="mt-3"><Link to="/">Return to home</Link></div></div></section></div></main>;
 }
