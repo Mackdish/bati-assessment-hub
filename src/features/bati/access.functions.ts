@@ -86,7 +86,7 @@ export const inviteOrganisationMember = createServerFn({method:'POST'})
     if(row.error) throw new Error(row.error.message);
 
     const invitation=await supabaseAdmin.auth.admin.inviteUserByEmail(data.email,{
-      redirectTo:`${origin.origin}/accept-invitation`,
+      redirectTo:`${origin.origin}/accept-invitation?invitation=${row.data.id}`,
     });
     if(invitation.error){
       await (supabaseAdmin as any).from('user_invitations').delete().eq('id',row.data.id);
