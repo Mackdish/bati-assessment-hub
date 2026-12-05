@@ -9,4 +9,5 @@ describe('BATI methodology',()=>{
   it('maps 90–100 to Advanced',()=>{expect(trustLevel(90)).toBe('Advanced');expect(trustLevel(100)).toBe('Advanced');});
   it('denies client access to administrator and assessor dashboards',()=>{expect(roleCanAccess(['client'],'admin')).toBe(false);expect(roleCanAccess(['client'],'assessor')).toBe(false);expect(roleCanAccess(['client'],'client')).toBe(true);});
   it('denies assessor access to administrator dashboard',()=>{expect(roleCanAccess(['assessor'],'admin')).toBe(false);expect(roleCanAccess(['assessor'],'assessor')).toBe(true);});
+  it('allows organisation administrators into the client workspace without platform admin access',()=>{expect(roleCanAccess(['org_admin'],'client')).toBe(true);expect(roleCanAccess(['org_admin'],'admin')).toBe(false);expect(roleCanAccess(['org_admin'],'assessor')).toBe(false);});
 });
