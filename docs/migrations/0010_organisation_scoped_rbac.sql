@@ -149,7 +149,7 @@ CREATE POLICY organization_roles_admin_insert ON public.organization_roles
   FOR INSERT TO authenticated WITH CHECK (public.is_org_admin(organization_id) AND created_by = auth.uid());
 CREATE POLICY organization_roles_admin_update ON public.organization_roles
   FOR UPDATE TO authenticated USING (public.is_org_admin(organization_id) AND NOT is_system)
-  WITH CHECK (public.is_org_admin(organization_id) AND organization_id = (SELECT r.organization_id FROM public.organization_roles r WHERE r.id = id));
+  WITH CHECK (public.is_org_admin(organization_id));
 CREATE POLICY organization_roles_admin_delete ON public.organization_roles
   FOR DELETE TO authenticated USING (public.is_org_admin(organization_id) AND NOT is_system);
 
@@ -157,7 +157,6 @@ CREATE POLICY organization_roles_admin_delete ON public.organization_roles
 CREATE OR REPLACE FUNCTION public.can_manage_org_records(_org uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT public.has_role(auth.uid(), 'super_admin')
-    OR public.has_org_permission(_org, 'assessment.update')
     OR public.has_org_permission(_org, 'governance.update')
 $$;
 
@@ -390,3 +389,80 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.accept_organisation_invitation(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.accept_organisation_invitation(uuid) TO authenticated;
+
+
+-- Apply resource-specific write permissions instead of treating assessment and
+-- governance privileges as interchangeable.
+DROP POLICY IF EXISTS ai_systems_insert ON public.ai_systems;
+CREATE POLICY ai_systems_insert ON public.ai_systems FOR INSERT TO authenticated
+  WITH CHECK (public.has_org_permission(organization_id,'governance.create')
+    AND created_by=(select auth.uid()) AND updated_by=(select auth.uid()));
+DROP POLICY IF EXISTS ai_systems_update ON public.ai_systems;
+CREATE POLICY ai_systems_update ON public.ai_systems FOR UPDATE TO authenticated
+  USING (public.has_org_permission(organization_id,'governance.update'))
+  WITH CHECK (public.has_org_permission(organization_id,'governance.update') AND updated_by=(select auth.uid()));
+
+DROP POLICY IF EXISTS models_insert ON public.model_registry;
+CREATE POLICY models_insert ON public.model_registry FOR INSERT TO authenticated
+  WITH CHECK (public.has_org_permission(organization_id,'governance.create')
+    AND created_by=(select auth.uid()) AND updated_by=(select auth.uid()));
+DROP POLICY IF EXISTS models_update ON public.model_registry;
+CREATE POLICY models_update ON public.model_registry FOR UPDATE TO authenticated
+  USING (public.has_org_permission(organization_id,'governance.update'))
+  WITH CHECK (public.has_org_permission(organization_id,'governance.update') AND updated_by=(select auth.uid()));
+
+DROP POLICY IF EXISTS vendors_insert ON public.vendors;
+CREATE POLICY vendors_insert ON public.vendors FOR INSERT TO authenticated
+  WITH CHECK (public.has_org_permission(organization_id,'governance.create')
+    AND created_by=(select auth.uid()) AND updated_by=(select auth.uid()));
+DROP POLICY IF EXISTS vendors_update ON public.vendors;
+CREATE POLICY vendors_update ON public.vendors FOR UPDATE TO authenticated
+  USING (public.has_org_permission(organization_id,'governance.update'))
+  WITH CHECK (public.has_org_permission(organization_id,'governance.update') AND updated_by=(select auth.uid()));
+
+DROP POLICY IF EXISTS incidents_insert ON public.incidents;
+CREATE POLICY incidents_insert ON public.incidents FOR INSERT TO authenticated
+  WITH CHECK (public.has_org_permission(organization_id,'governance.create')
+    AND created_by=(select auth.uid()) AND updated_by=(select auth.uid()));
+DROP POLICY IF EXISTS incidents_update ON public.incidents;
+CREATE POLICY incidents_update ON public.incidents FOR UPDATE TO authenticated
+  USING (public.has_org_permission(organization_id,'governance.update'))
+  WITH CHECK (public.has_org_permission(organization_id,'governance.update') AND updated_by=(select auth.uid()));
+
+DROP POLICY IF EXISTS remediation_insert ON public.remediation_actions;
+CREATE POLICY remediation_insert ON public.remediation_actions FOR INSERT TO authenticated
+  WITH CHECK (public.has_org_permission(organization_id,'governance.create')
+    AND created_by=(select auth.uid()) AND updated_by=(select auth.uid()));
+DROP POLICY IF EXISTS remediation_update ON public.remediation_actions;
+CREATE POLICY remediation_update ON public.remediation_actions FOR UPDATE TO authenticated
+  USING (public.has_org_permission(organization_id,'governance.update'))
+  WITH CHECK (public.has_org_permission(organization_id,'governance.update') AND updated_by=(select auth.uid()));
+
+DROP POLICY IF EXISTS regulations_insert ON public.regulatory_mappings;
+CREATE POLICY regulations_insert ON public.regulatory_mappings FOR INSERT TO authenticated
+  WITH CHECK (public.has_org_permission(organization_id,'governance.create')
+    AND created_by=(select auth.uid()) AND updated_by=(select auth.uid()));
+DROP POLICY IF EXISTS regulations_update ON public.regulatory_mappings;
+CREATE POLICY regulations_update ON public.regulatory_mappings FOR UPDATE TO authenticated
+  USING (public.has_org_permission(organization_id,'governance.update'))
+  WITH CHECK (public.has_org_permission(organization_id,'governance.update') AND updated_by=(select auth.uid()));
+
+DROP POLICY IF EXISTS evidence_insert ON public.evidence_records;
+CREATE POLICY evidence_insert ON public.evidence_records FOR INSERT TO authenticated
+  WITH CHECK (public.has_org_permission(organization_id,'evidence.create')
+    AND created_by=(select auth.uid()) AND updated_by=(select auth.uid()));
+DROP POLICY IF EXISTS evidence_update ON public.evidence_records;
+CREATE POLICY evidence_update ON public.evidence_records FOR UPDATE TO authenticated
+  USING (public.has_org_permission(organization_id,'evidence.update'))
+  WITH CHECK (public.has_org_permission(organization_id,'evidence.update') AND updated_by=(select auth.uid()));
+
+DROP POLICY IF EXISTS evidence_files_insert ON storage.objects;
+CREATE POLICY evidence_files_insert ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (bucket_id='bati-evidence'
+    AND public.has_org_permission(((storage.foldername(name))[1])::uuid,'evidence.create'));
+DROP POLICY IF EXISTS evidence_files_update ON storage.objects;
+CREATE POLICY evidence_files_update ON storage.objects FOR UPDATE TO authenticated
+  USING (bucket_id='bati-evidence'
+    AND public.has_org_permission(((storage.foldername(name))[1])::uuid,'evidence.update'))
+  WITH CHECK (bucket_id='bati-evidence'
+    AND public.has_org_permission(((storage.foldername(name))[1])::uuid,'evidence.update'));
