@@ -10,6 +10,7 @@ import { ControlLibrary } from './control-library';
 import { demoWorkspaceForRole } from '@/features/assessments/demo';
 import { sourceMethodology } from '@/features/assessments/model';
 import type { WorkspaceData } from '@/features/assessments/queries';
+import { OrganisationAccessManagement } from './organisation-access-management';
 
 export function WorkspacePage({ role, section, demo, name, rows, assessmentData }: {
   role: DashboardRole; section: string; demo: boolean; name?: string; rows?: OrganizationRow[]; assessmentData?: WorkspaceData;
@@ -17,7 +18,7 @@ export function WorkspacePage({ role, section, demo, name, rows, assessmentData 
   const organizations = rows ?? (demo ? demoOrganizations : []);
   const title = pageNames[section] ?? 'Workspace';
   return <AppLayout role={role} section={section} demo={demo} {...(name ? {name} : {})}>
-    {section === 'assessments' ? <>
+    {section === 'users' && !demo && role === 'client' && organizations[0] ? <OrganisationAccessManagement organizations={organizations.map(org=>({id:org.id,name:org.name}))}/> : section === 'assessments' ? <>
       {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
       <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
     </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} rows={organizations}/> : <>
