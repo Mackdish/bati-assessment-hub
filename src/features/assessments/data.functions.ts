@@ -2,6 +2,7 @@ import {createServerFn} from '@tanstack/react-start';
 import {requireSupabaseAuth} from '@/integrations/supabase/auth-middleware';
 import {assessmentSchema,evaluationSchema} from './model';
 import {computeBati} from './scoring';
+import {deriveOperationalOas} from './operational';
 import {z} from 'zod';
 async function computeBatiForContext(context:any,assessmentId:string){
  const db=context.supabase as any;
@@ -9,18 +10,23 @@ async function computeBatiForContext(context:any,assessmentId:string){
  if(assessmentError||!assessment)throw new Error(assessmentError?.message??'Assessment not found');
  const permission=await db.rpc('has_org_permission',{_org:assessment.organization_id,_permission:'assessment.update'});
  if(permission.error||!permission.data)throw new Error('Assessment update permission required');
- const [controlsResult,evaluationsResult,evidenceResult,oasResult]=await Promise.all([
+ const [controlsResult,evaluationsResult,evidenceResult,oasResult,incidentsResult,remediationsResult,modelsResult,registerLinksResult]=await Promise.all([
   db.from('controls').select('id,control_id,service_id,risk_class,risk_weight,critical,applicable_status').eq('methodology_version_id',assessment.methodology_version_id).order('position'),
   db.from('control_assessments').select('control_id,applicability,score,test_result,finding_severity,due_date,evidence_id').eq('assessment_id',assessment.id),
   db.from('evidence_records').select('id,evidence_score,review_date').eq('organization_id',assessment.organization_id).eq('assessment_id',assessment.id),
   db.from('assessment_oas_inputs').select('component,score,justification,set_by').eq('assessment_id',assessment.id),
+  db.from('incidents').select('id,reference,risk_level,status,containment_deadline,ai_system_id,due_date,closed_at').eq('organization_id',assessment.organization_id),
+  db.from('remediation_actions').select('id,reference,status,due_date,closed_at,closure_evidence,control_id').eq('organization_id',assessment.organization_id),
+  db.from('model_registry').select('id,reference,status,monitoring_status,risk_level,ai_system_id').eq('organization_id',assessment.organization_id),
+  db.from('assessment_control_register_links').select('control_id,entity_type,entity_id').eq('assessment_id',assessment.id),
  ]);
- for(const result of [controlsResult,evaluationsResult,evidenceResult,oasResult])if(result.error)throw new Error(result.error.message);
+ for(const result of [controlsResult,evaluationsResult,evidenceResult,oasResult,incidentsResult,remediationsResult,modelsResult,registerLinksResult])if(result.error)throw new Error(result.error.message);
  const asOf=assessment.reference_date;
  if(!asOf)throw new Error('Set the assessment reference date before scoring');
- const score=computeBati({assessment,controls:controlsResult.data??[],evaluations:evaluationsResult.data??[],evidence:evidenceResult.data??[],oasInputs:oasResult.data??[],testingReliability:assessment.testing_reliability,asOf});
+ const incidentRows=(incidentsResult.data??[]).map((incident:any)=>({...incident,control_ids:(registerLinksResult.data??[]).filter((link:any)=>link.entity_type==='incident'&&link.entity_id===incident.id).map((link:any)=>link.control_id)}));
+ const score=computeBati({assessment,controls:controlsResult.data??[],evaluations:evaluationsResult.data??[],evidence:evidenceResult.data??[],oasInputs:oasResult.data??[],incidents:incidentRows,testingReliability:assessment.testing_reliability,asOf});
  if(!score){const cleared=await db.rpc('clear_bati_current_score',{_assessment_id:assessment.id,_source_revision:assessment.score_input_revision});if(cleared.error)throw new Error(cleared.error.message);return {status:'not_yet_scored' as const,score:null};}
- const payload={...score,raw:score.raw,final:score.final,gate_cap:score.gateCap,gate_reason:score.gateReason,gate_controls:score.gateControls,trust_level:score.trustLevel,confidence:score.confidence,confidence_level:score.confidenceLevel,trust_gap:score.trustGap,service_scores:score.services,dimension_scores:score.dimensions,methodology_version_id:assessment.methodology_version_id,source_revision:assessment.score_input_revision};
+ const payload={...score,raw:score.raw,final:score.final,gate_cap:score.gateCap,gate_reason:score.gateReason,gate_controls:score.gateControls,critical_incidents:score.criticalIncidentGate.incidents,trust_level:score.trustLevel,confidence:score.confidence,confidence_level:score.confidenceLevel,trust_gap:score.trustGap,service_scores:score.services,dimension_scores:score.dimensions,methodology_version_id:assessment.methodology_version_id,source_revision:assessment.score_input_revision};
  const persisted=await db.rpc('persist_bati_score_run',{_assessment_id:assessment.id,_payload:payload});
  if(persisted.error)throw new Error(persisted.error.message);
  return {status:'scored' as const,score,runId:persisted.data};
@@ -32,7 +38,7 @@ export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([r
  }
  const pending=await context.supabase.rpc('list_due_bati_score_recomputes' as any,{});
  if(!pending.error){for(const item of (pending.data??[]) as Array<{assessment_id:string}>){try{await computeBatiForContext(context,item.assessment_id);}catch{/* Keep failed work queued for the next workspace refresh. */}}}
- const [assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords]=await Promise.all([
+ const [assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,aiSystems,models,registerLinks]=await Promise.all([
  all((from,to)=>context.supabase.from('assessments').select('*').order('created_at',{ascending:false}).order('id').range(from,to)),
  all((from,to)=>context.supabase.from('organizations').select('*').order('name').order('id').range(from,to)),
  all((from,to)=>context.supabase.from('assessment_services').select('*').order('position').order('id').range(from,to)),
@@ -44,8 +50,13 @@ export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([r
  all((from,to)=>context.supabase.from('assessment_history').select('*').order('created_at',{ascending:false}).order('id').range(from,to)),
  all((from,to)=>(context.supabase as any).from('assessment_oas_inputs').select('*').order('assessment_id').order('component').range(from,to)),
  all((from,to)=>(context.supabase as any).from('assessment_score_runs').select('*').order('computed_at',{ascending:false}).order('id').range(from,to)),
- all((from,to)=>(context.supabase as any).from('evidence_records').select('id,organization_id,assessment_id,reference,title,evidence_score,review_date').order('updated_at',{ascending:false}).range(from,to))]);
- return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords,userId:context.userId};
+ all((from,to)=>(context.supabase as any).from('evidence_records').select('id,organization_id,assessment_id,reference,title,evidence_score,review_date').order('updated_at',{ascending:false}).range(from,to)),
+ all((from,to)=>(context.supabase as any).from('incidents').select('*').order('updated_at',{ascending:false}).range(from,to)),
+ all((from,to)=>(context.supabase as any).from('remediation_actions').select('*').order('updated_at',{ascending:false}).range(from,to)),
+ all((from,to)=>(context.supabase as any).from('ai_systems').select('*').order('updated_at',{ascending:false}).range(from,to)),
+ all((from,to)=>(context.supabase as any).from('model_registry').select('*').order('updated_at',{ascending:false}).range(from,to)),
+ all((from,to)=>(context.supabase as any).from('assessment_control_register_links').select('*').order('created_at',{ascending:false}).range(from,to))]);
+ return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,aiSystems,models,registerLinks,userId:context.userId};
 });
 export const manageAssessment=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(assessmentSchema).handler(async({data,context})=>{
  const {data:allowed,error}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'super_admin'});if(error||!allowed)throw new Error('Administrator access required');
@@ -61,9 +72,15 @@ export const saveEvaluation=createServerFn({method:'POST'}).middleware([requireS
 
 export const computeBatiAssessment=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({assessment_id:z.uuid()})).handler(async({data,context})=>computeBatiForContext(context,data.assessment_id));
 
-export const saveBatiScoringInputs=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({assessment_id:z.uuid(),testing_reliability:z.number().min(0).max(1),components:z.array(z.object({component:z.enum(['monitoring','incident','remediation','management']),score:z.number().min(0).max(100),justification:z.string().trim().min(10).max(5000)})).length(4)}).refine(v=>new Set(v.components.map(x=>x.component)).size===4,{message:'Provide each OAS component exactly once'})).handler(async({data,context})=>{
+export const saveBatiScoringInputs=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({assessment_id:z.uuid(),testing_reliability:z.number().min(0).max(1),components:z.array(z.object({component:z.enum(['monitoring','incident','remediation','management']),score:z.number().min(0).max(100),justification:z.string().trim().min(10).max(5000),suggested_score:z.number().min(0).max(100).nullable(),suggestion_derivation:z.record(z.string(),z.unknown()),is_override:z.boolean(),override_justification:z.string().max(5000)})).length(4)}).refine(v=>new Set(v.components.map(x=>x.component)).size===4,{message:'Provide each OAS component exactly once'})).handler(async({data,context})=>{
  const db=context.supabase as any;
- const saved=await db.rpc('save_bati_scoring_inputs',{_assessment_id:data.assessment_id,_testing_reliability:data.testing_reliability,_components:data.components});
+ const saved=await db.rpc('save_bati_operational_scoring_inputs',{_assessment_id:data.assessment_id,_testing_reliability:data.testing_reliability,_components:data.components});
  if(saved.error)throw new Error(saved.error.message);
  return computeBatiForContext(context,data.assessment_id);
+});
+export const linkAssessmentControlRegisterRecord=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({assessment_id:z.uuid(),control_id:z.uuid(),entity_type:z.enum(['evidence','remediation','ai_system','model','incident']),entity_id:z.uuid()})).handler(async({data,context})=>{
+ const db=context.supabase as any;
+ const result=await db.from('assessment_control_register_links').insert({...data,created_by:context.userId});
+ if(result.error)throw new Error(result.error.message);
+ return {success:true};
 });
