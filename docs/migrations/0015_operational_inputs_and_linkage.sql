@@ -242,6 +242,9 @@ DECLARE
   suggested numeric;
   override_reason text;
   general_reason text;
+  expected_suggestion numeric;
+  eligible_count integer;
+  suggestion_points numeric;
 BEGIN
   SELECT organization_id INTO target_org
     FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
@@ -266,6 +269,42 @@ BEGIN
     is_override_value := COALESCE((item->>'is_override')::boolean,false);
     override_reason := btrim(COALESCE(item->>'override_justification',''));
     general_reason := btrim(COALESCE(item->>'justification',''));
+    expected_suggestion := NULL;
+    IF component_name='monitoring' THEN
+      SELECT count(*), COALESCE(sum(CASE lower(monitoring_status)
+        WHEN 'effective' THEN 100 WHEN 'partial' THEN 50 ELSE 0 END),0)
+      INTO eligible_count,suggestion_points
+      FROM public.model_registry
+      WHERE organization_id=target_org AND lower(COALESCE(monitoring_status,''))<>'not applicable';
+      IF eligible_count>0 THEN expected_suggestion := round(suggestion_points/eligible_count,2); END IF;
+    ELSIF component_name='incident' THEN
+      SELECT count(*), COALESCE(sum(CASE
+        WHEN lower(COALESCE(status,'')) IN ('closed','resolved')
+          AND closed_at IS NOT NULL AND due_date IS NOT NULL AND closed_at<=due_date
+        THEN 100 ELSE 0 END),0)
+      INTO eligible_count,suggestion_points
+      FROM public.incidents WHERE organization_id=target_org;
+      IF eligible_count>0 THEN expected_suggestion := round(suggestion_points/eligible_count,2); END IF;
+    ELSIF component_name='remediation' THEN
+      SELECT count(*), COALESCE(sum(CASE
+        WHEN lower(COALESCE(status,''))='completed'
+          AND closed_at IS NOT NULL AND due_date IS NOT NULL AND closed_at<=due_date
+          AND length(btrim(COALESCE(closure_evidence,'')))>0
+        THEN 100 ELSE 0 END),0)
+      INTO eligible_count,suggestion_points
+      FROM public.remediation_actions WHERE organization_id=target_org;
+      IF eligible_count>0 THEN expected_suggestion := round(suggestion_points/eligible_count,2); END IF;
+    END IF;
+    IF suggested IS DISTINCT FROM expected_suggestion THEN
+      RAISE EXCEPTION 'The OAS recommendation is stale or does not match the live registers; refresh and try again';
+    END IF;
+    IF expected_suggestion IS NULL AND is_override_value THEN
+      RAISE EXCEPTION 'There is no live recommendation to override for this component';
+    END IF;
+    IF expected_suggestion IS NOT NULL
+       AND (entered_score <> expected_suggestion) IS DISTINCT FROM is_override_value THEN
+      RAISE EXCEPTION 'A changed OAS recommendation must be marked as an override with a justification';
+    END IF;
     IF component_name NOT IN ('monitoring','incident','remediation','management')
        OR entered_score IS NULL OR entered_score NOT BETWEEN 0 AND 100
        OR length(general_reason) NOT BETWEEN 10 AND 5000 THEN
