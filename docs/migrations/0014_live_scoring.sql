@@ -75,6 +75,48 @@ CREATE TRIGGER control_assessment_evidence_link_guard
 BEFORE INSERT OR UPDATE OF evidence_id, assessment_id ON public.control_assessments
 FOR EACH ROW EXECUTE FUNCTION public.validate_control_assessment_evidence_link();
 
+CREATE OR REPLACE FUNCTION public.prevent_linked_evidence_reassignment()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
+BEGIN
+  IF (NEW.assessment_id IS DISTINCT FROM OLD.assessment_id
+      OR NEW.organization_id IS DISTINCT FROM OLD.organization_id)
+     AND EXISTS (
+       SELECT 1
+       FROM public.control_assessments ca
+       JOIN public.assessments a ON a.id=ca.assessment_id
+       WHERE ca.evidence_id=OLD.id
+         AND (NEW.assessment_id IS DISTINCT FROM ca.assessment_id
+              OR NEW.organization_id IS DISTINCT FROM a.organization_id)
+     ) THEN
+    RAISE EXCEPTION 'A linked evidence record cannot be moved to another organisation or assessment';
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS linked_evidence_scope_guard ON public.evidence_records;
+CREATE TRIGGER linked_evidence_scope_guard
+BEFORE UPDATE OF assessment_id, organization_id ON public.evidence_records
+FOR EACH ROW EXECUTE FUNCTION public.prevent_linked_evidence_reassignment();
+
+CREATE OR REPLACE FUNCTION public.prevent_assessment_evidence_scope_change()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
+BEGIN
+  IF NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     AND EXISTS (
+       SELECT 1 FROM public.control_assessments ca
+       JOIN public.evidence_records er ON er.id=ca.evidence_id
+       WHERE ca.assessment_id=OLD.id AND er.organization_id IS DISTINCT FROM NEW.organization_id
+     ) THEN
+    RAISE EXCEPTION 'An assessment with linked evidence cannot be moved to another organisation';
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS assessment_evidence_scope_guard ON public.assessments;
+CREATE TRIGGER assessment_evidence_scope_guard
+BEFORE UPDATE OF organization_id ON public.assessments
+FOR EACH ROW EXECUTE FUNCTION public.prevent_assessment_evidence_scope_change();
+
 CREATE TABLE IF NOT EXISTS public.assessment_oas_inputs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   assessment_id uuid NOT NULL REFERENCES public.assessments(id) ON DELETE CASCADE,
