@@ -25,14 +25,15 @@ const dateToday=()=>new Date().toISOString().slice(0,10);
 
 export function OperationalWorkspace({section,organizations,role}:{section:string;organizations:Org[];role:string}){
  const cfg=(configs[section]??configs["evidence"])!,[orgId,setOrgId]=useState(organizations[0]?.id??''),[rows,setRows]=useState<any[]>([]),[links,setLinks]=useState<any[]>([]),[search,setSearch]=useState(''),[status,setStatus]=useState('All statuses'),[editing,setEditing]=useState<any|null>(null),[form,setForm]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[file,setFile]=useState<File|null>(null);
- const [reports,setReports]=useState<any[]>([]),[certs,setCerts]=useState<any[]>([]);\n const recompute=useServerFn(computeBatiAssessment);
+ const [reports,setReports]=useState<any[]>([]),[certs,setCerts]=useState<any[]>([]);
+ const recompute=useServerFn(computeBatiAssessment);
  useEffect(()=>{if(!organizations.some(o=>o.id===orgId))setOrgId(organizations[0]?.id??'')},[organizations,orgId]);
  const load=useCallback(async()=>{
   if(!orgId){setRows([]);return}setError('');
   const r=await supabase.from(cfg?.table as any).select('*').eq('organization_id',orgId).order('updated_at',{ascending:false});
   if(r.error){setError(r.error.message);return}setRows(r.data??[]);
-  const relation=section==='model-register'||section==='incidents'?'ai_systems':section==='remediation'?'incidents':null;
-  if(relation){const q=await supabase.from(relation as any).select('id,reference,title').eq('organization_id',orgId).order('title');if(q.error)setError(q.error.message);else setLinks(q.data??[])}
+  const relation=section==='model-register'||section==='incidents'?'ai_systems':section==='remediation'?'incidents':section==='evidence'?'assessments':null;
+  if(relation){const select=section==='evidence'?'id,reference,period':'id,reference,title';const q=await supabase.from(relation as any).select(select).eq('organization_id',orgId).order('id');if(q.error)setError(q.error.message);else setLinks((q.data??[]).map((item:any)=>section==='evidence'?{...item,title:item.period}:item))}
  },[orgId,cfg?.table,section]);
  const loadReports=useCallback(async()=>{
   if(!orgId)return;
@@ -48,7 +49,8 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
   setBusy(true);setError('');setMessage('');
   try{
    const {data:u,error:authError}=await supabase.auth.getUser();if(authError||!u.user)throw new Error('Your session has expired. Sign in again.');
-   const table=section==='reports'?'bati_certifications':cfg.table,payload:any={...form,organization_id:orgId,updated_by:u.user.id};\n   if(section==='evidence'){payload.assessment_id=payload.assessment_id||null;payload.evidence_score=payload.evidence_score===''?null:Number(payload.evidence_score);payload.review_date=payload.review_date||null;}
+   const table=section==='reports'?'bati_certifications':cfg.table,payload:any={...form,organization_id:orgId,updated_by:u.user.id};
+   if(section==='evidence'){payload.assessment_id=payload.assessment_id||null;payload.evidence_score=payload.evidence_score===''?null:Number(payload.evidence_score);payload.review_date=payload.review_date||null;}
    if(!editing?.id)payload.created_by=u.user.id;
    Object.keys(payload).forEach(k=>{if(payload[k]==='')payload[k]=null});payload.organization_id=orgId;
    const result:any=editing?.id?await supabase.from(table as any).update(payload).eq('id',editing.id).eq('organization_id',orgId).select().single():await supabase.from(table as any).insert(payload).select().single();
@@ -58,7 +60,9 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
     const upload=await supabase.storage.from('bati-evidence').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(upload.error)throw upload.error;
     const upd=await supabase.from('evidence_records').update({file_name:file.name,file_path:path,file_size:file.size,mime_type:file.type||''}).eq('id',result.data.id).eq('organization_id',orgId);if(upd.error)throw upd.error;
    }
-   setEditing(null);setMessage('Record saved successfully.');if(section==='reports')await loadReports();else await load();\n   if(section==='evidence'&&payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}
+   setEditing(null);setMessage('Record saved successfully.');if(section==='reports')await loadReports();else await load();
+   if(section==='evidence'&&payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}
+   if(section==='evidence'&&payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}
   }catch(e:any){setError(e.message??'Unable to save record')}finally{setBusy(false)}
  };
  const generateReport=async()=>{
@@ -74,7 +78,8 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
  };
  const exportCsv=(report:any)=>{
   const data=Object.entries(report.snapshot??{}).flatMap(([module,items]:[string,any])=>(items??[]).map((v:any)=>({module,...v}))),keys=Array.from(new Set(data.flatMap(r=>Object.keys(r))));
-  const csv=[keys.join(','),...data.map(r=>keys.map(k=>JSON.stringify(r[k]??'')).join(','))].join('\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=`${report.reference}.csv`;a.click();URL.revokeObjectURL(url);
+  const csv=[keys.join(','),...data.map(r=>keys.map(k=>JSON.stringify(r[k]??'')).join(','))].join('
+'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=`${report.reference}.csv`;a.click();URL.revokeObjectURL(url);
  };
  const openFile=async(row:any)=>{const r=await supabase.storage.from('bati-evidence').createSignedUrl(row.file_path,300);if(r.error)setError(r.error.message);else if(r.data?.signedUrl)window.open(r.data.signedUrl,'_blank','noopener,noreferrer')};
  const filtered=useMemo(()=>rows.filter(r=>(status==='All statuses'||r.status===status)&&[r.reference,r.title,r.owner,r.description].some(v=>String(v??'').toLowerCase().includes(search.toLowerCase()))),[rows,status,search]);
