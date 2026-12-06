@@ -390,14 +390,27 @@ AFTER UPDATE OF reference_date,sector,testing_reliability,methodology_version_id
 FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_assessment_recompute();
 
 CREATE OR REPLACE FUNCTION public.list_due_bati_score_recomputes()
-RETURNS TABLE(assessment_id uuid) LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public AS $$
-  SELECT q.assessment_id
-  FROM public.assessment_score_recompute_queue q
-  JOIN public.assessments a ON a.id=q.assessment_id
-  WHERE q.requested_at <= now() - interval '750 milliseconds'
-    AND public.has_org_permission(a.organization_id,'assessment.update')
-  ORDER BY q.requested_at
-  LIMIT 25
+RETURNS TABLE(assessment_id uuid) LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  RETURN QUERY
+  WITH due AS (
+    SELECT q.assessment_id
+    FROM public.assessment_score_recompute_queue q
+    JOIN public.assessments a ON a.id=q.assessment_id
+    WHERE q.requested_at <= now() - interval '750 milliseconds'
+      AND public.has_org_permission(a.organization_id,'assessment.update')
+    ORDER BY q.requested_at
+    FOR UPDATE OF q SKIP LOCKED
+    LIMIT 25
+  ), claimed AS (
+    UPDATE public.assessment_score_recompute_queue q
+    SET requested_at=now()
+    FROM due
+    WHERE q.assessment_id=due.assessment_id
+    RETURNING q.assessment_id
+  )
+  SELECT claimed.assessment_id FROM claimed;
+END;
 $$;
 REVOKE ALL ON FUNCTION public.list_due_bati_score_recomputes() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.list_due_bati_score_recomputes() TO authenticated;
