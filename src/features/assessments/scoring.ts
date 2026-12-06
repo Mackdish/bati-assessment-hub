@@ -93,7 +93,6 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
     if(!c.critical||!e) continue;
     if(e.score===0||['Fail','Failed'].includes(e.test_result??'')) gates.push(c.control_id);
     else if(e.score===1) reviews.push(c.control_id);
-    const evidenceRecord=evidenceById.get(e.evidence_id??'');
     const due=e.due_date;
     if(due&&due<asOf) overdue.push(c.control_id);
   }
