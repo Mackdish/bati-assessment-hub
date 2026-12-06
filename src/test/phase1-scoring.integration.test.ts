@@ -62,5 +62,10 @@ integration('authenticated BATI v1.2 scoring integration',()=>{
    (client as any).from('assessment_oas_inputs').select('component,score,justification,set_by').eq('assessment_id',assessment.id),
   ]);
   expect(computeBati({assessment,controls:controls.data??[],evaluations:evaluations.data??[],evidence:evidence.data??[],oasInputs:oas.data??[],testingReliability:assessment.testing_reliability,asOf:assessment.reference_date})).toBeNull();
+  const cleared=await client.rpc('clear_bati_current_score',{_assessment_id:assessment.id});
+  expect(cleared.error).toBeNull();
+  const summary=await (client as any).from('assessments').select('ces,eas,oas,latest_score_run_id').eq('id',assessment.id).single();
+  expect(summary.error).toBeNull();
+  expect(summary.data).toEqual({ces:null,eas:null,oas:null,latest_score_run_id:null});
  });
 });
