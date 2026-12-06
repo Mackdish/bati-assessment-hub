@@ -62,7 +62,6 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
    }
    setEditing(null);setMessage('Record saved successfully.');if(section==='reports')await loadReports();else await load();
    if(section==='evidence'&&payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}
-   if(section==='evidence'&&payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}
   }catch(e:any){setError(e.message??'Unable to save record')}finally{setBusy(false)}
  };
  const generateReport=async()=>{
