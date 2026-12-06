@@ -12,7 +12,7 @@ export type ScoreEvaluation = {
 export type ScoreEvidence = {id:string; evidence_score:number|null; review_date:string|null};
 export type OasInput = {component:'monitoring'|'incident'|'remediation'|'management'; score:number; justification:string; set_by:string};
 export type BatiScoreInput = {
-  assessment:{id:string;sector:string;reference_date?:string|null;end_date?:string|null};
+  assessment:{id:string;sector:string;methodology_version_id?:string|null;reference_date?:string|null;end_date?:string|null};
   controls:Array<{id:string;control_id:string;service_id:string;risk_class:string;risk_weight:number;critical:boolean;applicable_status:string}>;
   evaluations:ScoreEvaluation[];
   evidence:ScoreEvidence[];
@@ -56,6 +56,7 @@ const trustBand=(n:number)=>n>=90?'Advanced':n>=75?'Managed':n>=60?'Controlled':
 
 export function computeBati(input:BatiScoreInput):BatiScore|null {
   const {assessment,controls,evaluations,evidence,asOf}=input;
+  if(assessment.methodology_version_id&&assessment.methodology_version_id!==sourceMethodology.version.id)throw new Error('No BATI scoring engine is registered for this methodology version');
   const evaluationByControl=new Map(evaluations.map(e=>[e.control_id,e]));
   const evidenceById=new Map(evidence.map(e=>[e.id,e]));
   const sector=SECTOR_MULTIPLIERS[assessment.sector];
