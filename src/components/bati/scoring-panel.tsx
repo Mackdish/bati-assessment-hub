@@ -1,0 +1,81 @@
+import {useEffect,useMemo,useState,type FormEvent} from 'react';
+import {useServerFn} from '@tanstack/react-start';
+import {useQueryClient} from '@tanstack/react-query';
+import {Bar,BarChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
+import {Button} from '@/components/ui/button';
+import {assessmentWorkspaceQuery,type WorkspaceData} from '@/features/assessments/queries';
+import {saveBatiScoringInputs} from '@/features/assessments/data.functions';
+import type {Assessment} from '@/features/assessments/model';
+import type {DashboardRole} from '@/features/bati/model';
+
+const definitions=[
+ {component:'monitoring' as const,label:'Monitoring',weight:'30%',hint:'Monitoring evidence, control dashboards, logs and review records.'},
+ {component:'incident' as const,label:'Incident performance',weight:'25%',hint:'Incident register performance, response and escalation evidence.'},
+ {component:'remediation' as const,label:'Remediation performance',weight:'25%',hint:'Closure timeliness, validation and effectiveness of corrective actions.'},
+ {component:'management' as const,label:'Management assurance',weight:'20%',hint:'Management attestations, committee oversight and board evidence.'},
+];
+type ComponentKey=typeof definitions[number]['component'];
+type Draft=Record<ComponentKey,{score:string;justification:string}>;
+
+export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:WorkspaceData;assessment:Assessment;role:DashboardRole;canEdit:boolean}){
+ const visible=role==='client'?assessment.lifecycle_status==='Completed':['In Progress','Completed'].includes(assessment.lifecycle_status);
+ const rows=data.oasInputs.filter((row:any)=>row.assessment_id===assessment.id);
+ const latest=useMemo(()=>data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id).sort((a:any,b:any)=>new Date(b.computed_at).getTime()-new Date(a.computed_at).getTime())[0] as any, [data.scoreRuns,assessment.id]);
+ const initial=():Draft=>Object.fromEntries(definitions.map(d=>{const row=rows.find((r:any)=>r.component===d.component);return [d.component,{score:row?String(row.score):'',justification:row?.justification??''}]})) as Draft;
+ const [draft,setDraft]=useState<Draft>(initial);
+ const [reliability,setReliability]=useState(String(assessment.testing_reliability??0.8));
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const save=useServerFn(saveBatiScoringInputs),queryClient=useQueryClient();
+ useEffect(()=>{setDraft(initial());setReliability(String(assessment.testing_reliability??0.8));},[assessment.id]);
+ if(!visible)return null;
+ const update=(key:ComponentKey,values:Partial<Draft[ComponentKey]>)=>setDraft(current=>({...current,[key]:{...current[key],...values}}));
+ async function submit(event:FormEvent){
+  event.preventDefault();setError('');setMessage('');
+  const value=Number(reliability);
+  if(!Number.isFinite(value)||value<0||value>1){setError('Testing reliability must be between 0 and 1.');return;}
+  for(const d of definitions){const item=draft[d.component];if(item.score===''||!Number.isInteger(Number(item.score))||Number(item.score)<0||Number(item.score)>100){setError(`Enter a valid 0–100 score for ${d.label}.`);return;}if(item.justification.trim().length<10){setError(`Add a meaningful justification for ${d.label} (at least 10 characters).`);return;}}
+  setBusy(true);
+  try{
+   const result=await save({data:{assessment_id:assessment.id,testing_reliability:value,components:definitions.map(d=>({component:d.component,score:Number(draft[d.component].score),justification:draft[d.component].justification.trim()}))}});
+   await queryClient.invalidateQueries({queryKey:assessmentWorkspaceQuery.queryKey});
+   setMessage(result.status==='scored'?'Scoring updated and saved to assessment history.':'Inputs saved. The assessment is not yet scored because no control has a score.');
+  }catch(e){setError(e instanceof Error?e.message:'Unable to save scoring inputs.');}
+  finally{setBusy(false);}
+ }
+ return <section className="mb-6 space-y-5" aria-label="BATI scoring and results">
+  {canEdit&&<div className="rounded-lg border bg-card p-5">
+   <div className="mb-4"><h2 className="text-lg font-semibold">Operational assurance inputs</h2><p className="text-sm text-muted-foreground">Score each component from 0 to 100 and record the evidence-based justification. Weights follow BATI v1.2.</p></div>
+   <form className="space-y-4" onSubmit={submit}>
+    <label className="block max-w-xs text-sm font-medium">Testing reliability (0–1)<input className="mt-1 block w-full rounded-md border bg-background p-2" type="number" min="0" max="1" step="0.01" value={reliability} onChange={e=>setReliability(e.target.value)}/><span className="mt-1 block text-xs text-muted-foreground">Default: 0.80. Reflects test design, sampling and reproducibility.</span></label>
+    <div className="grid gap-4 lg:grid-cols-2">
+     {definitions.map(d=><div className="rounded-md border p-4" key={d.component}>
+      <div className="mb-3 flex items-center justify-between gap-2"><label className="font-medium" htmlFor={`oas-${d.component}`}>{d.label}</label><span className="text-xs text-muted-foreground">Weight {d.weight}</span></div>
+      <input id={`oas-${d.component}`} aria-label={`${d.label} score`} className="mb-3 block w-full rounded-md border bg-background p-2" type="number" min="0" max="100" step="1" placeholder="Score 0–100" value={draft[d.component].score} onChange={e=>update(d.component,{score:e.target.value})}/>
+      <textarea aria-label={`${d.label} justification`} className="block min-h-20 w-full rounded-md border bg-background p-2 text-sm" placeholder={d.hint} value={draft[d.component].justification} onChange={e=>update(d.component,{justification:e.target.value})}/>
+     </div>)}
+    </div>
+    {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}{message&&<p role="status" className="text-sm text-muted-foreground">{message}</p>}
+    <div className="flex justify-end"><Button type="submit" disabled={busy}>{busy?'Saving…':'Save OAS inputs and recompute'}</Button></div>
+   </form>
+  </div>}
+  {latest?<div className="space-y-5">
+   <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-lg font-semibold">BATI assessment results</h2><p className="text-xs text-muted-foreground">Computed {new Date(latest.computed_at).toLocaleString()} · Methodology {latest.methodology_version_id}</p></div><span className="rounded-full border px-3 py-1 text-sm">{latest.trust_level}</span></div>
+   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <Metric label="Final BATI score" value={latest.final_score}/><Metric label="Trust level" value={latest.trust_level}/><Metric label="Confidence" value={`${latest.confidence}% · ${latest.confidence_level}`}/><Metric label="Trust gap (CES − EAS)" value={latest.trust_gap}/><Metric label="Gate cap" value={latest.gate_cap}/>
+   </div>
+   <div className="grid gap-3 md:grid-cols-4">
+    <Metric label="CES" value={latest.ces}/><Metric label="EAS" value={latest.eas}/><Metric label="OAS" value={latest.oas}/><Metric label="Raw BATI" value={latest.raw_score}/>
+   </div>
+   <div className="grid gap-5 xl:grid-cols-2">
+    <div className="rounded-lg border bg-card p-4"><h3 className="mb-3 font-semibold">10 service scores</h3><div className="h-72"><ResponsiveContainer width="100%" height="100%"><BarChart data={latest.service_scores??[]} margin={{top:8,right:8,left:-18,bottom:48}}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="code" angle={-35} textAnchor="end" interval={0} height={58} tick={{fontSize:10}}/><YAxis domain={[0,100]} tick={{fontSize:10}}/><Tooltip/><Bar dataKey="combined" name="Combined score" fill="var(--chart-teal)" radius={[3,3,0,0]}/></BarChart></ResponsiveContainer></div></div>
+    <div className="rounded-lg border bg-card p-4"><h3 className="mb-3 font-semibold">5 trust dimensions</h3><div className="h-72"><ResponsiveContainer width="100%" height="100%"><BarChart data={latest.dimension_scores??[]} layout="vertical" margin={{top:8,right:12,left:12,bottom:8}}><CartesianGrid strokeDasharray="3 3" horizontal={false}/><XAxis type="number" domain={[0,100]} tick={{fontSize:10}}/><YAxis type="category" dataKey="name" width={145} tick={{fontSize:10}}/><Tooltip/><Bar dataKey="combined" name="Combined score" fill="var(--chart-blue)" radius={[0,3,3,0]}/></BarChart></ResponsiveContainer></div></div>
+   </div>
+   <div className="grid gap-5 lg:grid-cols-2">
+    <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">Assessment completeness</h3><p className="mt-2 text-2xl font-semibold">{latest.completeness?.percent??0}%</p><p className="text-sm text-muted-foreground">{latest.completeness?.scored??0} of {latest.completeness?.applicable??0} applicable controls scored</p><div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{width:`${latest.completeness?.percent??0}%`}}/></div></div>
+    <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">Gate cap and responsible controls</h3><p className="mt-2 text-2xl font-semibold">{latest.gate_cap}</p><p className="text-sm text-muted-foreground">{latest.gate_reason??'No gate cap triggered.'}</p>{Array.isArray(latest.gate_controls)&&latest.gate_controls.length>0&&<ul className="mt-3 list-disc pl-5 text-sm">{latest.gate_controls.map((id:string)=><li key={id}>{id}</li>)}</ul>}</div>
+   </div>
+   <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">What blocks a higher score?</h3>{Array.isArray(latest.blockers)&&latest.blockers.length>0?<ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{latest.blockers.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>:<p className="mt-2 text-sm text-muted-foreground">No blocking issues were identified by the current scoring rules.</p>}</div>
+  </div>:<div className="rounded-lg border bg-card p-5"><h2 className="font-semibold">BATI assessment results</h2><p className="mt-2 text-sm text-muted-foreground">Not yet scored. A score will appear after control evaluations and all four justified OAS inputs are available.</p></div>}
+ </section>;
+}
+function Metric({label,value}:{label:string;value:string|number|null|undefined}){return <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-xl font-semibold">{value??'—'}</p></div>}
