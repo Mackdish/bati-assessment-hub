@@ -23,6 +23,7 @@ integration('authenticated BATI v1.2 scoring integration',()=>{
   const {data:assessment,error:assessmentError}=await (client as any).from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability,lifecycle_status').eq('id',env.goldenId).single();
   expect(assessmentError).toBeNull();
   expect(assessment.sector).toBe('Enterprise');
+  expect(assessment.methodology_version_id).toBe('b46e12b8-fed6-56fd-b19e-95af9fc1428c');
   expect(assessment.reference_date).toBe('2026-11-30');
   expect(assessment.lifecycle_status).toBe('Completed');
   const [controls,evaluations,evidence,oas]=await Promise.all([
