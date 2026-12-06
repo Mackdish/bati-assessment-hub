@@ -148,7 +148,8 @@ CREATE POLICY assessment_score_runs_read ON public.assessment_score_runs
   FOR SELECT TO authenticated USING (
     EXISTS (SELECT 1 FROM public.assessments a
       WHERE a.id=assessment_id AND public.can_read_org(a.organization_id)
-        AND (a.lifecycle_status='Completed' OR public.has_org_permission(a.organization_id,'assessment.update')))
+        AND (public.has_org_permission(a.organization_id,'assessment.update')
+             OR (a.lifecycle_status='Completed' AND a.latest_score_run_id=assessment_score_runs.id)))
   );
 
 CREATE OR REPLACE FUNCTION public.reject_assessment_score_run_mutation()
