@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { sectorSchema } from './scoring-config';
 export const getWorkspace = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
   const [organizations, assessments, platformRoles, profile, memberships] = await Promise.all([
     context.supabase.from('organizations').select('*').order('created_at',{ascending:false}),
@@ -24,7 +25,7 @@ export const getWorkspace = createServerFn({method:'GET'}).middleware([requireSu
     invitations:[],people:[],memberships:memberships.data??[],userId:context.userId,
   };
 });
-export const saveOrganization = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({id:z.string().uuid().optional(),name:z.string().trim().min(2).max(150),sector:z.string().min(1),country:z.string().trim().min(2).max(80)})).handler(async ({data,context})=>{
+export const saveOrganization = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({id:z.string().uuid().optional(),name:z.string().trim().min(2).max(150),sector:sectorSchema,country:z.string().trim().min(2).max(80)})).handler(async ({data,context})=>{
   const {data:allowed,error:roleError}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'super_admin'});
   if(roleError || !allowed) throw new Error('Administrator access required');
   const values={name:data.name,sector:data.sector,country:data.country};
