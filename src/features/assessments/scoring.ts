@@ -10,6 +10,7 @@ export type ScoreEvaluation = {
   evidence_id?: string | null;
 };
 export type ScoreEvidence = {id:string; evidence_score:number|null; review_date:string|null};
+export type ScoreIncident = {id:string;reference?:string|null;risk_level:string|null;status:string|null;containment_deadline:string|null;control_ids?:string[]};
 export type OasInput = {component:'monitoring'|'incident'|'remediation'|'management'; score:number; justification:string; set_by:string};
 export type BatiScoreInput = {
   assessment:{id:string;sector:string;methodology_version_id?:string|null;reference_date?:string|null;end_date?:string|null};
@@ -102,6 +103,7 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   if(gates.length){gateCap=59;gateReason='At least one critical control scored 0 or failed its required test';}
   else if(reviews.length>=2){gateCap=69;gateReason='Two or more critical controls scored 1';}
   if(overdue.length){gateCap=Math.min(gateCap,59);gateReason=gateReason?gateReason+'; one or more critical controls are overdue':'One or more critical controls are overdue';}
+  if(openCriticalIncidents.length){gateCap=Math.min(gateCap,59);gateReason=gateReason?gateReason+'; a critical AI incident remains open beyond its approved containment deadline':'A critical AI incident remains open beyond its approved containment deadline';}
   const raw=round(.7*ces+.2*eas+.1*oas);
   const final=round(Math.min(raw,gateCap));
   const applicableCount=applicable.length;
@@ -132,6 +134,7 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   if(gates.length)blockers.push(`Critical gate failures: ${gates.join(', ')}`);
   if(reviews.length>=2)blockers.push(`Critical controls scored 1: ${reviews.join(', ')}`);
   if(overdue.length)blockers.push(`Overdue critical controls: ${overdue.join(', ')}`);
+  if(openCriticalIncidents.length)blockers.push(`Critical incidents open beyond approved containment deadline: ${openCriticalIncidents.map(i=>i.reference??i.id).join(', ')}`);
   const unscored=applicableCount-scored.length;
   const belowMaxControls=applicable.filter(c=>{const score=evaluationByControl.get(c.id)?.score;return score!==null&&score!==undefined&&score<4}).length;
   const belowMaxEvidence=withEvidence.filter(x=>{const score=x.evidence?.evidence_score;return score!=null&&score<4}).length;
