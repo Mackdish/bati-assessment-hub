@@ -13,6 +13,7 @@ import type { WorkspaceData } from '@/features/assessments/queries';
 import { OrganisationAccessManagement } from './organisation-access-management';
 import { OperationalWorkspace } from './operational-workspace';
 import { PlatformAdminWorkspace } from './platform-admin-workspace';
+import { AssessorManagement } from './assessor-management';
 
 const operationalSections = ['evidence','ai-inventory','model-register','vendors','incidents','remediation','regulations','reports'];
 const platformAdminSections = ['configuration','users','audit-logs','settings'];
@@ -26,6 +27,7 @@ export function WorkspacePage({ role, section, demo, name, rows, assessmentData 
     {demo && platformAdminSections.includes(section) ? <Panel title={title}><DemoBanner/><Empty title="Administrator preview" description="Sign in with a platform administrator account to view and manage live platform configuration, users, audit events and settings."/></Panel> :
     section === 'users' && !demo && role === 'client' && organizations[0] ? <OrganisationAccessManagement organizations={organizations.map(org=>({id:org.id,name:org.name}))}/> :
     !demo && role === 'admin' && platformAdminSections.includes(section) ? <PlatformAdminWorkspace section={section as 'configuration'|'users'|'audit-logs'|'settings'}/> :
+    !demo && role === 'admin' && section === 'assessors' ? <AssessorManagement/> :
     section === 'assessments' ? <>
       {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
       <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
