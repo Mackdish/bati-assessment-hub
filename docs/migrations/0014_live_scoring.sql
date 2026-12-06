@@ -76,7 +76,7 @@ BEFORE INSERT OR UPDATE OF evidence_id, assessment_id ON public.control_assessme
 FOR EACH ROW EXECUTE FUNCTION public.validate_control_assessment_evidence_link();
 
 CREATE OR REPLACE FUNCTION public.prevent_linked_evidence_reassignment()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
   IF (NEW.assessment_id IS DISTINCT FROM OLD.assessment_id
       OR NEW.organization_id IS DISTINCT FROM OLD.organization_id)
@@ -92,14 +92,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS linked_evidence_scope_guard ON public.evidence_records;
 CREATE TRIGGER linked_evidence_scope_guard
 BEFORE UPDATE OF assessment_id, organization_id ON public.evidence_records
 FOR EACH ROW EXECUTE FUNCTION public.prevent_linked_evidence_reassignment();
 
 CREATE OR REPLACE FUNCTION public.prevent_assessment_evidence_scope_change()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
   IF NEW.organization_id IS DISTINCT FROM OLD.organization_id
      AND EXISTS (
@@ -111,7 +111,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS assessment_evidence_scope_guard ON public.assessments;
 CREATE TRIGGER assessment_evidence_scope_guard
 BEFORE UPDATE OF organization_id ON public.assessments
