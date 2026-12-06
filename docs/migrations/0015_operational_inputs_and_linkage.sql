@@ -7,6 +7,9 @@ BEGIN;
 ALTER TABLE public.incidents
   ADD COLUMN IF NOT EXISTS containment_deadline date,
   ADD COLUMN IF NOT EXISTS closed_at date;
+ALTER TABLE public.incidents
+  ADD CONSTRAINT incidents_critical_containment_deadline_check
+  CHECK (risk_level <> 'Critical' OR lower(COALESCE(status,'')) IN ('resolved','closed') OR containment_deadline IS NOT NULL) NOT VALID;
 
 ALTER TABLE public.remediation_actions
   ADD COLUMN IF NOT EXISTS closed_at date,
