@@ -19,15 +19,15 @@ type Draft=Record<ComponentKey,{score:string;justification:string}>;
 
 export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:WorkspaceData;assessment:Assessment;role:DashboardRole;canEdit:boolean}){
  const visible=role==='client'?assessment.lifecycle_status==='Completed':['In Progress','Completed'].includes(assessment.lifecycle_status);
- const rows=data.oasInputs.filter((row:any)=>row.assessment_id===assessment.id);
+ const rows=useMemo(()=>data.oasInputs.filter((row:any)=>row.assessment_id===assessment.id),[data.oasInputs,assessment.id]);
  const currentRunId=assessment.latest_score_run_id??null;
  const latest=useMemo(()=>currentRunId?data.scoreRuns.find((row:any)=>row.id===currentRunId&&row.assessment_id===assessment.id) as any:undefined, [data.scoreRuns,assessment.id,currentRunId]);
- const initial=():Draft=>Object.fromEntries(definitions.map(d=>{const row=rows.find((r:any)=>r.component===d.component);return [d.component,{score:row?String(row.score):'',justification:row?.justification??''}]})) as Draft;
+ const initial=useMemo(()=>Object.fromEntries(definitions.map(d=>{const row=rows.find((r:any)=>r.component===d.component);return [d.component,{score:row?String(row.score):'',justification:row?.justification??''}]})) as Draft,[rows]);
  const [draft,setDraft]=useState<Draft>(initial);
  const [reliability,setReliability]=useState(String(assessment.testing_reliability??0.8));
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const save=useServerFn(saveBatiScoringInputs),queryClient=useQueryClient();
- useEffect(()=>{setDraft(initial());setReliability(String(assessment.testing_reliability??0.8));},[assessment.id]);
+ useEffect(()=>{setDraft(initial);setReliability(String(assessment.testing_reliability??0.8));},[initial,assessment.testing_reliability]);
  if(!visible)return null;
  const update=(key:ComponentKey,values:Partial<Draft[ComponentKey]>)=>setDraft(current=>({...current,[key]:{...current[key],...values}}));
  async function submit(event:FormEvent){
