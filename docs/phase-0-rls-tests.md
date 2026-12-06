@@ -5,6 +5,8 @@ The test at `src/test/phase0-rls.integration.test.ts` uses real Supabase Auth se
 Create dedicated test fixtures in a non-production Supabase project:
 - A client account that belongs to organisation A.
 - A separate organisation B containing at least one row in each protected table: assessments, evidence_records, ai_systems, model_registry, vendors, incidents, remediation_actions, regulatory_mappings, bati_report_snapshots and bati_certifications.
+- A service-role key used only by the test harness to confirm the organisation B fixture rows exist (all assertions still use authenticated anon-key sessions).
+- A JSON map of seeded organisation B row IDs for each protected table, for example `{"assessments":"...","evidence_records":"...","ai_systems":"...","model_registry":"...","vendors":"...","incidents":"...","remediation_actions":"...","regulatory_mappings":"...","bati_report_snapshots":"...","bati_certifications":"..."}`.
 - A separate sole organisation-administrator account for organisation A, with no second active administrator.
 - An active Viewer role ID in organisation A and an unrelated user ID for assessor/admin visibility checks.
 
