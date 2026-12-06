@@ -18,7 +18,7 @@ function LandingPage() {
     </header>
     <main>
       <section className="landing-hero" aria-labelledby="landing-title">
-        <img className="landing-hero-image" src={architecture.url} alt="Contemporary glass office towers in the afternoon light" fetchPriority="high"/>
+        <img className="landing-hero-image" src={architecture.url} alt="" fetchPriority="high"/>
         <div className="landing-hero-shade"/>
         <div className="landing-hero-content">
           <p className="landing-eyebrow"><span/> GOVERNANCE. ASSURANCE. TRUST.</p>
@@ -33,16 +33,20 @@ function LandingPage() {
         <div className="landing-foundation-intro"><ShieldCheck/><span>A structured foundation<br/><strong>for enterprise AI trust.</strong></span></div>
         <div className="landing-stat"><strong>120</strong><span>Assessment controls</span></div>
         <div className="landing-stat"><strong>10</strong><span>BATI service areas</span></div>
-        <div className="landing-stat"><strong>01</strong><span>Connected assessment workspace</span></div>
+        <div className="landing-stat"><strong>5</strong><span>Trust dimensions</span></div>
       </section>
       <section className="landing-overview">
-        <div className="landing-section-heading"><p className="landing-eyebrow">FROM OVERSIGHT TO ASSURANCE</p><h2>Confidence begins<br/>with a clear assessment.</h2><p>Bring your organisation and assessors together around a consistent, workbook-defined methodology.</p></div>
+        <div className="landing-section-heading"><p className="landing-eyebrow">FROM OVERSIGHT TO ASSURANCE</p><h2>Confidence begins<br/>with a clear assessment.</h2><p>Bring your organisation and assessors together around a single, versioned methodology.</p></div>
         <div className="landing-pillars">
           {[{icon:ShieldCheck,number:'01',title:'A consistent standard',text:'Assess AI governance against the BATI control framework, from regulatory alignment to operational resilience.'},{icon:ClipboardCheck,number:'02',title:'An accountable process',text:'Keep assessment scope, control evaluations, assignments and progress connected throughout the assessment lifecycle.'},{icon:UsersRound,number:'03',title:'The right access',text:'Dedicated workspaces for administrators, assessors and client organisations keep responsibilities clear.'}].map(item=><article key={item.number}><div className="landing-pillar-top"><item.icon size={24}/><span>{item.number}</span></div><h3>{item.title}</h3><p>{item.text}</p></article>)}
         </div>
       </section>
+      <section className="landing-sectors" aria-labelledby="landing-sectors-title">
+        <div><p className="landing-eyebrow">WHO IT IS FOR</p><h2 id="landing-sectors-title">Built for organisations where<br/>AI decisions carry weight.</h2></div>
+        <ul>{['Banks','Payment service providers','Digital lenders','Microfinance institutions','InsurTechs','FinTechs','Enterprises'].map((name)=><li key={name}>{name}</li>)}</ul>
+      </section>
       <section className="landing-closing"><div><p className="landing-eyebrow">YOUR NEXT STEP</p><h2>Put AI governance into practice.</h2></div><Button asChild size="lg"><Link to="/signup">Get started with BATI <ArrowRight/></Link></Button></section>
     </main>
-    <footer className="landing-footer"><Link to="/"><Brand/></Link><p>© 2026 Backspace AI Trust™</p><span>Responsible AI. Measurable trust.</span></footer>
+    <footer className="landing-footer"><Link to="/"><Brand/></Link><p>© 2026 Backspace AI Trust™</p><span>Responsible AI. Measurable trust.</span><p className="landing-disclaimer">BATI™ is an assessment methodology created by Backspace AI Trust. It is not regulatory approval or legal certification.</p></footer>
   </div>;
 }
