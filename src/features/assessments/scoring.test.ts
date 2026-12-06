@@ -1,9 +1,9 @@
 import {describe,it,expect} from 'vitest';
 import {sourceMethodology} from './model';
-import {computeBati} from './scoring';
+import {computeBati,type BatiScoreInput} from './scoring';
 
 const asOf='2026-11-30';
-function referenceFixture(){
+function referenceFixture():BatiScoreInput{
   const controls=sourceMethodology.controls.map(c=>({...c}));
   const evaluations=controls.map((c,i)=>({control_id:c.id,applicability:'Yes',score:2+(i%3),test_result:'Pass',finding_severity:'None',due_date:'2026-12-31',evidence_id:`evidence-${i}`}));
   const evidence=controls.map((c,i)=>({id:`evidence-${i}`,evidence_score:i%5,review_date:asOf}));
