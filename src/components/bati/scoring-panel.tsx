@@ -15,14 +15,23 @@ const definitions=[
  {component:'management' as const,label:'Management assurance',weight:'20%',hint:'Management attestations, committee oversight and board evidence.'},
 ];
 type ComponentKey=typeof definitions[number]['component'];
-type Draft=Record<ComponentKey,{score:string;justification:string}>;
+type Draft=Record<ComponentKey,{score:string;justification:string;overrideJustification:string}>;
 
 export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:WorkspaceData;assessment:Assessment;role:DashboardRole;canEdit:boolean}){
  const visible=role==='client'?assessment.lifecycle_status==='Completed':['In Progress','Completed'].includes(assessment.lifecycle_status);
  const rows=useMemo(()=>data.oasInputs.filter((row:any)=>row.assessment_id===assessment.id),[data.oasInputs,assessment.id]);
  const currentRunId=assessment.latest_score_run_id??null;
  const latest=useMemo(()=>currentRunId?data.scoreRuns.find((row:any)=>row.id===currentRunId&&row.assessment_id===assessment.id) as any:undefined, [data.scoreRuns,assessment.id,currentRunId]);
- const initial=useMemo(()=>Object.fromEntries(definitions.map(d=>{const row=rows.find((r:any)=>r.component===d.component);return [d.component,{score:row?String(row.score):'',justification:row?.justification??''}]})) as Draft,[rows]);
+ const suggestions=(data as any).oasSuggestions?.find((item:any)=>item.assessment_id===assessment.id);
+ const initial=useMemo(()=>Object.fromEntries(definitions.map(d=>{
+  const row=rows.find((r:any)=>r.component===d.component);
+  const suggestion=suggestions?.[d.component];
+  return [d.component,{
+   score:row?.is_override?String(row.score):suggestion?.score!=null?String(suggestion.score):row?String(row.score):'',
+   justification:row?.justification??'',
+   overrideJustification:row?.override_justification??''
+  }];
+ })) as Draft,[rows,suggestions]);
  const [draft,setDraft]=useState<Draft>(initial);
  const [reliability,setReliability]=useState(String(assessment.testing_reliability??0.8));
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
@@ -34,10 +43,19 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
   event.preventDefault();setError('');setMessage('');
   const value=Number(reliability);
   if(!Number.isFinite(value)||value<0||value>1){setError('Testing reliability must be between 0 and 1.');return;}
-  for(const d of definitions){const item=draft[d.component],componentScore=Number(item.score);if(item.score===''||!Number.isFinite(componentScore)||componentScore<0||componentScore>100){setError(`Enter a valid 0–100 score for ${d.label}.`);return;}if(item.justification.trim().length<10){setError(`Add a meaningful justification for ${d.label} (at least 10 characters).`);return;}}
+  for(const d of definitions){
+   const item=draft[d.component],componentScore=Number(item.score),suggestion=suggestions?.[d.component]?.score??null;
+   if(item.score===''||!Number.isFinite(componentScore)||componentScore<0||componentScore>100){setError(`Enter a valid 0–100 score for ${d.label}.`);return;}
+   if(item.justification.trim().length<10){setError(`Add a meaningful justification for ${d.label} (at least 10 characters).`);return;}
+   if(suggestion!==null&&componentScore!==suggestion&&item.overrideJustification.trim().length<10){setError(`Explain why you are overriding the ${d.label} recommendation (at least 10 characters).`);return;}
+  }
   setBusy(true);
   try{
-   const result=await save({data:{assessment_id:assessment.id,testing_reliability:value,components:definitions.map(d=>({component:d.component,score:Number(draft[d.component].score),justification:draft[d.component].justification.trim()}))}});
+   const result=await save({data:{assessment_id:assessment.id,testing_reliability:value,components:definitions.map(d=>{
+    const suggestion=suggestions?.[d.component]?.score??null;
+    const isOverride=suggestion!==null&&Number(draft[d.component].score)!==suggestion;
+    return {component:d.component,score:Number(draft[d.component].score),justification:draft[d.component].justification.trim(),suggested_score:suggestion,suggestion_derivation:suggestions?.[d.component]?.derivation??{},is_override:isOverride,override_justification:isOverride?draft[d.component].overrideJustification.trim():''};
+   })}});
    await queryClient.invalidateQueries({queryKey:assessmentWorkspaceQuery.queryKey});
    setMessage(result.status==='scored'?'Scoring updated and saved to assessment history.':'Inputs saved. The assessment is not yet scored because no control has a score.');
   }catch(e){setError(e instanceof Error?e.message:'Unable to save scoring inputs.');}
@@ -51,8 +69,16 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
     <div className="grid gap-4 lg:grid-cols-2">
      {definitions.map(d=><div className="rounded-md border p-4" key={d.component}>
       <div className="mb-3 flex items-center justify-between gap-2"><label className="font-medium" htmlFor={`oas-${d.component}`}>{d.label}</label><span className="text-xs text-muted-foreground">Weight {d.weight}</span></div>
+      {suggestions?.[d.component]?.derivation&&<div className="mb-3 rounded-md bg-muted/50 p-3 text-sm">
+       <div className="flex flex-wrap items-center justify-between gap-2"><strong>{suggestions[d.component].score==null?'No live suggestion available':`Live suggestion: ${suggestions[d.component].score}/100`}</strong><span className="text-xs text-muted-foreground">{suggestions[d.component].derivation.successful} / {suggestions[d.component].derivation.eligible} qualifying records</span></div>
+       <p className="mt-1 text-xs text-muted-foreground">{suggestions[d.component].derivation.method}</p>
+       {suggestions[d.component].derivation.breakdown&&<p className="mt-1 text-xs text-muted-foreground">Breakdown: {Object.entries(suggestions[d.component].derivation.breakdown).map(([k,v])=>`${k.replaceAll('_',' ')}: ${v}`).join(' · ')}</p>}
+       {suggestions[d.component].derivation.records?.length>0&&<p className="mt-1 text-xs text-muted-foreground">Source records: {suggestions[d.component].derivation.records.slice(0,5).join(', ')}{suggestions[d.component].derivation.records.length>5?` +${suggestions[d.component].derivation.records.length-5} more`:''}</p>}
+      </div>}
+      {d.component==='management'&&<p className="mb-3 text-xs text-muted-foreground">No register-derived suggestion is available for management assurance. Enter the assessor's own score and supporting rationale.</p>}
       <input id={`oas-${d.component}`} aria-label={`${d.label} score`} className="mb-3 block w-full rounded-md border bg-background p-2" type="number" min="0" max="100" step="0.01" placeholder="Score 0–100" value={draft[d.component].score} onChange={e=>update(d.component,{score:e.target.value})}/>
-      <textarea aria-label={`${d.label} justification`} className="block min-h-20 w-full rounded-md border bg-background p-2 text-sm" placeholder={d.hint} value={draft[d.component].justification} onChange={e=>update(d.component,{justification:e.target.value})}/>
+      <textarea aria-label={`${d.label} justification`} className="block min-h-20 w-full rounded-md border bg-background p-2 text-sm" placeholder="Assessor justification for the score" value={draft[d.component].justification} onChange={e=>update(d.component,{justification:e.target.value})}/>
+      {suggestions?.[d.component]?.score!=null&&Number(draft[d.component].score)!==suggestions[d.component].score&&<label className="mt-2 block text-sm font-medium">Override justification (required)<textarea aria-label={`${d.label} override justification`} className="mt-1 block min-h-20 w-full rounded-md border bg-background p-2 text-sm" placeholder="Explain why the live suggestion is not appropriate" value={draft[d.component].overrideJustification} onChange={e=>update(d.component,{overrideJustification:e.target.value})}/></label>}
       {rows.find((row:any)=>row.component===d.component)&&<p className="mt-2 text-xs text-muted-foreground">Last set by {data.profiles.find((profile:any)=>profile.id===rows.find((row:any)=>row.component===d.component)?.set_by)?.display_name??'Authorised user'} · {new Date(rows.find((row:any)=>row.component===d.component).set_at).toLocaleString()}</p>}
      </div>)}
     </div>
@@ -74,7 +100,7 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
    </div>
    <div className="grid gap-5 lg:grid-cols-2">
     <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">Assessment completeness</h3><p className="mt-2 text-2xl font-semibold">{latest.completeness?.percent??0}%</p><p className="text-sm text-muted-foreground">{latest.completeness?.scored??0} of {latest.completeness?.applicable??0} applicable controls scored</p><div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{width:`${latest.completeness?.percent??0}%`}}/></div></div>
-    <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">Gate cap and responsible controls</h3><p className="mt-2 text-2xl font-semibold">{latest.gate_cap}</p><p className="text-sm text-muted-foreground">{latest.gate_reason??'No gate cap triggered.'}</p>{Array.isArray(latest.gate_controls)&&latest.gate_controls.length>0&&<ul className="mt-3 list-disc pl-5 text-sm">{latest.gate_controls.map((id:string)=><li key={id}>{id}</li>)}</ul>}</div>
+    <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">Gate cap and responsible controls</h3><p className="mt-2 text-2xl font-semibold">{latest.gate_cap}</p><p className="text-sm text-muted-foreground">{latest.gate_reason??'No gate cap triggered.'}</p>{Array.isArray(latest.gate_controls)&&latest.gate_controls.length>0&&<ul className="mt-3 list-disc pl-5 text-sm">{latest.gate_controls.map((id:string)=><li key={id}>{id}</li>)}</ul>}{Array.isArray(latest.critical_incidents)&&latest.critical_incidents.length>0&&<div className="mt-3 text-sm"><strong>Critical incidents beyond containment deadline</strong><ul className="list-disc pl-5">{latest.critical_incidents.map((id:string)=><li key={id}>{id}</li>)}</ul></div>}</div>
    </div>
    <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">What blocks a higher score?</h3>{Array.isArray(latest.blockers)&&latest.blockers.length>0?<ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{latest.blockers.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>:<p className="mt-2 text-sm text-muted-foreground">No blocking issues were identified by the current scoring rules.</p>}</div>
    {data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id&&row.id!==currentRunId).length>0&&<div className="rounded-lg border bg-card p-4"><h3 className="mb-3 font-semibold">Score history</h3><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Computed</th><th className="p-2">Final score</th><th className="p-2">Trust level</th><th className="p-2">Confidence</th></tr></thead><tbody>{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id&&row.id!==currentRunId).sort((a:any,b:any)=>new Date(b.computed_at).getTime()-new Date(a.computed_at).getTime()).map((row:any)=><tr className="border-b" key={row.id}><td className="p-2">{new Date(row.computed_at).toLocaleString()}</td><td className="p-2">{row.final_score}</td><td className="p-2">{row.trust_level}</td><td className="p-2">{row.confidence} · {row.confidence_level}</td></tr>)}</tbody></table></div></div>}

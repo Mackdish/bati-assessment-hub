@@ -1,9 +1,9 @@
 import {describe,it,expect} from 'vitest';
 import {sourceMethodology} from './model';
-import {computeBati} from './scoring';
+import {computeBati,type BatiScoreInput} from './scoring';
 
 const asOf='2026-11-30';
-function referenceFixture(){
+function referenceFixture():BatiScoreInput{
   const controls=sourceMethodology.controls.map(c=>({...c}));
   const evaluations=controls.map((c,i)=>({control_id:c.id,applicability:'Yes',score:2+(i%3),test_result:'Pass',finding_severity:'None',due_date:'2026-12-31',evidence_id:`evidence-${i}`}));
   const evidence=controls.map((c,i)=>({id:`evidence-${i}`,evidence_score:i%5,review_date:asOf}));
@@ -13,7 +13,7 @@ function referenceFixture(){
     {component:'remediation' as const,score:60,justification:'Open and closed remediation actions reviewed.',set_by:'assessor-1'},
     {component:'management' as const,score:90,justification:'Management oversight evidence reviewed.',set_by:'assessor-1'},
   ];
-  return {assessment:{id:'assessment-1',sector:'Enterprise',reference_date:asOf},controls,evaluations,evidence,oasInputs,testingReliability:.8,asOf};
+  return {assessment:{id:'assessment-1',sector:'Enterprise',reference_date:asOf},controls,evaluations,evidence,oasInputs,incidents:[],testingReliability:.8,asOf};
 }
 describe('BATI v1.2 scoring engine',()=>{
   it('reproduces the fixed 120-control formula regression fixture',()=>{
@@ -53,6 +53,31 @@ describe('BATI v1.2 scoring engine',()=>{
     const result=computeBati(fixture)!;
     expect(result.gateCap).toBe(69);
     expect(result.gateControls).toHaveLength(2);
+  });
+  it('caps BATI at 59 for a critical incident open beyond its approved containment deadline',()=>{
+    const fixture=referenceFixture();
+    fixture.incidents=[{id:'incident-1',reference:'INC-1',risk_level:'Critical',status:'Investigating',containment_deadline:'2026-11-29',control_ids:[fixture.controls[0].id]}];
+    const result=computeBati(fixture)!;
+    expect(result.gateCap).toBe(59);
+    expect(result.criticalIncidentGate).toEqual({triggered:true,incidents:['INC-1'],missingDeadline:[]});
+    expect(result.gateControls).toContain(fixture.controls[0].control_id);
+    expect(result.blockers.some(item=>item.includes('INC-1'))).toBe(true);
+  });
+  it('does not trigger the critical incident gate before the deadline or after closure',()=>{
+    const fixture=referenceFixture();
+    fixture.incidents=[
+      {id:'incident-1',risk_level:'Critical',status:'Investigating',containment_deadline:'2026-12-01'},
+      {id:'incident-2',risk_level:'Critical',status:'Closed',containment_deadline:'2026-11-01'},
+    ];
+    expect(computeBati(fixture)!.criticalIncidentGate.triggered).toBe(false);
+  });
+  it('flags an open critical incident with no approved containment deadline',()=>{
+    const fixture=referenceFixture();
+    fixture.incidents=[{id:'incident-missing-deadline',reference:'INC-MISSING',risk_level:'Critical',status:'Open',containment_deadline:null}];
+    const result=computeBati(fixture)!;
+    expect(result.gateCap).toBe(100);
+    expect(result.criticalIncidentGate.missingDeadline).toEqual(['INC-MISSING']);
+    expect(result.blockers.some(item=>item.includes('INC-MISSING'))).toBe(true);
   });
   it('uses the assessment reference date to identify overdue critical controls',()=>{
     const fixture=referenceFixture();
