@@ -12,8 +12,10 @@ import { sourceMethodology } from '@/features/assessments/model';
 import type { WorkspaceData } from '@/features/assessments/queries';
 import { OrganisationAccessManagement } from './organisation-access-management';
 import { OperationalWorkspace } from './operational-workspace';
+import { PlatformAdminWorkspace } from './platform-admin-workspace';
 
 const operationalSections = ['evidence','ai-inventory','model-register','vendors','incidents','remediation','regulations','reports'];
+const platformAdminSections = ['configuration','users','audit-logs','settings'];
 
 export function WorkspacePage({ role, section, demo, name, rows, assessmentData }: {
   role: DashboardRole; section: string; demo: boolean; name?: string; rows?: OrganizationRow[]; assessmentData?: WorkspaceData;
@@ -21,7 +23,10 @@ export function WorkspacePage({ role, section, demo, name, rows, assessmentData 
   const organizations = rows ?? (demo ? demoOrganizations : []);
   const title = pageNames[section] ?? 'Workspace';
   return <AppLayout role={role} section={section} demo={demo} {...(name ? {name} : {})}>
-    {section === 'users' && !demo && role === 'client' && organizations[0] ? <OrganisationAccessManagement organizations={organizations.map(org=>({id:org.id,name:org.name}))}/> : section === 'assessments' ? <>
+    {demo && platformAdminSections.includes(section) ? <Panel title={title}><DemoBanner/><Empty title="Administrator preview" description="Sign in with a platform administrator account to view and manage live platform configuration, users, audit events and settings."/></Panel> :
+    section === 'users' && !demo && role === 'client' && organizations[0] ? <OrganisationAccessManagement organizations={organizations.map(org=>({id:org.id,name:org.name}))}/> :
+    !demo && role === 'admin' && platformAdminSections.includes(section) ? <PlatformAdminWorkspace section={section as 'configuration'|'users'|'audit-logs'|'settings'}/> :
+    section === 'assessments' ? <>
       {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
       <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
     </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} rows={organizations}/> : !demo && operationalSections.includes(section) ? <OperationalWorkspace section={section} organizations={organizations.map(org=>({id:org.id,name:org.name}))} role={role}/> : <>
