@@ -19,7 +19,7 @@ async function computeBatiForContext(context:any,assessmentId:string){
  const asOf=assessment.reference_date;
  if(!asOf)throw new Error('Set the assessment reference date before scoring');
  const score=computeBati({assessment,controls:controlsResult.data??[],evaluations:evaluationsResult.data??[],evidence:evidenceResult.data??[],oasInputs:oasResult.data??[],testingReliability:assessment.testing_reliability,asOf});
- if(!score){const cleared=await db.rpc('clear_bati_current_score',{_assessment_id:assessment.id});if(cleared.error)throw new Error(cleared.error.message);return {status:'not_yet_scored' as const,score:null};}
+ if(!score){const cleared=await db.rpc('clear_bati_current_score',{_assessment_id:assessment.id,_source_revision:assessment.score_input_revision});if(cleared.error)throw new Error(cleared.error.message);return {status:'not_yet_scored' as const,score:null};}
  const payload={...score,raw:score.raw,final:score.final,gate_cap:score.gateCap,gate_reason:score.gateReason,gate_controls:score.gateControls,trust_level:score.trustLevel,confidence:score.confidence,confidence_level:score.confidenceLevel,trust_gap:score.trustGap,service_scores:score.services,dimension_scores:score.dimensions,methodology_version_id:assessment.methodology_version_id,source_revision:assessment.score_input_revision};
  const persisted=await db.rpc('persist_bati_score_run',{_assessment_id:assessment.id,_payload:payload});
  if(persisted.error)throw new Error(persisted.error.message);
