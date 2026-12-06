@@ -12,7 +12,9 @@ ALTER TABLE public.assessments
   ALTER COLUMN reference_date SET DEFAULT CURRENT_DATE,
   ALTER COLUMN reference_date SET NOT NULL,
   ADD COLUMN IF NOT EXISTS testing_reliability numeric(4,3) NOT NULL DEFAULT 0.800
-    CHECK (testing_reliability >= 0 AND testing_reliability <= 1);
+    CHECK (testing_reliability >= 0 AND testing_reliability <= 1),
+  ADD COLUMN IF NOT EXISTS score_input_revision bigint NOT NULL DEFAULT 0
+    CHECK (score_input_revision >= 0);
 
 ALTER TABLE public.evidence_records
   ADD COLUMN IF NOT EXISTS evidence_score integer
@@ -176,6 +178,7 @@ CREATE TABLE IF NOT EXISTS public.assessment_score_runs (
   completeness jsonb NOT NULL,
   blockers jsonb NOT NULL DEFAULT '[]'::jsonb,
   methodology_version_id uuid NOT NULL REFERENCES public.methodology_versions(id),
+  source_revision bigint NOT NULL CHECK (source_revision >= 0),
   computed_at timestamptz NOT NULL DEFAULT now(),
   computed_by uuid NOT NULL REFERENCES public.profiles(id)
 );
@@ -218,14 +221,14 @@ BEGIN
   IF TG_TABLE_NAME='evidence_records' THEN
     IF TG_OP <> 'DELETE' THEN target_assessment := NEW.assessment_id; END IF;
     IF target_assessment IS NOT NULL AND EXISTS (SELECT 1 FROM public.assessments a WHERE a.id=target_assessment) THEN
-      UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL WHERE id=target_assessment;
+      UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL,score_input_revision=score_input_revision+1 WHERE id=target_assessment;
       INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
       VALUES(target_assessment,now(),'evidence_changed')
       ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
     END IF;
     IF TG_OP <> 'INSERT' AND OLD.assessment_id IS NOT NULL AND OLD.assessment_id IS DISTINCT FROM target_assessment
        AND EXISTS (SELECT 1 FROM public.assessments a WHERE a.id=OLD.assessment_id) THEN
-      UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL WHERE id=OLD.assessment_id;
+      UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL,score_input_revision=score_input_revision+1 WHERE id=OLD.assessment_id;
       INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
       VALUES(OLD.assessment_id,now(),'evidence_changed')
       ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
@@ -262,11 +265,12 @@ RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   target_org uuid;
   target_methodology uuid;
+  target_revision bigint;
   new_run uuid;
   caller uuid := auth.uid();
 BEGIN
-  SELECT organization_id, methodology_version_id
-    INTO target_org, target_methodology
+  SELECT organization_id, methodology_version_id, score_input_revision
+    INTO target_org, target_methodology, target_revision
   FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
   IF target_org IS NULL THEN RAISE EXCEPTION 'Assessment not found'; END IF;
   IF caller IS NULL OR NOT public.has_org_permission(target_org,'assessment.update') THEN
@@ -275,10 +279,13 @@ BEGIN
   IF (_payload->>'methodology_version_id')::uuid IS DISTINCT FROM target_methodology THEN
     RAISE EXCEPTION 'Scoring methodology version does not match the assessment';
   END IF;
+  IF (_payload->>'source_revision')::bigint IS DISTINCT FROM target_revision THEN
+    RAISE EXCEPTION 'Assessment inputs changed during scoring; recompute using the latest inputs';
+  END IF;
   INSERT INTO public.assessment_score_runs(
     assessment_id,ces,eas,oas,raw_score,final_score,gate_cap,gate_reason,gate_controls,
     trust_level,confidence,confidence_level,trust_gap,service_scores,dimension_scores,
-    completeness,blockers,methodology_version_id,computed_by
+    completeness,blockers,methodology_version_id,source_revision,computed_by
   ) VALUES (
     _assessment_id,(_payload->>'ces')::numeric,(_payload->>'eas')::numeric,
     (_payload->>'oas')::numeric,(_payload->>'raw')::numeric,(_payload->>'final')::numeric,
@@ -288,7 +295,7 @@ BEGIN
     (_payload->>'trust_gap')::numeric,COALESCE(_payload->'service_scores','[]'::jsonb),
     COALESCE(_payload->'dimension_scores','[]'::jsonb),
     COALESCE(_payload->'completeness','{}'::jsonb),COALESCE(_payload->'blockers','[]'::jsonb),
-    target_methodology,caller
+    target_methodology,target_revision,caller
   ) RETURNING id INTO new_run;
   UPDATE public.assessments SET
     ces=CASE WHEN lifecycle_status='Completed' THEN (_payload->>'ces')::numeric ELSE NULL END,
@@ -367,7 +374,7 @@ BEGIN
      AND NEW.lifecycle_status IS NOT DISTINCT FROM OLD.lifecycle_status THEN
     RETURN NEW;
   END IF;
-  UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL WHERE id=NEW.id;
+  UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL,score_input_revision=score_input_revision+1 WHERE id=NEW.id;
   INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
   VALUES(NEW.id,now(),'assessment_scoring_inputs_changed')
   ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
