@@ -311,7 +311,7 @@ REVOKE ALL ON FUNCTION public.persist_bati_score_run(uuid,jsonb) FROM PUBLIC, an
 GRANT EXECUTE ON FUNCTION public.persist_bati_score_run(uuid,jsonb) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.clear_bati_current_score(_assessment_id uuid, _source_revision bigint)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE target_org uuid; target_revision bigint; caller uuid := auth.uid();
 BEGIN
   SELECT organization_id,score_input_revision INTO target_org,target_revision FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
@@ -326,7 +326,7 @@ BEGIN
     updated_at=now(),updated_by=caller WHERE id=_assessment_id;
   DELETE FROM public.assessment_score_recompute_queue WHERE assessment_id=_assessment_id;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.clear_bati_current_score(uuid,bigint) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.clear_bati_current_score(uuid,bigint) TO authenticated;
 
