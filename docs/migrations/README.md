@@ -12,7 +12,7 @@ The seven operational modules reuse their existing organisation-scoped SQL migra
 | Regulatory Mapping | `drizzle/migrations/0006_bati_regulatory_mapping.sql` | `regulatory_mappings` |
 | Evidence Management | `drizzle/migrations/0007_bati_evidence_records.sql` and `0008_bati_evidence_file_access.sql` | `evidence_records`, private `bati-evidence` storage policies |
 
-These depend on `0000_bati_operational_access_functions.sql` and the organisation/RBAC foundation. The project also contains `0009_bati_self_service_organisation.sql` and `0010_organisation_scoped_rbac.sql`.
+These depend on `0000_bati_operational_access_functions.sql` and the organisation/RBAC foundation. The project also contains `0009_bati_self_service_organisation.sql` and `0010_organisation_scoped_rbac.sql`. Apply the documentation migration `0010_organisation_scoped_rbac.sql` after Drizzle migrations `0000`–`0009` and before `0011`. After applying it, run `verify_0010_organisation_scoped_rbac.sql`; it checks the role backfill, creator administrator membership, required helper functions and RLS enablement, then lists installed policies.
 
 ## Reports and Certification
 
@@ -21,6 +21,10 @@ Apply `0011_bati_reports_certification.sql` after the organisation-scoped RBAC m
 The application uses the authenticated Supabase client and existing JWT/RLS policies. No service-role key is required. Evidence files remain in the private `bati-evidence` bucket and are opened with short-lived signed URLs.
 
 Apply the repository's existing Drizzle migrations using the project's established migration workflow. Apply the documentation migration `0011` through the Supabase SQL migration process used for this project, and record it in the deployment's migration history. Do not re-run migrations already applied to the database.
+
+## Canonical sectors
+
+Apply `0013_canonical_sectors.sql` after `0012_platform_administration.sql`. It constrains organisation and assessment sectors to the approved BATI catalogue. Legacy values that do not exactly match a catalogue value (case-insensitive after trimming) are moved to `Needs review`; their original text is retained in `sector_original_value` for manual classification. `Needs review` is a migration-only state and is not accepted by new organisation or assessment inputs.
 
 ## Platform Administration
 
