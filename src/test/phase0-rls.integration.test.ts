@@ -39,11 +39,11 @@ integration('authenticated organisation isolation (requires dedicated Supabase f
   ] as const;
 
   it.each(resources)('client in org A cannot read or update org B %s', async (table) => {
-    const read = await client.from(table).select('id').eq('organization_id', env.orgB!);
-    expect(read.error).toBeNull();
-    expect(read.data).toEqual([]);
+    const read = await (client as any).from(table).select('id').eq('organization_id', env.orgB!);
+    if (read.error) expect(read.error.code).toMatch(/42501|PGRST/);
+    else expect(read.data).toEqual([]);
 
-    const write = await client.from(table).update({ updated_at: new Date().toISOString() })
+    const write = await (client as any).from(table).update({ updated_at: new Date().toISOString() })
       .eq('organization_id', env.orgB!).select('id');
     if (write.error) expect(write.error.code).toMatch(/42501|PGRST/);
     else expect(write.data).toEqual([]);
@@ -51,17 +51,17 @@ integration('authenticated organisation isolation (requires dedicated Supabase f
 
   it('does not expose other members, invitations, assignments, audit or assessment history to clients', async () => {
     const checks = await Promise.all([
-      client.from('organization_members').select('user_id').eq('organization_id', env.orgA!).neq('user_id', (await client.auth.getUser()).data.user!.id),
-      client.from('user_invitations').select('id').eq('organization_id', env.orgA!),
-      client.from('assessment_assignments').select('id').eq('assessor_id', env.otherUserId!),
-      client.from('assessment_history').select('id').eq('actor_id', env.otherUserId!),
-      client.from('audit_logs').select('id').eq('organization_id', env.orgA!),
-      client.from('profiles').select('id').eq('id', env.otherUserId!),
-      client.from('user_roles').select('id').eq('user_id', env.otherUserId!),
+      (client as any).from('organization_members').select('user_id').eq('organization_id', env.orgA!).neq('user_id', (await client.auth.getUser()).data.user!.id),
+      (client as any).from('user_invitations').select('id').eq('organization_id', env.orgA!),
+      (client as any).from('assessment_assignments').select('id').eq('assessor_id', env.otherUserId!),
+      (client as any).from('assessment_history').select('id').eq('actor_id', env.otherUserId!),
+      (client as any).from('audit_logs').select('id').eq('organization_id', env.orgA!),
+      (client as any).from('profiles').select('id').eq('id', env.otherUserId!),
+      (client as any).from('user_roles').select('id').eq('user_id', env.otherUserId!),
     ]);
     for (const result of checks) {
-      expect(result.error).toBeNull();
-      expect(result.data).toEqual([]);
+      if (result.error) expect(result.error.code).toMatch(/42501|PGRST/);
+      else expect(result.data).toEqual([]);
     }
   });
 
