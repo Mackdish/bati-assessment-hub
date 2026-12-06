@@ -400,8 +400,8 @@ BEGIN
     WHERE q.requested_at <= now() - interval '750 milliseconds'
       AND public.has_org_permission(a.organization_id,'assessment.update')
     ORDER BY q.requested_at
-    FOR UPDATE OF q SKIP LOCKED
     LIMIT 25
+    FOR UPDATE OF q SKIP LOCKED
   ), claimed AS (
     UPDATE public.assessment_score_recompute_queue q
     SET requested_at=now()
