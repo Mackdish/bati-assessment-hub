@@ -161,7 +161,7 @@ CREATE TABLE IF NOT EXISTS public.assessment_score_recompute_queue (
 );
 
 CREATE OR REPLACE FUNCTION public.enqueue_bati_score_recompute()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE target_assessment uuid;
 BEGIN
   IF TG_TABLE_NAME='evidence_records' THEN
@@ -184,7 +184,7 @@ BEGIN
   END IF;
   RETURN NULL;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS control_assessments_score_queue ON public.control_assessments;
 CREATE TRIGGER control_assessments_score_queue
 AFTER INSERT OR UPDATE OR DELETE ON public.control_assessments
@@ -246,7 +246,7 @@ GRANT EXECUTE ON FUNCTION public.persist_bati_score_run(uuid,jsonb) TO authentic
 
 CREATE OR REPLACE FUNCTION public.save_bati_scoring_inputs(
   _assessment_id uuid, _testing_reliability numeric, _components jsonb
-) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE target_org uuid; caller uuid := auth.uid(); item jsonb; component_name text;
 BEGIN
   SELECT organization_id INTO target_org FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
@@ -277,12 +277,12 @@ BEGIN
       score=excluded.score,justification=excluded.justification,set_by=caller,set_at=now(),updated_at=now();
   END LOOP;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.save_bati_scoring_inputs(uuid,numeric,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.save_bati_scoring_inputs(uuid,numeric,jsonb) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.enqueue_bati_assessment_recompute()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF TG_OP='UPDATE' AND NEW.reference_date IS NOT DISTINCT FROM OLD.reference_date
      AND NEW.sector IS NOT DISTINCT FROM OLD.sector
@@ -295,14 +295,14 @@ BEGIN
   ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS assessments_score_queue ON public.assessments;
 CREATE TRIGGER assessments_score_queue
 AFTER UPDATE OF reference_date,sector,testing_reliability,methodology_version_id ON public.assessments
 FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_assessment_recompute();
 
 CREATE OR REPLACE FUNCTION public.list_due_bati_score_recomputes()
-RETURNS TABLE(assessment_id uuid) LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public AS $
+RETURNS TABLE(assessment_id uuid) LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public AS $$
   SELECT q.assessment_id
   FROM public.assessment_score_recompute_queue q
   JOIN public.assessments a ON a.id=q.assessment_id
@@ -310,7 +310,7 @@ RETURNS TABLE(assessment_id uuid) LANGUAGE sql SECURITY DEFINER STABLE SET searc
     AND public.has_org_permission(a.organization_id,'assessment.update')
   ORDER BY q.requested_at
   LIMIT 25
-$;
+$$;
 REVOKE ALL ON FUNCTION public.list_due_bati_score_recomputes() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.list_due_bati_score_recomputes() TO authenticated;
 
