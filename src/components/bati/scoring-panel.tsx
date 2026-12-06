@@ -33,7 +33,7 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
   event.preventDefault();setError('');setMessage('');
   const value=Number(reliability);
   if(!Number.isFinite(value)||value<0||value>1){setError('Testing reliability must be between 0 and 1.');return;}
-  for(const d of definitions){const item=draft[d.component];if(item.score===''||!Number.isInteger(Number(item.score))||Number(item.score)<0||Number(item.score)>100){setError(`Enter a valid 0–100 score for ${d.label}.`);return;}if(item.justification.trim().length<10){setError(`Add a meaningful justification for ${d.label} (at least 10 characters).`);return;}}
+  for(const d of definitions){const item=draft[d.component];if(item.score===''||||Number(item.score)<0||Number(item.score)>100){setError(`Enter a valid 0–100 score for ${d.label}.`);return;}if(item.justification.trim().length<10){setError(`Add a meaningful justification for ${d.label} (at least 10 characters).`);return;}}
   setBusy(true);
   try{
    const result=await save({data:{assessment_id:assessment.id,testing_reliability:value,components:definitions.map(d=>({component:d.component,score:Number(draft[d.component].score),justification:draft[d.component].justification.trim()}))}});
@@ -50,7 +50,7 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
     <div className="grid gap-4 lg:grid-cols-2">
      {definitions.map(d=><div className="rounded-md border p-4" key={d.component}>
       <div className="mb-3 flex items-center justify-between gap-2"><label className="font-medium" htmlFor={`oas-${d.component}`}>{d.label}</label><span className="text-xs text-muted-foreground">Weight {d.weight}</span></div>
-      <input id={`oas-${d.component}`} aria-label={`${d.label} score`} className="mb-3 block w-full rounded-md border bg-background p-2" type="number" min="0" max="100" step="1" placeholder="Score 0–100" value={draft[d.component].score} onChange={e=>update(d.component,{score:e.target.value})}/>
+      <input id={`oas-${d.component}`} aria-label={`${d.label} score`} className="mb-3 block w-full rounded-md border bg-background p-2" type="number" min="0" max="100" step="0.01" placeholder="Score 0–100" value={draft[d.component].score} onChange={e=>update(d.component,{score:e.target.value})}/>
       <textarea aria-label={`${d.label} justification`} className="block min-h-20 w-full rounded-md border bg-background p-2 text-sm" placeholder={d.hint} value={draft[d.component].justification} onChange={e=>update(d.component,{justification:e.target.value})}/>
       {rows.find((row:any)=>row.component===d.component)&&<p className="mt-2 text-xs text-muted-foreground">Last set by {data.profiles.find((profile:any)=>profile.id===rows.find((row:any)=>row.component===d.component)?.set_by)?.display_name??'Authorised user'} · {new Date(rows.find((row:any)=>row.component===d.component).set_at).toLocaleString()}</p>}
      </div>)}
