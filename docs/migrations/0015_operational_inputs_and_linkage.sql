@@ -174,6 +174,16 @@ ALTER TABLE public.assessment_oas_inputs
   ADD CONSTRAINT assessment_oas_override_justification_check
   CHECK (NOT is_override OR length(btrim(COALESCE(override_justification,''))) BETWEEN 10 AND 5000);
 
+ALTER TABLE public.assessment_oas_inputs
+  ADD CONSTRAINT assessment_oas_suggestion_match_check
+  CHECK (is_override OR suggested_score IS NULL OR score=suggested_score);
+-- All OAS writes must pass through the database RPC, which verifies suggestions
+-- against the current operational registers and validates override reasons.
+REVOKE INSERT, UPDATE ON public.assessment_oas_inputs FROM authenticated;
+REVOKE ALL ON FUNCTION public.save_bati_scoring_inputs(uuid,numeric,jsonb) FROM PUBLIC, anon, authenticated;
+-- Register links are created atomically through link_bati_register_record_to_control.
+REVOKE INSERT, UPDATE, DELETE ON public.assessment_control_register_links FROM authenticated;
+
 -- Register changes invalidate current score summaries and enqueue a debounced run.
 CREATE OR REPLACE FUNCTION public.enqueue_bati_register_recompute()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
