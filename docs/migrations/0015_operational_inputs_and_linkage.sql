@@ -230,7 +230,7 @@ FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_link_recompute();
 
 CREATE OR REPLACE FUNCTION public.link_bati_register_record_to_control(
   _assessment_id uuid, _control_id uuid, _entity_type text, _entity_id uuid
-) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   target_org uuid;
   caller uuid := auth.uid();
@@ -256,7 +256,7 @@ BEGIN
   ) VALUES (_assessment_id,_control_id,_entity_type,_entity_id,caller)
   ON CONFLICT (assessment_id,control_id,entity_type,entity_id) DO NOTHING;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.link_bati_register_record_to_control(uuid,uuid,text,uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.link_bati_register_record_to_control(uuid,uuid,text,uuid) TO authenticated;
 
