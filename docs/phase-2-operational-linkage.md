@@ -17,7 +17,7 @@ The recommendation is calculated from the current organisation registers when th
 | Remediation performance (25%) | Remediation Register | Completed actions closed on or before their due date with non-empty closure evidence ÷ all remediation actions × 100. |
 | Management assurance (20%) | Assessor input | No register-derived suggestion; assessor enters the score and justification. |
 
-A register with no records produces no suggestion rather than a fabricated zero. The assessor must still enter a score and justification before the assessment can be scored.
+A register with no records produces no suggestion rather than a fabricated zero. Current register-derived recommendations feed the scoring engine automatically unless an assessor has explicitly overridden that component. Management assurance still requires an assessor-entered value. When a component has no live recommendation, a previously entered manual value is retained; otherwise that component remains unavailable until entered.
 
 The OAS input form pre-fills available recommendations and shows their derivation. If the entered value differs from a recommendation, the form requires a separate override justification. The database RPC independently recalculates the recommendation from live register rows and rejects a stale/forged recommendation, an unmarked override, or an override without a 10-character justification. The ordinary assessor justification remains required for every OAS component.
 
