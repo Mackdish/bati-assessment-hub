@@ -16,6 +16,10 @@ WHERE sector IS NOT NULL
   );
 
 UPDATE public.organizations
+SET sector_original_value = COALESCE(sector_original_value, sector, ''), sector = 'Needs review'
+WHERE sector IS NULL;
+
+UPDATE public.organizations
 SET sector = CASE lower(btrim(sector))
   WHEN 'banking' THEN 'Banking'
   WHEN 'psp' THEN 'PSP'
@@ -38,6 +42,10 @@ WHERE sector IS NOT NULL
   );
 
 UPDATE public.assessments
+SET sector_original_value = COALESCE(sector_original_value, sector, ''), sector = 'Needs review'
+WHERE sector IS NULL;
+
+UPDATE public.assessments
 SET sector = CASE lower(btrim(sector))
   WHEN 'banking' THEN 'Banking'
   WHEN 'psp' THEN 'PSP'
@@ -50,6 +58,9 @@ SET sector = CASE lower(btrim(sector))
   ELSE 'Needs review'
 END
 WHERE sector IS NOT NULL;
+
+ALTER TABLE public.organizations ALTER COLUMN sector SET NOT NULL;
+ALTER TABLE public.assessments ALTER COLUMN sector SET NOT NULL;
 
 ALTER TABLE public.organizations
   DROP CONSTRAINT IF EXISTS organizations_sector_allowed_check;
