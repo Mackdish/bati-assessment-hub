@@ -135,7 +135,7 @@ GRANT SELECT, INSERT, UPDATE ON public.assessment_oas_inputs TO authenticated;
 CREATE POLICY assessment_oas_read ON public.assessment_oas_inputs
   FOR SELECT TO authenticated USING (
     EXISTS (SELECT 1 FROM public.assessments a
-      WHERE a.id=assessment_id AND public.can_read_org(a.organization_id)
+      WHERE a.id=assessment_id AND public.has_org_permission(a.organization_id,'assessment.read')
         AND (a.lifecycle_status='Completed' OR public.has_org_permission(a.organization_id,'assessment.update')))
   );
 CREATE POLICY assessment_oas_insert ON public.assessment_oas_inputs
