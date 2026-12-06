@@ -79,8 +79,8 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   };
   const ces=calc(applicable);
   const withEvidence=applicable.map(c=>({control:c,evidence:evidenceById.get(evaluationByControl.get(c.id)?.evidence_id??'')??null}));
-  const eas=round(100*(withEvidence.reduce((sum,x)=>sum+(x.evidence?.evidence_score===null||x.evidence?.evidence_score===undefined?0:contribution(x.control,x.evidence.evidence_score).points),0)) /
-    (applicable.reduce((sum,c)=>sum+contribution(c,null).weight,0)||1));
+  const easNumerator=withEvidence.reduce((sum,x)=>{const score=x.evidence?.evidence_score;return sum+(score==null?0:contribution(x.control,score).points);},0);
+  const eas=round(100*easNumerator/(applicable.reduce((sum,c)=>sum+contribution(c,null).weight,0)||1));
   const components=new Map(input.oasInputs.map(x=>[x.component,x]));
   const oasWeights={monitoring:.30,incident:.25,remediation:.25,management:.20} as const;
   const required=['monitoring','incident','remediation','management'] as const;
@@ -105,9 +105,9 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   const raw=round(.7*ces+.2*eas+.1*oas);
   const final=round(Math.min(raw,gateCap));
   const applicableCount=applicable.length;
-  const evidenceCount=withEvidence.filter(x=>x.evidence?.evidence_score!==null&&x.evidence?.evidence_score!==undefined).length;
+  const evidenceCount=withEvidence.filter(x=>x.evidence?.evidence_score!=null).length;
   const independentlyAssured=withEvidence.filter(x=>x.evidence?.evidence_score===4).length;
-  const fresh=withEvidence.filter(x=>{const review=x.evidence?.review_date;return x.evidence&&x.evidence.evidence_score!==null&&x.evidence.evidence_score>0&&review!=null&&review>=new Date(new Date(asOf).getTime()-365*86400000).toISOString().slice(0,10)}).length;
+  const fresh=withEvidence.filter(x=>{const evidenceScore=x.evidence?.evidence_score,review=x.evidence?.review_date;return evidenceScore!=null&&evidenceScore>0&&review!=null&&review>=new Date(new Date(asOf).getTime()-365*86400000).toISOString().slice(0,10)}).length;
   const reliability=input.testingReliability??.8;
   const confidence=round(.4*(applicableCount?evidenceCount/applicableCount*100:0)+.25*(applicableCount?independentlyAssured/applicableCount*100:0)+.2*(applicableCount?fresh/applicableCount*100:0)+.15*reliability*100);
 
@@ -116,7 +116,7 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
     const serviceCes=calc(subset);
     const serviceEvidenceControls=subset.map(c=>({control:c,ev:evidenceById.get(evaluationByControl.get(c.id)?.evidence_id??'')??null}));
     const den=subset.reduce((sum,c)=>sum+contribution(c,null).weight,0);
-    const num=serviceEvidenceControls.reduce((sum,x)=>sum+(x.ev?.evidence_score==null?0:contribution(x.control,x.ev.evidence_score).points),0);
+    const num=serviceEvidenceControls.reduce((sum,x)=>{const score=x.ev?.evidence_score;return sum+(score==null?0:contribution(x.control,score).points);},0);
     const serviceEas=den?round(100*num/den):0;
     return {code:s.code,name:s.name,weight:SERVICE_WEIGHTS[s.code]??0,ces:serviceCes,eas:serviceEas,combined:round(.7*serviceCes+.2*serviceEas)};
   });
@@ -124,7 +124,7 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
     const subset=applicable.filter(c=>d.codes.includes(sourceMethodology.services.find(s=>s.id===c.service_id)?.code as never));
     const dimensionCes=calc(subset);
     const den=subset.reduce((sum,c)=>sum+contribution(c,null).weight,0);
-    const num=subset.reduce((sum,c)=>{const ev=evidenceById.get(evaluationByControl.get(c.id)?.evidence_id??'');return sum+(ev?.evidence_score==null?0:contribution(c,ev.evidence_score).points);},0);
+    const num=subset.reduce((sum,c)=>{const ev=evidenceById.get(evaluationByControl.get(c.id)?.evidence_id??''),score=ev?.evidence_score;return sum+(score==null?0:contribution(c,score).points);},0);
     const dimensionEas=den?round(100*num/den):0;
     return {name:d.name,weight:d.weight,ces:dimensionCes,eas:dimensionEas,combined:round(.7*dimensionCes+.2*dimensionEas)};
   });
@@ -134,7 +134,7 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   if(overdue.length)blockers.push(`Overdue critical controls: ${overdue.join(', ')}`);
   const unscored=applicableCount-scored.length;
   const belowMaxControls=applicable.filter(c=>{const score=evaluationByControl.get(c.id)?.score;return score!==null&&score!==undefined&&score<4}).length;
-  const belowMaxEvidence=withEvidence.filter(x=>x.evidence?.evidence_score!==null&&x.evidence?.evidence_score!==undefined&&x.evidence.evidence_score<4).length;
+  const belowMaxEvidence=withEvidence.filter(x=>{const score=x.evidence?.evidence_score;return score!=null&&score<4}).length;
   if(unscored>0)blockers.push(`${unscored} applicable controls have not been scored`);
   if(applicableCount>evidenceCount)blockers.push(`${applicableCount-evidenceCount} applicable controls have no evidence score`);
   if(belowMaxControls>0)blockers.push(`${belowMaxControls} scored controls are below the maximum effectiveness score of 4`);
