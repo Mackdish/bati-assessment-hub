@@ -286,6 +286,7 @@ export type Database = {
           reference: string
           scope: string
           sector: string
+          sector_original_value: string | null
           start_date: string | null
           status: string
           updated_at: string
@@ -315,6 +316,7 @@ export type Database = {
           reference: string
           scope?: string
           sector?: string
+          sector_original_value?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -343,6 +345,7 @@ export type Database = {
           reference?: string
           scope?: string
           sector?: string
+          sector_original_value?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -1229,6 +1232,7 @@ export type Database = {
           is_demo: boolean
           name: string
           sector: string
+          sector_original_value: string | null
           self_service_creator_id: string | null
           updated_at: string
         }
@@ -1240,6 +1244,7 @@ export type Database = {
           is_demo?: boolean
           name: string
           sector: string
+          sector_original_value?: string | null
           self_service_creator_id?: string | null
           updated_at?: string
         }
@@ -1250,6 +1255,7 @@ export type Database = {
           is_demo?: boolean
           name?: string
           sector?: string
+          sector_original_value?: string | null
           self_service_creator_id?: string | null
           updated_at?: string
         }
