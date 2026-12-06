@@ -56,7 +56,15 @@ export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([r
  all((from,to)=>(context.supabase as any).from('ai_systems').select('*').order('updated_at',{ascending:false}).range(from,to)),
  all((from,to)=>(context.supabase as any).from('model_registry').select('*').order('updated_at',{ascending:false}).range(from,to)),
  all((from,to)=>(context.supabase as any).from('assessment_control_register_links').select('*').order('created_at',{ascending:false}).range(from,to))]);
- return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,aiSystems,models,registerLinks,userId:context.userId};
+ const oasSuggestions=assessments.map((assessment:any)=>({
+  assessment_id:assessment.id,
+  ...deriveOperationalOas({
+   models:models.filter((row:any)=>row.organization_id===assessment.organization_id),
+   incidents:incidents.filter((row:any)=>row.organization_id===assessment.organization_id),
+   remediations:remediations.filter((row:any)=>row.organization_id===assessment.organization_id),
+  }),
+ }));
+ return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,aiSystems,models,registerLinks,oasSuggestions,userId:context.userId};
 });
 export const manageAssessment=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(assessmentSchema).handler(async({data,context})=>{
  const {data:allowed,error}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'super_admin'});if(error||!allowed)throw new Error('Administrator access required');
