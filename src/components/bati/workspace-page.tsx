@@ -11,6 +11,9 @@ import { demoWorkspaceForRole } from '@/features/assessments/demo';
 import { sourceMethodology } from '@/features/assessments/model';
 import type { WorkspaceData } from '@/features/assessments/queries';
 import { OrganisationAccessManagement } from './organisation-access-management';
+import { OperationalWorkspace } from './operational-workspace';
+
+const operationalSections = ['evidence','ai-inventory','model-register','vendors','incidents','remediation','regulations','reports'];
 
 export function WorkspacePage({ role, section, demo, name, rows, assessmentData }: {
   role: DashboardRole; section: string; demo: boolean; name?: string; rows?: OrganizationRow[]; assessmentData?: WorkspaceData;
@@ -21,7 +24,7 @@ export function WorkspacePage({ role, section, demo, name, rows, assessmentData 
     {section === 'users' && !demo && role === 'client' && organizations[0] ? <OrganisationAccessManagement organizations={organizations.map(org=>({id:org.id,name:org.name}))}/> : section === 'assessments' ? <>
       {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
       <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
-    </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} rows={organizations}/> : <>
+    </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} rows={organizations}/> : !demo && operationalSections.includes(section) ? <OperationalWorkspace section={section} organizations={organizations.map(org=>({id:org.id,name:org.name}))} role={role}/> : <>
       <div className="page-heading"><div><h1>{title}</h1><p>{demo ? 'Demonstration workspace' : 'Your workspace'}</p></div>{section==='organizations' && !demo && <Button asChild><Link to="/create-organisation">Create organisation</Link></Button>}</div>
       {(demo || organizations.some(row => row.is_demo)) && <DemoBanner/>}
       {section === 'organizations' ? <Panel title="Organisations">
