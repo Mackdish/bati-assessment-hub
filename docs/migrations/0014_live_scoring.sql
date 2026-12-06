@@ -242,4 +242,41 @@ $$;
 REVOKE ALL ON FUNCTION public.persist_bati_score_run(uuid,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.persist_bati_score_run(uuid,jsonb) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.save_bati_scoring_inputs(
+  _assessment_id uuid, _testing_reliability numeric, _components jsonb
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE target_org uuid; caller uuid := auth.uid(); item jsonb; component_name text;
+BEGIN
+  SELECT organization_id INTO target_org FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
+  IF target_org IS NULL THEN RAISE EXCEPTION 'Assessment not found'; END IF;
+  IF caller IS NULL OR NOT public.has_org_permission(target_org,'assessment.update') THEN
+    RAISE EXCEPTION 'Assessment update permission required';
+  END IF;
+  IF _testing_reliability IS NULL OR _testing_reliability < 0 OR _testing_reliability > 1 THEN
+    RAISE EXCEPTION 'Testing reliability must be between 0 and 1';
+  END IF;
+  IF jsonb_typeof(_components) <> 'array' OR jsonb_array_length(_components) <> 4 THEN
+    RAISE EXCEPTION 'Provide all four OAS components';
+  END IF;
+  IF (SELECT count(DISTINCT value->>'component') FROM jsonb_array_elements(_components)) <> 4
+     OR EXISTS (SELECT 1 FROM jsonb_array_elements(_components) x
+       WHERE x->>'component' NOT IN ('monitoring','incident','remediation','management')
+         OR COALESCE((x->>'score')::integer,-1) NOT BETWEEN 0 AND 100
+         OR length(btrim(COALESCE(x->>'justification',''))) NOT BETWEEN 10 AND 5000) THEN
+    RAISE EXCEPTION 'Each OAS component needs a score from 0 to 100 and a justification';
+  END IF;
+  UPDATE public.assessments SET testing_reliability=_testing_reliability,
+    updated_at=now(),updated_by=caller WHERE id=_assessment_id;
+  FOR item IN SELECT value FROM jsonb_array_elements(_components) LOOP
+    component_name := item->>'component';
+    INSERT INTO public.assessment_oas_inputs(assessment_id,component,score,justification,set_by,set_at,updated_at)
+    VALUES(_assessment_id,component_name,(item->>'score')::integer,btrim(item->>'justification'),caller,now(),now())
+    ON CONFLICT(assessment_id,component) DO UPDATE SET
+      score=excluded.score,justification=excluded.justification,set_by=caller,set_at=now(),updated_at=now();
+  END LOOP;
+END;
+$;
+REVOKE ALL ON FUNCTION public.save_bati_scoring_inputs(uuid,numeric,jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_bati_scoring_inputs(uuid,numeric,jsonb) TO authenticated;
+
 COMMIT;
