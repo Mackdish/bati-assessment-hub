@@ -50,7 +50,7 @@ const SECTOR_MULTIPLIERS:Record<string,Record<string,number>> = {
   FinTech:{'AI-REG':1.15,'AI-GOV':1.1,'AI-MRM':1.2,RAI:1.2,'AI-CYB':1.25,GEN:1.1,AGT:1.15,VEND:1.2,INC:1.15,CMD:1.1},
   Enterprise:{'AI-REG':1,'AI-GOV':1,'AI-MRM':1,RAI:1,'AI-CYB':1,GEN:1,AGT:1,VEND:1,INC:1,CMD:1},
 };
-const RISK_WEIGHTS:Record<string,number>={Critical:2,High:1.5,Standard:1,Low:.75};
+export function sectorMultiplierFor(sector:string,serviceCode:string){return SECTOR_MULTIPLIERS[sector]?.[serviceCode]??1;}\nconst RISK_WEIGHTS:Record<string,number>={Critical:2,High:1.5,Standard:1,Low:.75};
 const riskWeight=(risk:string,configured:number)=>configured||(RISK_WEIGHTS[risk]??1);
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 const confidenceBand=(n:number)=>n>=90?'Very High':n>=75?'High':n>=60?'Moderate':n>=40?'Limited':'Low';
