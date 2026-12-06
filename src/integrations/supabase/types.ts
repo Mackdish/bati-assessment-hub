@@ -422,6 +422,176 @@ export type Database = {
           },
         ]
       }
+      bati_certifications: {
+        Row: {
+          certificate_reference: string
+          created_at: string
+          created_by: string | null
+          expiry_date: string | null
+          framework: string
+          id: string
+          issue_date: string | null
+          notes: string
+          organization_id: string
+          reference: string
+          report_snapshot_id: string | null
+          revision: number
+          scope: string
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          certificate_reference?: string
+          created_at?: string
+          created_by?: string | null
+          expiry_date?: string | null
+          framework?: string
+          id?: string
+          issue_date?: string | null
+          notes?: string
+          organization_id: string
+          reference: string
+          report_snapshot_id?: string | null
+          revision?: number
+          scope?: string
+          status?: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          certificate_reference?: string
+          created_at?: string
+          created_by?: string | null
+          expiry_date?: string | null
+          framework?: string
+          id?: string
+          issue_date?: string | null
+          notes?: string
+          organization_id?: string
+          reference?: string
+          report_snapshot_id?: string | null
+          revision?: number
+          scope?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bati_certifications_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bati_certifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bati_certifications_report_snapshot_id_fkey"
+            columns: ["report_snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "bati_report_snapshots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bati_certifications_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bati_report_snapshots: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          generated_at: string
+          id: string
+          organization_id: string
+          period_end: string | null
+          period_start: string | null
+          reference: string
+          report_type: string
+          revision: number
+          snapshot: NonNullable<Json>
+          status: string
+          summary: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          generated_at?: string
+          id?: string
+          organization_id: string
+          period_end?: string | null
+          period_start?: string | null
+          reference: string
+          report_type?: string
+          revision?: number
+          snapshot?: NonNullable<Json>
+          status?: string
+          summary?: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          generated_at?: string
+          id?: string
+          organization_id?: string
+          period_end?: string | null
+          period_start?: string | null
+          reference?: string
+          report_type?: string
+          revision?: number
+          snapshot?: NonNullable<Json>
+          status?: string
+          summary?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bati_report_snapshots_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bati_report_snapshots_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bati_report_snapshots_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       control_assessments: {
         Row: {
           applicability: string
@@ -1087,6 +1257,39 @@ export type Database = {
           {
             foreignKeyName: "organizations_self_service_creator_id_fkey"
             columns: ["self_service_creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_settings: {
+        Row: {
+          description: string
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string
+        }
+        Update: {
+          description?: string
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_settings_updated_by_fkey"
+            columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
