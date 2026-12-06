@@ -8,7 +8,7 @@ export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([r
   const rows:T[]=[];
   for(let from=0;;from+=1000){const result=await read(from,from+999);if(result.error)throw new Error(result.error.message);const page=result.data??[];rows.push(...page);if(page.length<1000)return rows;}
  }
- const [assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history]=await Promise.all([
+ const [assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns]=await Promise.all([
  all((from,to)=>context.supabase.from('assessments').select('*').order('created_at',{ascending:false}).order('id').range(from,to)),
  all((from,to)=>context.supabase.from('organizations').select('*').order('name').order('id').range(from,to)),
  all((from,to)=>context.supabase.from('assessment_services').select('*').order('position').order('id').range(from,to)),
@@ -17,12 +17,16 @@ export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([r
  all((from,to)=>context.supabase.from('assessment_assignments').select('*').order('id').range(from,to)),
  all((from,to)=>context.supabase.from('profiles').select('*').order('id').range(from,to)),
  all((from,to)=>context.supabase.from('user_roles').select('*').order('id').range(from,to)),
- all((from,to)=>context.supabase.from('assessment_history').select('*').order('created_at',{ascending:false}).order('id').range(from,to))]);
- return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,userId:context.userId};
+ all((from,to)=>context.supabase.from('assessment_history').select('*').order('created_at',{ascending:false}).order('id').range(from,to)),
+ all((from,to)=>(context.supabase as any).from('assessment_oas_inputs').select('*').order('assessment_id').order('component').range(from,to)),
+ all((from,to)=>(context.supabase as any).from('assessment_score_runs').select('*').order('computed_at',{ascending:false}).order('id').range(from,to))]);
+ return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,userId:context.userId};
 });
 export const manageAssessment=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(assessmentSchema).handler(async({data,context})=>{
  const {data:allowed,error}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'super_admin'});if(error||!allowed)throw new Error('Administrator access required');
- const result=await context.supabase.rpc('manage_bati_assessment',{payload:data});if(result.error)throw new Error(result.error.message);return {id:result.data};
+ const result=await context.supabase.rpc('manage_bati_assessment',{payload:data});if(result.error)throw new Error(result.error.message);
+ const reference=await (context.supabase as any).from('assessments').update({reference_date:data.reference_date}).eq('id',result.data);
+ if(reference.error)throw new Error(reference.error.message);return {id:result.data};
 });
 export const saveEvaluation=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(evaluationSchema).handler(async({data,context})=>{
  const result=await context.supabase.rpc('save_bati_evaluation',{payload:data});if(result.error)throw new Error(result.error.message);
@@ -51,4 +55,11 @@ export const computeBatiAssessment=createServerFn({method:'POST'}).middleware([r
  const persisted=await db.rpc('persist_bati_score_run',{_assessment_id:assessment.id,_payload:payload});
  if(persisted.error)throw new Error(persisted.error.message);
  return {status:'scored' as const,score,runId:persisted.data};
+});
+
+export const saveBatiScoringInputs=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({assessment_id:z.uuid(),testing_reliability:z.number().min(0).max(1),components:z.array(z.object({component:z.enum(['monitoring','incident','remediation','management']),score:z.number().int().min(0).max(100),justification:z.string().trim().min(10).max(5000)})).length(4)}).refine(v=>new Set(v.components.map(x=>x.component)).size===4,{message:'Provide each OAS component exactly once'})).handler(async({data,context})=>{
+ const db=context.supabase as any;
+ const saved=await db.rpc('save_bati_scoring_inputs',{_assessment_id:data.assessment_id,_testing_reliability:data.testing_reliability,_components:data.components});
+ if(saved.error)throw new Error(saved.error.message);
+ return computeBatiAssessment({data:{assessment_id:data.assessment_id}});
 });
