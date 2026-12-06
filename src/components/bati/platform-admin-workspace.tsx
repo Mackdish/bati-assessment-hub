@@ -2,13 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, RefreshCw, Save, UserPlus, ShieldCheck, Settings2, History, SlidersHorizontal } from 'lucide-react';
+import { Search, RefreshCw, Save, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { inviteUser } from '@/features/bati/data.functions';
 import { sourceMethodology } from '@/features/assessments/model';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Panel, Empty } from './primitives';
 
 type Section='configuration'|'users'|'audit-logs'|'settings';
@@ -28,7 +27,6 @@ export function PlatformAdminWorkspace({section}:{section:Section}){
  const [search,setSearch]=useState(''),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false);
  const [inviteEmail,setInviteEmail]=useState(''),[inviteRole,setInviteRole]=useState<'super_admin'|'assessor'|'client'>('assessor');
  const [settings,setSettings]=useState<Record<string,string>>({});
- const [settingRows,setSettingRows]=useState<Row[]>([]);
  const queryClient=useQueryClient();const sendInvite=useServerFn(inviteUser);
  const queryKey=['bati','platform-admin',section];
  const {data,isLoading,refetch}=useQuery({queryKey,queryFn:async()=>{
