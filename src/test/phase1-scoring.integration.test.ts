@@ -11,7 +11,8 @@ const env={
 };
 const configured=Boolean(env.url&&env.anon&&env.email&&env.password&&env.goldenId);
 const integration=describe.skipIf(!configured);
-let client:SupabaseClient;
+let client:SupabaseClient|null=null;
+const db=()=>{if(!client)throw new Error('Scoring integration client was not initialised');return client;};
 beforeAll(async()=>{
  if(!configured)return;
  client=createClient(env.url!,env.anon!,{auth:{persistSession:false}});
@@ -20,7 +21,7 @@ beforeAll(async()=>{
 });
 integration('authenticated BATI v1.2 scoring integration',()=>{
  it('reproduces the seeded 120-control golden regression scenario and persists an immutable run',async()=>{
-  const {data:assessment,error:assessmentError}=await (client as any).from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability,lifecycle_status,score_input_revision').eq('id',env.goldenId).single();
+  const {data:assessment,error:assessmentError}=await (db() as any).from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability,lifecycle_status,score_input_revision').eq('id',env.goldenId).single();
   expect(assessmentError).toBeNull();
   expect(assessment.sector).toBe('Enterprise');
   expect(assessment.methodology_version_id).toBe('b46e12b8-fed6-56fd-b19e-95af9fc1428c');
@@ -40,7 +41,7 @@ integration('authenticated BATI v1.2 scoring integration',()=>{
   expect(score!.services.map(s=>s.combined)).toEqual([60,61.96,60,61.83,63.17,60.71,61.83,60.17,59.67,63.75]);
   expect(score!.dimensions.map(d=>d.combined)).toEqual([62.79,60,61.29,62.5,59.92]);
   const payload={...score,raw:score!.raw,final:score!.final,gate_cap:score!.gateCap,gate_reason:score!.gateReason,gate_controls:score!.gateControls,trust_level:score!.trustLevel,confidence:score!.confidence,confidence_level:score!.confidenceLevel,trust_gap:score!.trustGap,service_scores:score!.services,dimension_scores:score!.dimensions,methodology_version_id:assessment.methodology_version_id,source_revision:assessment.score_input_revision};
-  const persisted=await client.rpc('persist_bati_score_run',{_assessment_id:assessment.id,_payload:payload} as any);
+  const persisted=await db().rpc('persist_bati_score_run',{_assessment_id:assessment.id,_payload:payload} as any);
   expect(persisted.error).toBeNull();
   const [run,updated]=await Promise.all([
    (client as any).from('assessment_score_runs').select('*').eq('id',persisted.data).single(),
