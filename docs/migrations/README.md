@@ -21,3 +21,15 @@ Apply `0011_bati_reports_certification.sql` after the organisation-scoped RBAC m
 The application uses the authenticated Supabase client and existing JWT/RLS policies. No service-role key is required. Evidence files remain in the private `bati-evidence` bucket and are opened with short-lived signed URLs.
 
 Apply the repository's existing Drizzle migrations using the project's established migration workflow. Apply the documentation migration `0011` through the Supabase SQL migration process used for this project, and record it in the deployment's migration history. Do not re-run migrations already applied to the database.
+
+## Platform Administration
+
+Apply `0012_platform_administration.sql` after `0011_bati_reports_certification.sql`. It creates the global `platform_settings` store, adds super-administrator read/write policies for platform profiles, role assignments and audit logs, and audits platform-role and settings changes. It also prevents removal of the final platform super-administrator.
+
+The administrator pages are:
+- BATI configuration: inspect the version-controlled methodology, service areas and control catalogue.
+- User management: invite platform users and manage platform-level roles. Organisation-specific roles remain under each organisation's User Management page.
+- Audit logs: search recent platform and organisation audit events.
+- Settings: save global BATI platform preferences.
+
+Apply the SQL through the project's established Supabase SQL migration process, after verifying earlier migrations are already applied. The application uses the authenticated Supabase client and RLS for these screens.
