@@ -82,7 +82,8 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   const components=new Map(input.oasInputs.map(x=>[x.component,x]));
   const oasWeights={monitoring:.30,incident:.25,remediation:.25,management:.20} as const;
   const required=['monitoring','incident','remediation','management'] as const;
-  const oas=round(required.reduce((sum,key)=>sum+(components.get(key)?.score??0)*oasWeights[key],0));
+  if(required.some(key=>!components.has(key))) return null;
+  const oas=round(required.reduce((sum,key)=>sum+components.get(key)!.score*oasWeights[key],0));
 
   const gates:string[]=[];
   const reviews:string[]=[];
