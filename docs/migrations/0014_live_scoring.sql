@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS public.assessment_oas_inputs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   assessment_id uuid NOT NULL REFERENCES public.assessments(id) ON DELETE CASCADE,
   component text NOT NULL CHECK (component IN ('monitoring','incident','remediation','management')),
-  score integer NOT NULL CHECK (score BETWEEN 0 AND 100),
+  score numeric(5,2) NOT NULL CHECK (score BETWEEN 0 AND 100),
   justification text NOT NULL CHECK (length(btrim(justification)) BETWEEN 10 AND 5000),
   set_by uuid NOT NULL REFERENCES public.profiles(id),
   set_at timestamptz NOT NULL DEFAULT now(),
@@ -255,7 +255,7 @@ BEGIN
   IF (SELECT count(DISTINCT value->>'component') FROM jsonb_array_elements(_components)) <> 4
      OR EXISTS (SELECT 1 FROM jsonb_array_elements(_components) x
        WHERE x->>'component' NOT IN ('monitoring','incident','remediation','management')
-         OR COALESCE((x->>'score')::integer,-1) NOT BETWEEN 0 AND 100
+         OR COALESCE((x->>'score')::numeric,-1) NOT BETWEEN 0 AND 100
          OR length(btrim(COALESCE(x->>'justification',''))) NOT BETWEEN 10 AND 5000) THEN
     RAISE EXCEPTION 'Each OAS component needs a score from 0 to 100 and a justification';
   END IF;
@@ -264,7 +264,7 @@ BEGIN
   FOR item IN SELECT value FROM jsonb_array_elements(_components) LOOP
     component_name := item->>'component';
     INSERT INTO public.assessment_oas_inputs(assessment_id,component,score,justification,set_by,set_at,updated_at)
-    VALUES(_assessment_id,component_name,(item->>'score')::integer,btrim(item->>'justification'),caller,now(),now())
+    VALUES(_assessment_id,component_name,(item->>'score')::numeric,btrim(item->>'justification'),caller,now(),now())
     ON CONFLICT(assessment_id,component) DO UPDATE SET
       score=excluded.score,justification=excluded.justification,set_by=caller,set_at=now(),updated_at=now();
   END LOOP;
