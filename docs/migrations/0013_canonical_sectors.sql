@@ -76,7 +76,7 @@ ALTER TABLE public.assessments
 
 -- "Needs review" is a legacy remediation state, never a valid new selection.
 CREATE OR REPLACE FUNCTION public.reject_new_needs_review_sector()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
   IF NEW.sector = 'Needs review'
      AND (TG_OP = 'INSERT' OR OLD.sector IS DISTINCT FROM NEW.sector) THEN
