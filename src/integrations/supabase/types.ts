@@ -948,6 +948,7 @@ export type Database = {
           created_at: string
           id: string
           organization_id: string
+          role_id: string | null
           updated_at: string
           user_id: string
         }
@@ -956,6 +957,7 @@ export type Database = {
           created_at?: string
           id?: string
           organization_id: string
+          role_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -963,6 +965,7 @@ export type Database = {
           created_at?: string
           id?: string
           organization_id?: string
+          role_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -975,10 +978,75 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "organization_members_role_id_fkey"
+            columns: ["organization_id", "role_id"]
+            isOneToOne: false
+            referencedRelation: "organization_roles"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
             foreignKeyName: "organization_members_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_roles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          is_active: boolean
+          is_system: boolean
+          name: string
+          organization_id: string
+          permissions: string[]
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          is_active?: boolean
+          is_system?: boolean
+          name: string
+          organization_id: string
+          permissions?: string[]
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          is_active?: boolean
+          is_system?: boolean
+          name?: string
+          organization_id?: string
+          permissions?: string[]
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_roles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -1244,6 +1312,7 @@ export type Database = {
           invited_by: string | null
           organization_id: string | null
           role: Database["public"]["Enums"]["app_role"]
+          role_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1256,6 +1325,7 @@ export type Database = {
           invited_by?: string | null
           organization_id?: string | null
           role: Database["public"]["Enums"]["app_role"]
+          role_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -1267,6 +1337,7 @@ export type Database = {
           invited_by?: string | null
           organization_id?: string | null
           role?: Database["public"]["Enums"]["app_role"]
+          role_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1283,6 +1354,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_invitations_role_id_fkey"
+            columns: ["organization_id", "role_id"]
+            isOneToOne: false
+            referencedRelation: "organization_roles"
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -1390,6 +1468,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_organisation_invitation: {
+        Args: { _invitation_id: string }
+        Returns: string
+      }
       can_evaluate_assessment: { Args: { _id: string }; Returns: boolean }
       can_manage_org_records: { Args: { _org: string }; Returns: boolean }
       can_read_assessment: { Args: { _id: string }; Returns: boolean }
@@ -1403,6 +1485,24 @@ export type Database = {
         }
         Returns: string
       }
+      create_organisation_role: {
+        Args: {
+          _description: string
+          _name: string
+          _organization_id: string
+          _permissions: string[]
+          _slug: string
+        }
+        Returns: string
+      }
+      get_organisation_admin_data: {
+        Args: { _organization_id: string }
+        Returns: Json
+      }
+      has_org_permission: {
+        Args: { _org: string; _permission: string; _user?: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1412,7 +1512,12 @@ export type Database = {
       }
       is_assigned: { Args: { _assessment: string }; Returns: boolean }
       is_member: { Args: { _org: string }; Returns: boolean }
+      is_org_admin: { Args: { _org: string; _user?: string }; Returns: boolean }
       manage_bati_assessment: { Args: { payload: Json }; Returns: string }
+      remove_organisation_member: {
+        Args: { _organization_id: string; _user_id: string }
+        Returns: undefined
+      }
       save_bati_evaluation: {
         Args: { payload: Json }
         Returns: {
@@ -1441,6 +1546,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_organisation_member_role: {
+        Args: { _organization_id: string; _role_id: string; _user_id: string }
+        Returns: undefined
       }
     }
     Enums: {
