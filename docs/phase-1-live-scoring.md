@@ -9,7 +9,7 @@ The scoring engine is based on the uploaded **Backspace AI Trust BATI Assessment
 - CES and EAS are risk-weighted by control risk weight and sector multiplier, divided by the denominator of all applicable controls.
 - Service scores use the workbook's ten service weights and the same risk/sector weighting.
 - Five trust dimensions group services as defined in the workbook's BATI Service Scores sheet.
-- Confidence = 40% evidence coverage + 25% independent assurance coverage + 20% evidence freshness + 15% testing reliability.
+- Confidence = 40% evidence coverage + 25% independent assurance coverage + 20% evidence freshness + 15% testing reliability. Phase 1 uses the new evidence record review date for freshness; the workbook's template uses a control due-date proxy.
 - Trust gap = CES − EAS.
 - OAS = 30% monitoring + 25% incident performance + 25% remediation performance + 20% management assurance.
 
@@ -30,7 +30,7 @@ The workbook is a methodology template and does not contain a named or populated
 
 Expected regression outputs: CES 73.62, EAS 48.62, OAS 74.50, raw/final 68.71, gate cap 100, trust level Controlled, confidence 77 (High), trust gap 25.00. The test also asserts all ten service and five dimension combined scores.
 
-The authenticated database integration test in `src/test/phase1-scoring.integration.test.ts` uses a seeded assessment ID supplied through `BATI_SCORING_GOLDEN_ASSESSMENT_ID`. Seed that assessment with the fixture above and set `BATI_SCORING_ASSESSOR_EMAIL`, `BATI_SCORING_ASSESSOR_PASSWORD`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` before running `npm test`. Optionally set `BATI_SCORING_UNSCORED_ASSESSMENT_ID` for the not-yet-scored integration case. The integration test is skipped when these credentials and fixture IDs are not configured; a skipped test is not a pass.
+The workbook template pre-fills OAS component values at 75, but Phase 1 does not silently assume those values: all four components must be explicitly entered with a justification before a score is produced. The authenticated database integration test in `src/test/phase1-scoring.integration.test.ts` uses a seeded assessment ID supplied through `BATI_SCORING_GOLDEN_ASSESSMENT_ID`. Seed that assessment with the fixture above and set `BATI_SCORING_ASSESSOR_EMAIL`, `BATI_SCORING_ASSESSOR_PASSWORD`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` before running `npm test`. Optionally set `BATI_SCORING_UNSCORED_ASSESSMENT_ID` for the not-yet-scored integration case. The integration test is skipped when these credentials and fixture IDs are not configured; a skipped test is not a pass.
 
 ## Workbook gate-rule discrepancy
 
