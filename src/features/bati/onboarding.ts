@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { sectorSchema } from './scoring-config';
 
 export const organisationInput = z.object({
   requestId: z.uuid(),
   name: z.string().trim().min(2, 'Enter your organisation name').max(150),
-  sector: z.string().trim().min(2, 'Choose a sector').max(100),
+  sector: sectorSchema,
   country: z.string().trim().min(2, 'Enter a country').max(80),
 });
 export const signupInput = z.object({

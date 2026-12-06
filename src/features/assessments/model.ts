@@ -1,14 +1,15 @@
 import {z} from 'zod';
 import methodology from './methodology.json';
 import type {Database} from '@/integrations/supabase/types';
+import {sectorSchema} from '@/features/bati/scoring-config';
 export const sourceMethodology=methodology;
 export type Control=Database['public']['Tables']['controls']['Row'];
 export type Evaluation=Database['public']['Tables']['control_assessments']['Row'];
-export type Assessment=Database['public']['Tables']['assessments']['Row'];
+export type Assessment=Database['public']['Tables']['assessments']['Row'] & {reference_date?:string;testing_reliability?:number;latest_score_run_id?:string|null};
 export const statuses=['Draft','Scheduled','In Progress','Pending Review','Completed','Closed'] as const;
-export const evaluationSchema=z.object({assessment_id:z.uuid(),control_id:z.uuid(),expected_revision:z.number().int().min(0),applicability:z.enum(['Yes','No','Not Yet Determined']),score:z.number().int().min(0).max(4).nullable(),finding_severity:z.enum(['None','Low','Medium','High','Critical']),control_owner:z.string().max(200),due_date:z.iso.date().or(z.literal('')),evidence_id:z.string().max(300),test_result:z.enum(['Pass','Partial','Fail','Not Tested','N/A']),assessor_notes:z.string().max(10000)});
+export const evaluationSchema=z.object({assessment_id:z.uuid(),control_id:z.uuid(),expected_revision:z.number().int().min(0),applicability:z.enum(['Yes','No','Not Yet Determined']),score:z.number().int().min(0).max(4).nullable(),finding_severity:z.enum(['None','Low','Medium','High','Critical']),control_owner:z.string().max(200),due_date:z.iso.date().or(z.literal('')),evidence_id:z.uuid().or(z.literal('')),test_result:z.enum(['Pass','Partial','Fail','Not Tested','N/A']),assessor_notes:z.string().max(10000)});
 export type EvaluationInput=z.infer<typeof evaluationSchema>;
-export const assessmentSchema=z.object({id:z.uuid().optional(),organization_id:z.uuid(),period:z.string().trim().min(1).max(80),sector:z.string().trim().min(1),start_date:z.iso.date(),end_date:z.iso.date(),scope:z.string().trim().min(1).max(10000),priority:z.enum(['Low','Normal','High','Critical']),lifecycle_status:z.enum(statuses),lead_id:z.uuid().or(z.literal('')),additional_assessors:z.array(z.uuid()),paused:z.boolean(),duplicate_authorized:z.boolean(),duplicate_reason:z.string().max(500)}).refine(v=>v.end_date>=v.start_date,{message:'End date must be on or after start date',path:['end_date']}).refine(v=>!v.duplicate_authorized || v.duplicate_reason.trim().length>0,{message:'Explain the authorised duplicate',path:['duplicate_reason']});
+export const assessmentSchema=z.object({id:z.uuid().optional(),organization_id:z.uuid(),period:z.string().trim().min(1).max(80),reference_date:z.iso.date(),sector:sectorSchema,start_date:z.iso.date(),end_date:z.iso.date(),scope:z.string().trim().min(1).max(10000),priority:z.enum(['Low','Normal','High','Critical']),lifecycle_status:z.enum(statuses),lead_id:z.uuid().or(z.literal('')),additional_assessors:z.array(z.uuid()),paused:z.boolean(),duplicate_authorized:z.boolean(),duplicate_reason:z.string().max(500)}).refine(v=>v.end_date>=v.start_date,{message:'End date must be on or after start date',path:['end_date']}).refine(v=>!v.duplicate_authorized || v.duplicate_reason.trim().length>0,{message:'Explain the authorised duplicate',path:['duplicate_reason']});
 export type AssessmentInput=z.infer<typeof assessmentSchema>;
 export function isResolved(input:{applicability:string;score:number|null}|undefined){return input?.applicability==='No' || (input?.applicability==='Yes' && input.score!==null);}
 export function completion(controls:{id:string;service_id:string}[],evaluations:{control_id:string;applicability:string;score:number|null}[]){

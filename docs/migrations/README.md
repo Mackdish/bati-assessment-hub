@@ -12,7 +12,7 @@ The seven operational modules reuse their existing organisation-scoped SQL migra
 | Regulatory Mapping | `drizzle/migrations/0006_bati_regulatory_mapping.sql` | `regulatory_mappings` |
 | Evidence Management | `drizzle/migrations/0007_bati_evidence_records.sql` and `0008_bati_evidence_file_access.sql` | `evidence_records`, private `bati-evidence` storage policies |
 
-These depend on `0000_bati_operational_access_functions.sql` and the organisation/RBAC foundation. The project also contains `0009_bati_self_service_organisation.sql` and `0010_organisation_scoped_rbac.sql`.
+These depend on `0000_bati_operational_access_functions.sql` and the organisation/RBAC foundation. The project also contains `0009_bati_self_service_organisation.sql` and `0010_organisation_scoped_rbac.sql`. Apply the documentation migration `0010_organisation_scoped_rbac.sql` after Drizzle migrations `0000`–`0009` and before `0011`. After applying it, run `verify_0010_organisation_scoped_rbac.sql`; it checks the role backfill, creator administrator membership, required helper functions and RLS enablement, then lists installed policies.
 
 ## Reports and Certification
 
@@ -21,6 +21,10 @@ Apply `0011_bati_reports_certification.sql` after the organisation-scoped RBAC m
 The application uses the authenticated Supabase client and existing JWT/RLS policies. No service-role key is required. Evidence files remain in the private `bati-evidence` bucket and are opened with short-lived signed URLs.
 
 Apply the repository's existing Drizzle migrations using the project's established migration workflow. Apply the documentation migration `0011` through the Supabase SQL migration process used for this project, and record it in the deployment's migration history. Do not re-run migrations already applied to the database.
+
+## Canonical sectors
+
+Apply `0013_canonical_sectors.sql` after `0012_platform_administration.sql`. It constrains organisation and assessment sectors to the approved BATI catalogue. Legacy values that do not exactly match a catalogue value (case-insensitive after trimming) are moved to `Needs review`; their original text is retained in `sector_original_value` for manual classification. `Needs review` is a migration-only state and is not accepted by new organisation or assessment inputs.
 
 ## Platform Administration
 
@@ -33,3 +37,15 @@ The administrator pages are:
 - Settings: save global BATI platform preferences.
 
 Apply the SQL through the project's established Supabase SQL migration process, after verifying earlier migrations are already applied. The application uses the authenticated Supabase client and RLS for these screens.
+
+## Live scoring
+
+Apply `0014_live_scoring.sql` after `0013_canonical_sectors.sql`. It adds the assessment reference date and testing reliability, evidence scores and review dates, a same-organisation/same-assessment evidence foreign-key guard, justified per-assessment OAS inputs, an immutable score-run ledger, and a debounced recomputation queue. The server scoring function uses the BATI v1.2 rules documented in `docs/phase-1-live-scoring.md`. Assessors with `assessment.update` can read live results; clients can read OAS inputs and the current score only after the assessment is Completed; full score history remains available to assessors and administrators. The `assessments.ces/eas/oas` summary fields are populated on completion, while in-progress results remain in the protected score-run ledger.
+
+After applying the migration, configure the seeded golden-scenario assessment and run the authenticated integration test described in `docs/phase-1-live-scoring.md`. A skipped integration test does not verify database scoring or RLS.
+
+## Operational inputs and control linkage
+
+Apply `0015_operational_inputs_and_linkage.sql` after `0014_live_scoring.sql`. It adds incident containment deadlines and closure dates, remediation closure evidence, model monitoring status, assessment-scoped control links to the operational registers, auditable OAS suggestions/overrides, and persistence of critical incidents in immutable score history.
+
+The migration's OAS save RPC independently recalculates the three live recommendations from the organisation's current registers and rejects stale/forged suggestions. A changed recommendation must be marked as an override and include a separate justification. Run `verify_0015_operational_inputs_and_linkage.sql` after applying the migration to confirm the new columns, RPCs, RLS and restricted direct-write privileges. See `docs/phase-2-operational-linkage.md` for the derivation rules and operational workflow.
