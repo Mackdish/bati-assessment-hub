@@ -46,6 +46,14 @@ describe('BATI v1.2 scoring engine',()=>{
     expect(result.final).toBe(59);
     expect(result.gateControls).toContain(critical.control_id);
   });
+  it('caps the final score at 69 when two critical controls score 1',()=>{
+    const fixture=referenceFixture();
+    const critical=fixture.controls.filter(c=>c.critical).slice(0,2).map(c=>c.id);
+    fixture.evaluations=fixture.evaluations.map(e=>critical.includes(e.control_id)?{...e,score:1}:e);
+    const result=computeBati(fixture)!;
+    expect(result.gateCap).toBe(69);
+    expect(result.gateControls).toHaveLength(2);
+  });
   it('uses the assessment reference date to identify overdue critical controls',()=>{
     const fixture=referenceFixture();
     const critical=fixture.controls.find(c=>c.critical)!;
