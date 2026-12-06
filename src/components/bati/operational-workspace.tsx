@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {useServerFn} from '@tanstack/react-start';
+import {computeBatiAssessment} from '@/features/assessments/data.functions';
 import { Download, ExternalLink, Plus, RefreshCw, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -10,7 +12,7 @@ type Org={id:string;name:string};
 type Field={key:string;label:string;type?:'date'|'email'|'textarea'|'select';options?:string[];required?:boolean};
 type Config={table:string;title:string;description:string;statuses:string[];fields:Field[];risk?:boolean};
 const configs:Record<string,Config>={
- evidence:{table:'evidence_records',title:'Evidence management',description:'Collect and securely review evidence linked to BATI assessments and controls.',statuses:['Draft','Submitted','Under Review','Accepted','Rejected','Expired'],fields:[{key:'reference',label:'Evidence reference',required:true},{key:'title',label:'Evidence title',required:true},{key:'description',label:'Description',type:'textarea'},{key:'owner',label:'Owner'},{key:'status',label:'Status',type:'select',options:['Draft','Submitted','Under Review','Accepted','Rejected','Expired']},{key:'due_date',label:'Due date',type:'date'}]},
+ evidence:{table:'evidence_records',title:'Evidence management',description:'Collect and securely review evidence linked to BATI assessments and controls.',statuses:['Draft','Submitted','Under Review','Accepted','Rejected','Expired'],fields:[{key:'reference',label:'Evidence reference',required:true},{key:'title',label:'Evidence title',required:true},{key:'assessment_id',label:'Linked assessment',type:'select'},{key:'description',label:'Description',type:'textarea'},{key:'owner',label:'Owner'},{key:'status',label:'Status',type:'select',options:['Draft','Submitted','Under Review','Accepted','Rejected','Expired']},{key:'evidence_score',label:'Evidence score (0–4)',type:'select',options:['0','1','2','3','4']},{key:'review_date',label:'Expiry / review date',type:'date'},{key:'due_date',label:'Due date',type:'date'}]},
  'ai-inventory':{table:'ai_systems',title:'AI inventory',description:'Maintain an organisation-wide inventory of AI systems, owners and lifecycle risks.',statuses:['Draft','In Review','Approved','Active','Retired'],risk:true,fields:[{key:'reference',label:'System reference',required:true},{key:'title',label:'System name',required:true},{key:'description',label:'Description',type:'textarea'},{key:'owner',label:'Business owner'},{key:'business_unit',label:'Business unit'},{key:'ai_type',label:'AI type'},{key:'lifecycle_stage',label:'Lifecycle stage',type:'select',options:['Ideation','Development','Testing','Deployment','Monitoring','Retired']},{key:'status',label:'Status',type:'select',options:['Draft','In Review','Approved','Active','Retired']},{key:'risk_level',label:'Risk level',type:'select',options:['Not assessed','Low','Medium','High','Critical']},{key:'due_date',label:'Review due date',type:'date'}]},
  'model-register':{table:'model_registry',title:'Model register',description:'Track model providers, versions, validation and linked AI systems.',statuses:['Draft','In Review','Approved','Active','Retired'],risk:true,fields:[{key:'reference',label:'Model reference',required:true},{key:'title',label:'Model name',required:true},{key:'provider',label:'Provider'},{key:'version',label:'Version'},{key:'model_type',label:'Model type'},{key:'owner',label:'Owner'},{key:'ai_system_id',label:'Linked AI system',type:'select'},{key:'status',label:'Status',type:'select',options:['Draft','In Review','Approved','Active','Retired']},{key:'risk_level',label:'Risk level',type:'select',options:['Not assessed','Low','Medium','High','Critical']},{key:'due_date',label:'Review due date',type:'date'},{key:'validation_notes',label:'Validation notes',type:'textarea'}]},
  vendors:{table:'vendors',title:'Vendor management',description:'Manage AI suppliers, due diligence, contracts and third-party risk.',statuses:['Draft','Due Diligence','Approved','Active','Suspended','Terminated'],risk:true,fields:[{key:'reference',label:'Vendor reference',required:true},{key:'title',label:'Vendor name',required:true},{key:'service_description',label:'Service description',type:'textarea'},{key:'contact_email',label:'Contact email',type:'email'},{key:'owner',label:'Internal owner'},{key:'status',label:'Status',type:'select',options:['Draft','Due Diligence','Approved','Active','Suspended','Terminated']},{key:'risk_level',label:'Risk level',type:'select',options:['Not assessed','Low','Medium','High','Critical']},{key:'due_date',label:'Review due date',type:'date'},{key:'contract_end_date',label:'Contract end date',type:'date'}]},
@@ -23,7 +25,7 @@ const dateToday=()=>new Date().toISOString().slice(0,10);
 
 export function OperationalWorkspace({section,organizations,role}:{section:string;organizations:Org[];role:string}){
  const cfg=(configs[section]??configs["evidence"])!,[orgId,setOrgId]=useState(organizations[0]?.id??''),[rows,setRows]=useState<any[]>([]),[links,setLinks]=useState<any[]>([]),[search,setSearch]=useState(''),[status,setStatus]=useState('All statuses'),[editing,setEditing]=useState<any|null>(null),[form,setForm]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[file,setFile]=useState<File|null>(null);
- const [reports,setReports]=useState<any[]>([]),[certs,setCerts]=useState<any[]>([]);
+ const [reports,setReports]=useState<any[]>([]),[certs,setCerts]=useState<any[]>([]);\n const recompute=useServerFn(computeBatiAssessment);
  useEffect(()=>{if(!organizations.some(o=>o.id===orgId))setOrgId(organizations[0]?.id??'')},[organizations,orgId]);
  const load=useCallback(async()=>{
   if(!orgId){setRows([]);return}setError('');
@@ -46,7 +48,7 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
   setBusy(true);setError('');setMessage('');
   try{
    const {data:u,error:authError}=await supabase.auth.getUser();if(authError||!u.user)throw new Error('Your session has expired. Sign in again.');
-   const table=section==='reports'?'bati_certifications':cfg.table,payload:any={...form,organization_id:orgId,updated_by:u.user.id};
+   const table=section==='reports'?'bati_certifications':cfg.table,payload:any={...form,organization_id:orgId,updated_by:u.user.id};\n   if(section==='evidence'){payload.assessment_id=payload.assessment_id||null;payload.evidence_score=payload.evidence_score===''?null:Number(payload.evidence_score);payload.review_date=payload.review_date||null;}
    if(!editing?.id)payload.created_by=u.user.id;
    Object.keys(payload).forEach(k=>{if(payload[k]==='')payload[k]=null});payload.organization_id=orgId;
    const result:any=editing?.id?await supabase.from(table as any).update(payload).eq('id',editing.id).eq('organization_id',orgId).select().single():await supabase.from(table as any).insert(payload).select().single();
@@ -56,7 +58,7 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
     const upload=await supabase.storage.from('bati-evidence').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(upload.error)throw upload.error;
     const upd=await supabase.from('evidence_records').update({file_name:file.name,file_path:path,file_size:file.size,mime_type:file.type||''}).eq('id',result.data.id).eq('organization_id',orgId);if(upd.error)throw upd.error;
    }
-   setEditing(null);setMessage('Record saved successfully.');if(section==='reports')await loadReports();else await load();
+   setEditing(null);setMessage('Record saved successfully.');if(section==='reports')await loadReports();else await load();\n   if(section==='evidence'&&payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}
   }catch(e:any){setError(e.message??'Unable to save record')}finally{setBusy(false)}
  };
  const generateReport=async()=>{
