@@ -8,6 +8,8 @@ export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([r
   const rows:T[]=[];
   for(let from=0;;from+=1000){const result=await read(from,from+999);if(result.error)throw new Error(result.error.message);const page=result.data??[];rows.push(...page);if(page.length<1000)return rows;}
  }
+ const pending=await context.supabase.rpc('list_due_bati_score_recomputes' as any);
+ if(!pending.error){for(const item of (pending.data??[]) as Array<{assessment_id:string}>){try{await computeBatiAssessment({data:{assessment_id:item.assessment_id}});}catch{/* Keep failed work queued for the next workspace refresh. */}}}
  const [assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords]=await Promise.all([
  all((from,to)=>context.supabase.from('assessments').select('*').order('created_at',{ascending:false}).order('id').range(from,to)),
  all((from,to)=>context.supabase.from('organizations').select('*').order('name').order('id').range(from,to)),
