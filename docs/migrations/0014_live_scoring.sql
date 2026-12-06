@@ -88,7 +88,8 @@ GRANT SELECT, INSERT, UPDATE ON public.assessment_oas_inputs TO authenticated;
 CREATE POLICY assessment_oas_read ON public.assessment_oas_inputs
   FOR SELECT TO authenticated USING (
     EXISTS (SELECT 1 FROM public.assessments a
-      WHERE a.id=assessment_id AND public.can_read_org(a.organization_id))
+      WHERE a.id=assessment_id AND public.can_read_org(a.organization_id)
+        AND (a.lifecycle_status='Completed' OR public.has_org_permission(a.organization_id,'assessment.update')))
   );
 CREATE POLICY assessment_oas_insert ON public.assessment_oas_inputs
   FOR INSERT TO authenticated WITH CHECK (
@@ -138,7 +139,8 @@ GRANT SELECT ON public.assessment_score_runs TO authenticated;
 CREATE POLICY assessment_score_runs_read ON public.assessment_score_runs
   FOR SELECT TO authenticated USING (
     EXISTS (SELECT 1 FROM public.assessments a
-      WHERE a.id=assessment_id AND public.can_read_org(a.organization_id))
+      WHERE a.id=assessment_id AND public.can_read_org(a.organization_id)
+        AND (a.lifecycle_status='Completed' OR public.has_org_permission(a.organization_id,'assessment.update')))
   );
 
 CREATE OR REPLACE FUNCTION public.reject_assessment_score_run_mutation()
