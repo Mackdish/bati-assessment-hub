@@ -8,6 +8,7 @@ import {useEvaluationDraft} from '@/features/assessments/use-evaluation-draft';
 import type {DashboardRole} from '@/features/bati/model';
 import {AppLayout} from './layout';
 import {DemoBanner,Empty,Panel,Progress} from './primitives';
+import {AssessmentScoringPanel} from './scoring-panel';
 
 export function AssessmentControls({data,assessment,role,demo}:{data:WorkspaceData;assessment:Assessment;role:DashboardRole;demo:boolean}){
   const controls=data.controls.filter(c=>c.methodology_version_id===assessment.methodology_version_id);
@@ -24,6 +25,7 @@ export function AssessmentControls({data,assessment,role,demo}:{data:WorkspaceDa
   return <AppLayout role={role} section="assessments" demo={demo} {...(name?{name}:{})}>
     <div className="page-heading"><div><Button variant="link" className="p-0 h-auto mb-3" asChild><Link to={demo?'/demo/$role/$section':'/$role/$section'} params={{role,section:'assessments'}}><ArrowLeft/>Assessments</Link></Button><h1>{assessment.reference}</h1><p>{organization?.name} · {assessment.period} · {assessment.lifecycle_status}{assessment.paused?' · Paused':''}</p></div><span className="badge">{editable?'Assessment input':'Read only'}</span></div>
     {(demo||assessment.is_demo)&&<DemoBanner/>}
+    <AssessmentScoringPanel key={assessment.id} data={data} assessment={assessment} role={role} canEdit={editable}/>
     <div className="assessment-context"><div><small>Scope</small><p>{assessment.scope||'Scope not recorded'}</p></div><div><small>Assessment lead</small><p>{data.profiles.find(p=>p.id===data.assignments.find(a=>a.assessment_id===assessment.id&&a.is_lead)?.assessor_id)?.display_name||'Unassigned'}</p></div><div><small>Assessment period</small><p>{assessment.start_date??'Not scheduled'} — {assessment.end_date??'Not scheduled'}</p></div></div>
     <div className="methodology-summary"><div><strong>{progress.percent}%</strong><span>Completion</span></div><div><strong>{progress.assessed}/{progress.total}</strong><span>Resolved controls</span></div><div><strong>{progress.applicable}</strong><span>Applicable</span></div><div><strong>{progress.excluded}</strong><span>Excluded</span></div><div><strong>{progress.outstanding}</strong><span>Outstanding</span></div></div><div className="mb-6"><Progress value={progress.percent}/></div>
     <details className="assessment-service-progress"><summary>Service completion</summary><div className="service-progress-grid">{services.map(s=>{const p=completion(controls.filter(c=>c.service_id===s.id),evaluations);return <div key={s.id}><div className="flex justify-between gap-2 mb-2"><strong>{s.code}</strong><span>{p.assessed}/{p.total} · {p.percent}%</span></div><Progress value={p.percent}/></div>})}</div></details>
