@@ -29,7 +29,7 @@ export type BatiScore = {
   services:Array<{code:string;name:string;weight:number;ces:number;eas:number;combined:number}>;
   dimensions:Array<{name:string;weight:number;ces:number;eas:number;combined:number}>;
   blockers:string[];
-  criticalIncidentGate:{triggered:boolean;incidents:string[]};
+  criticalIncidentGate:{triggered:boolean;incidents:string[];missingDeadline:string[]};
 };
 
 const SERVICE_WEIGHTS:Record<string,number> = {
@@ -98,6 +98,11 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
     !['closed','resolved'].includes((incident.status??'').toLowerCase()) &&
     !!incident.containment_deadline && incident.containment_deadline<asOf
   );
+  const criticalIncidentsMissingDeadline=(input.incidents??[]).filter(incident=>
+    incident.risk_level==='Critical' &&
+    !['closed','resolved'].includes((incident.status??'').toLowerCase()) &&
+    !incident.containment_deadline
+  );
   const incidentGateControls=[...new Set(openCriticalIncidents.flatMap(incident=>incident.control_ids??[]))];
   for(const c of applicable){
     const e=evaluationByControl.get(c.id);
@@ -142,7 +147,7 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   if(gates.length)blockers.push(`Critical gate failures: ${gates.join(', ')}`);
   if(reviews.length>=2)blockers.push(`Critical controls scored 1: ${reviews.join(', ')}`);
   if(overdue.length)blockers.push(`Overdue critical controls: ${overdue.join(', ')}`);
-  if(openCriticalIncidents.length)blockers.push(`Critical incidents open beyond approved containment deadline: ${openCriticalIncidents.map(i=>i.reference??i.id).join(', ')}`);
+  if(openCriticalIncidents.length)blockers.push(`Critical incidents open beyond approved containment deadline: ${openCriticalIncidents.map(i=>i.reference??i.id).join(', ')}`);\n  if(criticalIncidentsMissingDeadline.length)blockers.push(`Critical open incidents missing an approved containment deadline: ${criticalIncidentsMissingDeadline.map(i=>i.reference??i.id).join(', ')}`);
   const unscored=applicableCount-scored.length;
   const belowMaxControls=applicable.filter(c=>{const score=evaluationByControl.get(c.id)?.score;return score!==null&&score!==undefined&&score<4}).length;
   const belowMaxEvidence=withEvidence.filter(x=>{const score=x.evidence?.evidence_score;return score!=null&&score<4}).length;
@@ -152,5 +157,5 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   if(belowMaxEvidence>0)blockers.push(`${belowMaxEvidence} evidence records are below the maximum assurance score of 4`);
   if(confidence<75)blockers.push('Assurance confidence is below the 75-point high-confidence threshold');
   const gateControls=[...new Set([...gates,...(reviews.length>=2?reviews:[]),...overdue,...incidentGateControls])];
-  return {ces,eas,oas,raw,final,gateCap,gateReason,gateControls,trustLevel:trustBand(final),confidence,confidenceLevel:confidenceBand(confidence),trustGap:round(ces-eas),completeness:{applicable:applicableCount,scored:scored.length,percent:applicableCount?round(scored.length/applicableCount*100):0},services,dimensions,blockers,criticalIncidentGate:{triggered:openCriticalIncidents.length>0,incidents:openCriticalIncidents.map(i=>i.reference??i.id)}};
+  return {ces,eas,oas,raw,final,gateCap,gateReason,gateControls,trustLevel:trustBand(final),confidence,confidenceLevel:confidenceBand(confidence),trustGap:round(ces-eas),completeness:{applicable:applicableCount,scored:scored.length,percent:applicableCount?round(scored.length/applicableCount*100):0},services,dimensions,blockers,criticalIncidentGate:{triggered:openCriticalIncidents.length>0,incidents:openCriticalIncidents.map(i=>i.reference??i.id),missingDeadline:criticalIncidentsMissingDeadline.map(i=>i.reference??i.id)}};
 }
