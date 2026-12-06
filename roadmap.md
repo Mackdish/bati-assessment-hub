@@ -34,5 +34,6 @@
 - [ ] Add edit/deactivate/delete workflows for custom roles and invitation revocation
 
 # Reported configuration error
+- [x] Add public-only browser connection fallback for missing build injection; configuration and navigation tests pass (20), preview sign-in renders and build is OK. Live verification awaits publishing this change.
 - [x] Repair existing preview type errors and verify landing page, sign-in and sign-up rendering (39 tests; build OK; browser pages and image checked)
 - [x] Clarify build-time browser configuration versus runtime variables and supported publishing (external Cloudflare deployment not changed or verified)

@@ -40,3 +40,4 @@ use the editor.
 - Assessment detail pages use role-aware protected routes and a serial revision-aware autosave queue; block navigation with unsaved changes so rapid edits and failed requests cannot silently discard input.
 
 - Self-service onboarding uses a verified-user database transaction with fixed client privileges and caller-only membership; request IDs make retries idempotent without using editable metadata for access.
+- Supply browser-public backend settings through the Vite configuration with a checked-in public-only fallback and environment overrides, so missing deployment injection cannot crash authentication; never include private credentials in this fallback.

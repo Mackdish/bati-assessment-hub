@@ -8,8 +8,16 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { loadEnv } from "vite";
+import { publicBackendDefines } from "./config/public-backend";
 
 export default defineConfig({
+  plugins: [{
+    name: "bati-public-backend-config",
+    config(_config, { mode }) {
+      return { define: publicBackendDefines(loadEnv(mode, process.cwd(), "VITE_")) };
+    },
+  }],
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
