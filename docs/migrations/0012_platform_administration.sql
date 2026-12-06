@@ -84,7 +84,7 @@ BEGIN
   VALUES(auth.uid(), NULL, 'Updated platform setting ' || NEW.key);
   RETURN NEW;
 END;
-$$$;
+$;
 DROP TRIGGER IF EXISTS platform_settings_audit ON public.platform_settings;
 CREATE TRIGGER platform_settings_audit
   AFTER INSERT OR UPDATE ON public.platform_settings
