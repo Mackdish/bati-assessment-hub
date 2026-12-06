@@ -71,6 +71,13 @@
       "when": 1796457434941,
       "tag": "0009_bati_self_service_organisation",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796545342310,
+      "tag": "0010_restrict_methodology_reads",
+      "breakpoints": true
     }
   ]
 }

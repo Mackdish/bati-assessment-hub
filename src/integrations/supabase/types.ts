@@ -1713,6 +1713,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_workspace_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_assigned: { Args: { _assessment: string }; Returns: boolean }
       is_member: { Args: { _org: string }; Returns: boolean }
       is_org_admin: { Args: { _org: string; _user?: string }; Returns: boolean }
