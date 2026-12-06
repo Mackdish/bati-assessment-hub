@@ -64,18 +64,27 @@ function ControlSession({data,assessment,control,filtered,select,editable}:{data
   const service=data.services.find(s=>s.id===control.service_id);
   const linkRecord=useServerFn(linkAssessmentControlRegisterRecord);
   const queryClient=useQueryClient();
-  const [selectedRemediation,setSelectedRemediation]=useState('');
+  const [selectedEntityType,setSelectedEntityType]=useState<'evidence'|'remediation'|'ai_system'|'model'|'incident'>('remediation');
+  const [selectedRegisterRecord,setSelectedRegisterRecord]=useState('');
   const [linkError,setLinkError]=useState('');
-  const existingRemediationLinks=data.registerLinks.filter((link:any)=>link.assessment_id===assessment.id&&link.control_id===control.id&&link.entity_type==='remediation').map((link:any)=>link.entity_id);
-  const availableRemediations=data.remediations.filter((row:any)=>row.organization_id===assessment.organization_id&&!existingRemediationLinks.includes(row.id));
-  async function addRemediationLink(){
-    if(!selectedRemediation)return;
+  const existingLinks=data.registerLinks.filter((link:any)=>link.assessment_id===assessment.id&&link.control_id===control.id);
+  const existingIds=new Set(existingLinks.map((link:any)=>link.entity_type+':'+link.entity_id));
+  for(const row of data.evidenceRecords.filter((item:any)=>item.assessment_id===assessment.id&&item.control_id===control.id))existingIds.add('evidence:'+row.id);
+  for(const row of data.remediations.filter((item:any)=>item.organization_id===assessment.organization_id&&item.control_id===control.id))existingIds.add('remediation:'+row.id);
+  const linkableRecords=selectedEntityType==='evidence'
+    ?data.evidenceRecords.filter((row:any)=>row.assessment_id===assessment.id&&row.organization_id===assessment.organization_id)
+    :selectedEntityType==='remediation'?data.remediations.filter((row:any)=>row.organization_id===assessment.organization_id)
+    :selectedEntityType==='ai_system'?data.aiSystems.filter((row:any)=>row.organization_id===assessment.organization_id)
+    :selectedEntityType==='model'?data.models.filter((row:any)=>row.organization_id===assessment.organization_id)
+    :data.incidents.filter((row:any)=>row.organization_id===assessment.organization_id);
+  async function addRegisterLink(){
+    if(!selectedRegisterRecord)return;
     setLinkError('');
     try{
-      await linkRecord({data:{assessment_id:assessment.id,control_id:control.id,entity_type:'remediation',entity_id:selectedRemediation}});
-      setSelectedRemediation('');
+      await linkRecord({data:{assessment_id:assessment.id,control_id:control.id,entity_type:selectedEntityType,entity_id:selectedRegisterRecord}});
+      setSelectedRegisterRecord('');
       await queryClient.invalidateQueries({queryKey:assessmentWorkspaceQuery.queryKey});
-    }catch(error){setLinkError(error instanceof Error?error.message:'Unable to link remediation action.');}
+    }catch(error){setLinkError(error instanceof Error?error.message:'Unable to link register record.');}
   }
   return <>
     {blocker.status==='blocked'&&<div className="assessment-modal-backdrop"><section className="assessment-modal compact" role="dialog" aria-modal="true" aria-label="Unsaved control changes"><h2 className="text-xl font-semibold mb-4">Unsaved control changes</h2><div className="flex gap-3"><Button variant="outline" onClick={()=>blocker.reset()}>Stay</Button><Button onClick={async()=>{if(await flush())blocker.proceed();}}>Save and continue</Button></div>{error&&<p className="form-error mt-4" role="alert">{error}</p>}</section></div>}
@@ -88,13 +97,12 @@ function ControlSession({data,assessment,control,filtered,select,editable}:{data
               <div className="form-two-columns"><label className="field">Applicability<select value={draft.applicability} onChange={e=>{const v=evaluationSchema.shape.applicability.safeParse(e.target.value);if(v.success)update({applicability:v.data,...(v.data!=='Yes'?{score:null}:{})});}}>{['Yes','No','Not Yet Determined'].map(v=><option key={v}>{v}</option>)}</select></label><label className="field">Control score<select disabled={draft.applicability!=='Yes'} value={draft.score??''} onChange={e=>update({score:e.target.value===''?null:Number(e.target.value)})}><option value="">Not scored</option>{[0,1,2,3,4].map(v=><option key={v} value={v}>{v}</option>)}</select></label></div>
               <div className="form-two-columns"><label className="field">Finding severity<select value={draft.finding_severity} onChange={e=>{const v=evaluationSchema.shape.finding_severity.safeParse(e.target.value);if(v.success)update({finding_severity:v.data});}}>{['None','Low','Medium','High','Critical'].map(v=><option key={v}>{v}</option>)}</select></label><label className="field">Test result<select value={draft.test_result} onChange={e=>{const v=evaluationSchema.shape.test_result.safeParse(e.target.value);if(v.success)update({test_result:v.data});}}>{['Pass','Partial','Fail','Not Tested','N/A'].map(v=><option key={v}>{v}</option>)}</select></label><label className="field">Control owner<input maxLength={200} value={draft.control_owner} onChange={e=>update({control_owner:e.target.value})}/></label><label className="field">Due date<input type="date" value={draft.due_date} onChange={e=>update({due_date:e.target.value})}/></label></div>
               <label className="field">Linked evidence record<select value={draft.evidence_id} onChange={e=>update({evidence_id:e.target.value})}><option value="">No evidence linked</option>{data.evidenceRecords.filter((record:any)=>record.assessment_id===assessment.id&&record.organization_id===assessment.organization_id).map((record:any)=><option key={record.id} value={record.id}>{record.reference} · {record.title}{record.evidence_score===null?' · Not scored':` · Evidence ${record.evidence_score}/4`}</option>)}</select></label><div className="rounded-md border p-3">
-                <label className="field">Link remediation action to this control
-                  <select value={selectedRemediation} onChange={e=>setSelectedRemediation(e.target.value)}>
-                    <option value="">Select an unlinked action…</option>
-                    {availableRemediations.map((row:any)=><option key={row.id} value={row.id}>{row.reference} · {row.title} · {row.status}</option>)}
-                  </select>
-                </label>
-                <div className="mt-2 flex items-center gap-2"><Button type="button" size="sm" variant="outline" disabled={!editable||!selectedRemediation} onClick={()=>void addRemediationLink()}>Link action</Button><span className="text-xs text-muted-foreground">{existingRemediationLinks.length} remediation action(s) linked</span></div>
+                <p className="mb-2 text-sm font-medium">Link a register record to this control</p>
+                <div className="grid gap-2 md:grid-cols-2">
+                  <label className="field">Register type<select value={selectedEntityType} onChange={e=>{setSelectedEntityType(e.target.value as typeof selectedEntityType);setSelectedRegisterRecord('');}}><option value="remediation">Remediation action</option><option value="evidence">Evidence</option><option value="ai_system">AI system</option><option value="model">Model</option><option value="incident">Incident</option></select></label>
+                  <label className="field">Register record<select value={selectedRegisterRecord} onChange={e=>setSelectedRegisterRecord(e.target.value)}><option value="">Select an unlinked record…</option>{linkableRecords.filter((row:any)=>!existingIds.has(selectedEntityType+':'+row.id)).map((row:any)=><option key={row.id} value={row.id}>{row.reference} · {row.title} · {row.status}</option>)}</select></label>
+                </div>
+                <div className="mt-2 flex items-center gap-2"><Button type="button" size="sm" variant="outline" disabled={!editable||!selectedRegisterRecord} onClick={()=>void addRegisterLink()}>Link record</Button><span className="text-xs text-muted-foreground">Includes remediation action-to-control links</span></div>
                 {linkError&&<p role="alert" className="mt-2 text-xs text-destructive">{linkError}</p>}
               </div>
               <label className="field">Assessor notes<textarea rows={4} maxLength={10000} value={draft.assessor_notes} onChange={e=>update({assessor_notes:e.target.value})}/></label>
