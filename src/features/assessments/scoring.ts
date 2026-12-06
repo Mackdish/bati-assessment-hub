@@ -147,7 +147,8 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   if(gates.length)blockers.push(`Critical gate failures: ${gates.join(', ')}`);
   if(reviews.length>=2)blockers.push(`Critical controls scored 1: ${reviews.join(', ')}`);
   if(overdue.length)blockers.push(`Overdue critical controls: ${overdue.join(', ')}`);
-  if(openCriticalIncidents.length)blockers.push(`Critical incidents open beyond approved containment deadline: ${openCriticalIncidents.map(i=>i.reference??i.id).join(', ')}`);\n  if(criticalIncidentsMissingDeadline.length)blockers.push(`Critical open incidents missing an approved containment deadline: ${criticalIncidentsMissingDeadline.map(i=>i.reference??i.id).join(', ')}`);
+  if(openCriticalIncidents.length)blockers.push(`Critical incidents open beyond approved containment deadline: ${openCriticalIncidents.map(i=>i.reference??i.id).join(', ')}`);
+  if(criticalIncidentsMissingDeadline.length)blockers.push(`Critical open incidents missing an approved containment deadline: ${criticalIncidentsMissingDeadline.map(i=>i.reference??i.id).join(', ')}`);
   const unscored=applicableCount-scored.length;
   const belowMaxControls=applicable.filter(c=>{const score=evaluationByControl.get(c.id)?.score;return score!==null&&score!==undefined&&score<4}).length;
   const belowMaxEvidence=withEvidence.filter(x=>{const score=x.evidence?.evidence_score;return score!=null&&score<4}).length;
