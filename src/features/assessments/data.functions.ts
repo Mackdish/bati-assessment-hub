@@ -1,6 +1,6 @@
 import {createServerFn} from '@tanstack/react-start';
 import {requireSupabaseAuth} from '@/integrations/supabase/auth-middleware';
-import {assessmentSchema,evaluationSchema,sourceMethodology} from './model';
+import {assessmentSchema,evaluationSchema} from './model';
 import {computeBati} from './scoring';
 import {z} from 'zod';
 export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
