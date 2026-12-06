@@ -126,6 +126,9 @@ CREATE TABLE IF NOT EXISTS public.assessment_score_runs (
 );
 CREATE INDEX IF NOT EXISTS assessment_score_runs_latest_idx
   ON public.assessment_score_runs(assessment_id, computed_at DESC);
+ALTER TABLE public.assessments
+  ADD COLUMN IF NOT EXISTS latest_score_run_id uuid
+  REFERENCES public.assessment_score_runs(id) ON DELETE SET NULL;
 ALTER TABLE public.assessment_score_runs ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.assessment_score_runs TO authenticated;
 CREATE POLICY assessment_score_runs_read ON public.assessment_score_runs
@@ -226,7 +229,7 @@ BEGIN
     target_methodology,caller
   ) RETURNING id INTO new_run;
   UPDATE public.assessments SET ces=(_payload->>'ces')::numeric,
-    eas=(_payload->>'eas')::numeric,oas=(_payload->>'oas')::numeric,
+    eas=(_payload->>'eas')::numeric,oas=(_payload->>'oas')::numeric,latest_score_run_id=new_run,
     updated_at=now(),updated_by=caller
   WHERE id=_assessment_id;
   DELETE FROM public.assessment_score_recompute_queue WHERE assessment_id=_assessment_id;
@@ -235,6 +238,23 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.persist_bati_score_run(uuid,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.persist_bati_score_run(uuid,jsonb) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.clear_bati_current_score(_assessment_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE target_org uuid; caller uuid := auth.uid();
+BEGIN
+  SELECT organization_id INTO target_org FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
+  IF target_org IS NULL THEN RAISE EXCEPTION 'Assessment not found'; END IF;
+  IF caller IS NULL OR NOT public.has_org_permission(target_org,'assessment.update') THEN
+    RAISE EXCEPTION 'Assessment update permission required';
+  END IF;
+  UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL,
+    updated_at=now(),updated_by=caller WHERE id=_assessment_id;
+  DELETE FROM public.assessment_score_recompute_queue WHERE assessment_id=_assessment_id;
+END;
+$;
+REVOKE ALL ON FUNCTION public.clear_bati_current_score(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.clear_bati_current_score(uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.save_bati_scoring_inputs(
   _assessment_id uuid, _testing_reliability numeric, _components jsonb
