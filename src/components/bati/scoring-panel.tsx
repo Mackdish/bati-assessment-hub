@@ -27,7 +27,7 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
   const row=rows.find((r:any)=>r.component===d.component);
   const suggestion=suggestions?.[d.component];
   return [d.component,{
-   score:row?String(row.score):suggestion?.score==null?'':String(suggestion.score),
+   score:row?.is_override?String(row.score):suggestion?.score!=null?String(suggestion.score):row?String(row.score):'',
    justification:row?.justification??(suggestion?.score!=null?'Reviewed the live register-derived recommendation.':''),
    overrideJustification:row?.override_justification??''
   }];
