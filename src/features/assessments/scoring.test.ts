@@ -32,7 +32,12 @@ describe('BATI v1.2 scoring engine',()=>{
     fixture.evaluations=fixture.evaluations.map(e=>({...e,score:null}));
     expect(computeBati(fixture)).toBeNull();
   });
-  it('does not score until all four justified OAS components are supplied',()=>{\n    const fixture=referenceFixture();\n    fixture.oasInputs=fixture.oasInputs.slice(0,3);\n    expect(computeBati(fixture)).toBeNull();\n  });\n  it('caps the final score at 59 for a critical zero or failed test',()=>{
+  it('does not score until all four justified OAS components are supplied',()=>{
+    const fixture=referenceFixture();
+    fixture.oasInputs=fixture.oasInputs.slice(0,3);
+    expect(computeBati(fixture)).toBeNull();
+  });
+  it('caps the final score at 59 for a critical zero or failed test',()=>{
     const fixture=referenceFixture();
     const critical=fixture.controls.find(c=>c.critical)!;
     fixture.evaluations=fixture.evaluations.map(e=>e.control_id===critical.id?{...e,score:0}:e);
