@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search, RefreshCw, Save, UserPlus, ShieldCheck, Settings2, History, SlidersHorizontal } from 'lucide-react';
@@ -21,7 +22,7 @@ const settingDefaults=[
  {key:'allow_self_service_organisations',label:'Self-service organisation creation',description:'Allow new customers to create their own organisation.',value:'true'},
 ];
 function Notice({error,success}:{error:string;success:string}){return <>{error&&<p role="alert" className="form-error">{error}</p>}{success&&<p role="status" className="text-sm text-emerald-700">{success}</p>}</>}
-function Table({headers,children}:{headers:string[];children:React.ReactNode}){return <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left">{headers.map(h=><th key={h} className="p-3 font-semibold">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>}
+function Table({headers,children}:{headers:string[];children:ReactNode}){return <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left">{headers.map(h=><th key={h} className="p-3 font-semibold">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>}
 
 export function PlatformAdminWorkspace({section}:{section:Section}){
  const [search,setSearch]=useState(''),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false);
@@ -46,11 +47,11 @@ export function PlatformAdminWorkspace({section}:{section:Section}){
   }
   return null;
  },enabled:section==='users'||section==='audit-logs',staleTime:15000});
- useEffect(()=>{if(section!=='settings')return;let active=true;(async()=>{const r=await supabase.from('platform_settings' as any).select('key,value,description');if(!active)return;if(r.error){setError(r.error.message);return;}const rows=(r.data??[]) as Row[];setSettingRows(rows);setSettings(Object.fromEntries(settingDefaults.map(d=>[d.key,String(rows.find(x=>x.key===d.key)?.value??d.value)])));})();return()=>{active=false}},[section]);
+ useEffect(()=>{if(section!=='settings')return;let active=true;(async()=>{const r=await supabase.from('platform_settings' as any).select('key,value,description');if(!active)return;if(r.error){setError(r.error.message);return;}const rows=(r.data??[]) as Row[];setSettings(Object.fromEntries(settingDefaults.map(d=>[d.key,String(rows.find(x=>x.key===d.key)?.value??d.value)])));})();return()=>{active=false}},[section]);
  const users=useMemo(()=>{const profiles=(data as any)?.profiles??[],roles=(data as any)?.roles??[];return profiles.map((p:Row)=>({...p,roles:roles.filter((r:Row)=>r.user_id===p.id).map((r:Row)=>r.role)})).filter((p:Row)=>[p.display_name,p.id,...p.roles].join(' ').toLowerCase().includes(search.toLowerCase()))},[data,search]);
  const logs=useMemo(()=>((data as any[])??[]).filter(r=>[r.action,r.actor_id,r.organization_id].join(' ').toLowerCase().includes(search.toLowerCase())),[data,search]);
  async function refresh(){await refetch();await queryClient.invalidateQueries({queryKey:['bati','workspace']});}
- async function invite(event:React.FormEvent){event.preventDefault();setBusy(true);setError('');setSuccess('');try{await sendInvite({data:{email:inviteEmail,role:inviteRole,origin:window.location.origin}});setInviteEmail('');setSuccess('Invitation sent. The user will receive a secure sign-in link.');await refresh();}catch(e:any){setError(e.message??'Unable to invite user.')}finally{setBusy(false)}}
+ async function invite(event:FormEvent){event.preventDefault();setBusy(true);setError('');setSuccess('');try{await sendInvite({data:{email:inviteEmail,role:inviteRole,origin:window.location.origin}});setInviteEmail('');setSuccess('Invitation sent. The user will receive a secure sign-in link.');await refresh();}catch(e:any){setError(e.message??'Unable to invite user.')}finally{setBusy(false)}}
  async function changeRole(userId:string,role:string,checked:boolean){setBusy(true);setError('');setSuccess('');try{if(checked){const r=await supabase.from('user_roles').insert({user_id:userId,role:role as any});if(r.error)throw r.error;}else{const r=await supabase.from('user_roles').delete().eq('user_id',userId).eq('role',role as any);if(r.error)throw r.error;}setSuccess('Platform role updated.');await refresh();}catch(e:any){setError(e.message??'Unable to update platform role.')}finally{setBusy(false)}}
  async function saveSettings(){setBusy(true);setError('');setSuccess('');try{const {data:userResult,error:authError}=await supabase.auth.getUser();if(authError||!userResult.user)throw new Error('Your session has expired. Sign in again.');const rows=settingDefaults.map(d=>({key:d.key,value:settings[d.key]??d.value,description:d.description,updated_by:userResult.user.id,updated_at:new Date().toISOString()}));const r=await supabase.from('platform_settings' as any).upsert(rows,{onConflict:'key'});if(r.error)throw r.error;setSuccess('Platform settings saved.');await refresh();}catch(e:any){setError(e.message??'Unable to save settings. Apply migration 0012 first if the settings table is missing.')}finally{setBusy(false)}}
 
