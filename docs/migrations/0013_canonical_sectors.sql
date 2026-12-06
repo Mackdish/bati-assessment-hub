@@ -84,7 +84,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS organizations_sector_guard ON public.organizations;
 CREATE TRIGGER organizations_sector_guard
