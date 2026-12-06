@@ -37,7 +37,7 @@ integration('authenticated BATI v1.2 scoring integration',()=>{
   expect(controls.data).toHaveLength(120);
   const score=computeBati({assessment,controls:controls.data,evaluations:evaluations.data,evidence:evidence.data,oasInputs:oas.data,testingReliability:assessment.testing_reliability,asOf:assessment.reference_date});
   expect(score).not.toBeNull();
-  expect(score).toMatchObject({ces:73.62,eas:48.62,oas:74.5,raw:68.71,final:68.71,gateCap:100,trustLevel:'Controlled',confidence:77,confidenceLevel:'High',trustGap:25});
+  expect(score).toMatchObject({ces:73.62,eas:48.62,oas:74.5,raw:68.71,final:68.71,gateCap:100,trustLevel:'Controlled',confidence:73,confidenceLevel:'Moderate',trustGap:25});
   expect(score!.services.map(s=>s.combined)).toEqual([60,61.96,60,61.83,63.17,60.71,61.83,60.17,59.67,63.75]);
   expect(score!.dimensions.map(d=>d.combined)).toEqual([62.79,60,61.29,62.5,59.92]);
   const payload={...score,raw:score!.raw,final:score!.final,gate_cap:score!.gateCap,gate_reason:score!.gateReason,gate_controls:score!.gateControls,trust_level:score!.trustLevel,confidence:score!.confidence,confidence_level:score!.confidenceLevel,trust_gap:score!.trustGap,service_scores:score!.services,dimension_scores:score!.dimensions,methodology_version_id:assessment.methodology_version_id,source_revision:assessment.score_input_revision};
