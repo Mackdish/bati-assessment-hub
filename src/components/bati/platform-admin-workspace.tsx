@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Panel, Empty } from './primitives';
 
 type Section='configuration'|'users'|'audit-logs'|'settings';
-type Row=Record<string,any>;
+type Row=any;
 const platformRoles=['super_admin','assessor','client'] as const;
 const settingDefaults=[
  {key:'platform_name',label:'Platform name',description:'Name displayed across BATI.',value:'Backspace AI Trust'},
