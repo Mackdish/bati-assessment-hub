@@ -20,10 +20,11 @@ beforeAll(async()=>{
 });
 integration('authenticated BATI v1.2 scoring integration',()=>{
  it('reproduces the seeded 120-control golden regression scenario and persists an immutable run',async()=>{
-  const {data:assessment,error:assessmentError}=await (client as any).from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability').eq('id',env.goldenId).single();
+  const {data:assessment,error:assessmentError}=await (client as any).from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability,lifecycle_status').eq('id',env.goldenId).single();
   expect(assessmentError).toBeNull();
   expect(assessment.sector).toBe('Enterprise');
   expect(assessment.reference_date).toBe('2026-11-30');
+  expect(assessment.lifecycle_status).toBe('Completed');
   const [controls,evaluations,evidence,oas]=await Promise.all([
    (client as any).from('controls').select('id,control_id,service_id,risk_class,risk_weight,critical,applicable_status').eq('methodology_version_id',assessment.methodology_version_id).order('position'),
    (client as any).from('control_assessments').select('control_id,applicability,score,test_result,finding_severity,due_date,evidence_id').eq('assessment_id',assessment.id),
