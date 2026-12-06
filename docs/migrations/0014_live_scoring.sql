@@ -29,7 +29,15 @@ UPDATE public.control_assessments ca
 SET evidence_id = NULL
 WHERE ca.evidence_id IS NOT NULL
   AND (
-    ca.evidence_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+    ca.evidence_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    OR NOT EXISTS (SELECT 1 FROM public.evidence_records er WHERE er.id::text = ca.evidence_id)
+  );
+UPDATE public.control_assessments ca
+SET evidence_id = NULL
+FROM public.assessments a, public.evidence_records er
+WHERE ca.assessment_id=a.id AND er.id::text=ca.evidence_id
+  AND (er.assessment_id IS DISTINCT FROM ca.assessment_id
+       OR er.organization_id IS DISTINCT FROM a.organization_id);
 ALTER TABLE public.control_assessments
   ADD CONSTRAINT control_assessments_evidence_id_fkey
   FOREIGN KEY (evidence_id) REFERENCES public.evidence_records(id) ON DELETE SET NULL;
