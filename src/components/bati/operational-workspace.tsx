@@ -22,7 +22,7 @@ const emptyForm=(fields:Field[])=>Object.fromEntries(fields.map(f=>[f.key,''])) 
 const dateToday=()=>new Date().toISOString().slice(0,10);
 
 export function OperationalWorkspace({section,organizations,role}:{section:string;organizations:Org[];role:string}){
- const cfg=configs[section],[orgId,setOrgId]=useState(organizations[0]?.id??''),[rows,setRows]=useState<any[]>([]),[links,setLinks]=useState<any[]>([]),[search,setSearch]=useState(''),[status,setStatus]=useState('All statuses'),[editing,setEditing]=useState<any|null>(null),[form,setForm]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[file,setFile]=useState<File|null>(null);
+ const cfg=configs[section]??configs.evidence,[orgId,setOrgId]=useState(organizations[0]?.id??''),[rows,setRows]=useState<any[]>([]),[links,setLinks]=useState<any[]>([]),[search,setSearch]=useState(''),[status,setStatus]=useState('All statuses'),[editing,setEditing]=useState<any|null>(null),[form,setForm]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[file,setFile]=useState<File|null>(null);
  const [reports,setReports]=useState<any[]>([]),[certs,setCerts]=useState<any[]>([]);
  useEffect(()=>{if(!organizations.some(o=>o.id===orgId))setOrgId(organizations[0]?.id??'')},[organizations,orgId]);
  const load=useCallback(async()=>{
