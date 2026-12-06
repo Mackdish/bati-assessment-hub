@@ -106,7 +106,7 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   const applicableCount=applicable.length;
   const evidenceCount=withEvidence.filter(x=>x.evidence?.evidence_score!==null&&x.evidence?.evidence_score!==undefined).length;
   const independentlyAssured=withEvidence.filter(x=>x.evidence?.evidence_score===4).length;
-  const fresh=withEvidence.filter(x=>{const review=x.evidence?.review_date;return x.evidence&&x.evidence.evidence_score!==null&&x.evidence.evidence_score>0&&review!==null&&review>=new Date(new Date(asOf).getTime()-365*86400000).toISOString().slice(0,10)}).length;
+  const fresh=withEvidence.filter(x=>{const review=x.evidence?.review_date;return x.evidence&&x.evidence.evidence_score!==null&&x.evidence.evidence_score>0&&review!=null&&review>=new Date(new Date(asOf).getTime()-365*86400000).toISOString().slice(0,10)}).length;
   const reliability=input.testingReliability??.8;
   const confidence=round(.4*(applicableCount?evidenceCount/applicableCount*100:0)+.25*(applicableCount?independentlyAssured/applicableCount*100:0)+.2*(applicableCount?fresh/applicableCount*100:0)+.15*reliability*100);
 
