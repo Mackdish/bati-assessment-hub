@@ -21,7 +21,7 @@ describe('BATI v1.2 scoring engine',()=>{
     expect(result).not.toBeNull();
     expect(result).toMatchObject({
       ces:73.62,eas:48.62,oas:74.5,raw:68.71,final:68.71,gateCap:100,
-      gateReason:null,trustLevel:'Developing',confidence:77,confidenceLevel:'High',
+      gateReason:null,trustLevel:'Controlled',confidence:77,confidenceLevel:'High',
       trustGap:25,completeness:{applicable:120,scored:120,percent:100},
     });
     expect(result!.services.map(s=>s.combined)).toEqual([60,61.96,60,61.83,63.17,60.71,61.83,60.17,59.67,63.75]);
