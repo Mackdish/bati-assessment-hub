@@ -53,7 +53,7 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS user_roles_super_admin_guard ON public.user_roles;
 CREATE TRIGGER user_roles_super_admin_guard
   BEFORE DELETE ON public.user_roles
@@ -71,7 +71,7 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS user_roles_platform_audit ON public.user_roles;
 CREATE TRIGGER user_roles_platform_audit
   AFTER INSERT OR DELETE ON public.user_roles
@@ -84,7 +84,7 @@ BEGIN
   VALUES(auth.uid(), NULL, 'Updated platform setting ' || NEW.key);
   RETURN NEW;
 END;
-$$;
+$$$;
 DROP TRIGGER IF EXISTS platform_settings_audit ON public.platform_settings;
 CREATE TRIGGER platform_settings_audit
   AFTER INSERT OR UPDATE ON public.platform_settings
