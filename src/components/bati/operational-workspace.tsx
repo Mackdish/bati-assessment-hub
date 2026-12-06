@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {useServerFn} from '@tanstack/react-start';
+import {useQueryClient} from '@tanstack/react-query';
+import {assessmentWorkspaceQuery} from '@/features/assessments/queries';
 import {computeBatiAssessment} from '@/features/assessments/data.functions';
 import { Download, ExternalLink, Plus, RefreshCw, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,7 +28,7 @@ const dateToday=()=>new Date().toISOString().slice(0,10);
 export function OperationalWorkspace({section,organizations,role}:{section:string;organizations:Org[];role:string}){
  const cfg=(configs[section]??configs["evidence"])!,[orgId,setOrgId]=useState(organizations[0]?.id??''),[rows,setRows]=useState<any[]>([]),[links,setLinks]=useState<any[]>([]),[search,setSearch]=useState(''),[status,setStatus]=useState('All statuses'),[editing,setEditing]=useState<any|null>(null),[form,setForm]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[file,setFile]=useState<File|null>(null);
  const [reports,setReports]=useState<any[]>([]),[certs,setCerts]=useState<any[]>([]);
- const recompute=useServerFn(computeBatiAssessment);
+ const recompute=useServerFn(computeBatiAssessment),queryClient=useQueryClient();
  useEffect(()=>{if(!organizations.some(o=>o.id===orgId))setOrgId(organizations[0]?.id??'')},[organizations,orgId]);
  const load=useCallback(async()=>{
   if(!orgId){setRows([]);return}setError('');
@@ -61,7 +63,7 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
     const upd=await supabase.from('evidence_records').update({file_name:file.name,file_path:path,file_size:file.size,mime_type:file.type||''}).eq('id',result.data.id).eq('organization_id',orgId);if(upd.error)throw upd.error;
    }
    setEditing(null);setMessage('Record saved successfully.');if(section==='reports')await loadReports();else await load();
-   if(section==='evidence'&&payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}
+   if(section==='evidence'){if(payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}void queryClient.invalidateQueries({queryKey:assessmentWorkspaceQuery.queryKey});}
   }catch(e:any){setError(e.message??'Unable to save record')}finally{setBusy(false)}
  };
  const generateReport=async()=>{
