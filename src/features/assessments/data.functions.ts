@@ -87,8 +87,7 @@ export const saveBatiScoringInputs=createServerFn({method:'POST'}).middleware([r
  return computeBatiForContext(context,data.assessment_id);
 });
 export const linkAssessmentControlRegisterRecord=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({assessment_id:z.uuid(),control_id:z.uuid(),entity_type:z.enum(['evidence','remediation','ai_system','model','incident']),entity_id:z.uuid()})).handler(async({data,context})=>{
- const db=context.supabase as any;
- const result=await db.from('assessment_control_register_links').insert({...data,created_by:context.userId});
+ const result=await context.supabase.rpc('link_bati_register_record_to_control' as any,{_assessment_id:data.assessment_id,_control_id:data.control_id,_entity_type:data.entity_type,_entity_id:data.entity_id});
  if(result.error)throw new Error(result.error.message);
  return {success:true};
 });
