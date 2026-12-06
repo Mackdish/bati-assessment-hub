@@ -29,7 +29,7 @@ The Incident Register now has an approved `containment_deadline` date and a `clo
 - status is not Resolved or Closed; and
 - `containment_deadline` is earlier than the assessment reference date.
 
-The incident reference is persisted in the immutable score run and included in the gate reason/blockers. Any control explicitly linked to that incident is also listed among the gate controls. Incident changes enqueue recomputation for the organisation's assessments.
+The incident reference is persisted in the immutable score run and included in the gate reason/blockers. Any control explicitly linked to that incident is also listed among the gate controls. An open critical incident without a deadline is flagged as a blocker and the register form requires a deadline for new or edited open critical incidents. Incident changes enqueue recomputation for the organisation's assessments.
 
 ## Control linkage monitor
 
