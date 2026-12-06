@@ -115,7 +115,7 @@ ALTER TABLE public.assessment_score_runs
   ADD COLUMN IF NOT EXISTS critical_incidents jsonb NOT NULL DEFAULT '[]'::jsonb;
 
 CREATE OR REPLACE FUNCTION public.persist_bati_score_run(_assessment_id uuid, _payload jsonb)
-RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   target_org uuid;
   target_methodology uuid;
@@ -208,7 +208,7 @@ CREATE TRIGGER models_bati_recompute
 AFTER INSERT OR UPDATE OR DELETE ON public.model_registry
 FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_register_recompute();
 CREATE OR REPLACE FUNCTION public.enqueue_bati_link_recompute()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE target_assessment uuid;
 BEGIN
   target_assessment := CASE WHEN TG_OP='DELETE' THEN OLD.assessment_id ELSE NEW.assessment_id END;
