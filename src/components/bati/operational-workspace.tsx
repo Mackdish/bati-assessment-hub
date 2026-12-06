@@ -46,6 +46,7 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
  const newRecord=()=>{setEditing({});setForm(section==='reports'?{reference:'',title:'',framework:'',scope:'',status:'Planning',issue_date:'',expiry_date:'',certificate_reference:'',notes:''}:emptyForm(cfg.fields));setFile(null);setMessage('')};
  const editRecord=(row:any)=>{setEditing(row);const keys=section==='reports'?['reference','title','framework','scope','status','issue_date','expiry_date','certificate_reference','notes']:cfg.fields.map(f=>f.key);setForm(Object.fromEntries(keys.map(k=>[k,row[k]??''])));setFile(null);setMessage('')};
  const save=async()=>{
+  if(section==='incidents'&&form.risk_level==='Critical'&&!['Resolved','Closed'].includes(form.status??'')&&!form.containment_deadline){setError('A critical open incident needs an approved containment deadline.');return;}
   const fields=section==='reports'?[{key:'reference',required:true},{key:'title',required:true}]:cfg.fields;
   if(fields.some(f=>f.required&&!form[f.key]?.trim())){setError('Complete all required fields.');return}
   setBusy(true);setError('');setMessage('');
