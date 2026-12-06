@@ -52,6 +52,7 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
       <div className="mb-3 flex items-center justify-between gap-2"><label className="font-medium" htmlFor={`oas-${d.component}`}>{d.label}</label><span className="text-xs text-muted-foreground">Weight {d.weight}</span></div>
       <input id={`oas-${d.component}`} aria-label={`${d.label} score`} className="mb-3 block w-full rounded-md border bg-background p-2" type="number" min="0" max="100" step="1" placeholder="Score 0–100" value={draft[d.component].score} onChange={e=>update(d.component,{score:e.target.value})}/>
       <textarea aria-label={`${d.label} justification`} className="block min-h-20 w-full rounded-md border bg-background p-2 text-sm" placeholder={d.hint} value={draft[d.component].justification} onChange={e=>update(d.component,{justification:e.target.value})}/>
+      {rows.find((row:any)=>row.component===d.component)&&<p className="mt-2 text-xs text-muted-foreground">Last set by {data.profiles.find((profile:any)=>profile.id===rows.find((row:any)=>row.component===d.component)?.set_by)?.display_name??'Authorised user'} · {new Date(rows.find((row:any)=>row.component===d.component).set_at).toLocaleString()}</p>}
      </div>)}
     </div>
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}{message&&<p role="status" className="text-sm text-muted-foreground">{message}</p>}
