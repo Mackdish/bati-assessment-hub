@@ -28,7 +28,8 @@ export function AssessmentControls({data,assessment,role,demo}:{data:WorkspaceDa
   const name=data.profiles.find(p=>p.id===data.userId)?.display_name;
   const organization=data.organizations.find(o=>o.id===assessment.organization_id);
   const directEvidenceLinks=evaluations.filter((e:any)=>e.evidence_id).map((e:any)=>({assessment_id:assessment.id,control_id:e.control_id,entity_type:'evidence',entity_id:e.evidence_id}));
-  const registerLinks=[...data.registerLinks.filter((link:any)=>link.assessment_id===assessment.id),...directEvidenceLinks];
+  const directRemediationLinks=data.remediations.filter((row:any)=>row.organization_id===assessment.organization_id&&row.control_id).map((row:any)=>({assessment_id:assessment.id,control_id:row.control_id,entity_type:'remediation',entity_id:row.id}));
+  const registerLinks=[...data.registerLinks.filter((link:any)=>link.assessment_id===assessment.id),...directEvidenceLinks,...directRemediationLinks];
   const linkageRows=buildControlLinkage({
     controls,evaluations,links:registerLinks,
     records:{
