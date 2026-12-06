@@ -34,7 +34,7 @@ export type LinkageRow={
  missing:string[];priority_index:number;
 };
 const severityWeight=(severity:string|null|undefined)=>severity==='Critical'?4:severity==='High'?2:severity==='Medium'?1:0;
-const aiRiskWeight=(risk:string|null|undefined)=>risk==='Critical'?4:risk==='High'?3:risk==='Medium'?2:risk==='Low'?1:0;
+const aiRiskWeight=(risk:string|null|undefined)=>risk==='Critical'||risk==='Tier 4 - Critical'?4:risk==='High'||risk==='Tier 3 - High'?3:risk==='Moderate'||risk==='Medium'||risk==='Tier 2 - Moderate'?2:risk==='Low'||risk==='Tier 1 - Low'?1:0;
 export function buildControlLinkage(input:{controls:any[];evaluations:any[];links:any[];records:Record<string,RegisterRow[]>;sectorMultipliers:Record<string,number>}):LinkageRow[]{
  const evals=new Map(input.evaluations.map(e=>[e.control_id,e]));
  return input.controls.map(control=>{
