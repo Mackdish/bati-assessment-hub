@@ -5,7 +5,7 @@ import {computeBati} from './scoring';
 import {z} from 'zod';
 async function computeBatiForContext(context:any,assessmentId:string){
  const db=context.supabase as any;
- const {data:assessment,error:assessmentError}=await db.from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability').eq('id',assessmentId).maybeSingle();
+ const {data:assessment,error:assessmentError}=await db.from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability,score_input_revision').eq('id',assessmentId).maybeSingle();
  if(assessmentError||!assessment)throw new Error(assessmentError?.message??'Assessment not found');
  const permission=await db.rpc('has_org_permission',{_org:assessment.organization_id,_permission:'assessment.update'});
  if(permission.error||!permission.data)throw new Error('Assessment update permission required');
@@ -20,7 +20,7 @@ async function computeBatiForContext(context:any,assessmentId:string){
  if(!asOf)throw new Error('Set the assessment reference date before scoring');
  const score=computeBati({assessment,controls:controlsResult.data??[],evaluations:evaluationsResult.data??[],evidence:evidenceResult.data??[],oasInputs:oasResult.data??[],testingReliability:assessment.testing_reliability,asOf});
  if(!score){const cleared=await db.rpc('clear_bati_current_score',{_assessment_id:assessment.id});if(cleared.error)throw new Error(cleared.error.message);return {status:'not_yet_scored' as const,score:null};}
- const payload={...score,raw:score.raw,final:score.final,gate_cap:score.gateCap,gate_reason:score.gateReason,gate_controls:score.gateControls,trust_level:score.trustLevel,confidence:score.confidence,confidence_level:score.confidenceLevel,trust_gap:score.trustGap,service_scores:score.services,dimension_scores:score.dimensions,methodology_version_id:assessment.methodology_version_id};
+ const payload={...score,raw:score.raw,final:score.final,gate_cap:score.gateCap,gate_reason:score.gateReason,gate_controls:score.gateControls,trust_level:score.trustLevel,confidence:score.confidence,confidence_level:score.confidenceLevel,trust_gap:score.trustGap,service_scores:score.services,dimension_scores:score.dimensions,methodology_version_id:assessment.methodology_version_id,source_revision:assessment.score_input_revision};
  const persisted=await db.rpc('persist_bati_score_run',{_assessment_id:assessment.id,_payload:payload});
  if(persisted.error)throw new Error(persisted.error.message);
  return {status:'scored' as const,score,runId:persisted.data};
