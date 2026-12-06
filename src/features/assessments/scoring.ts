@@ -131,7 +131,14 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   if(gates.length)blockers.push(`Critical gate failures: ${gates.join(', ')}`);
   if(reviews.length>=2)blockers.push(`Critical controls scored 1: ${reviews.join(', ')}`);
   if(overdue.length)blockers.push(`Overdue critical controls: ${overdue.join(', ')}`);
+  const unscored=applicableCount-scored.length;
+  const belowMaxControls=applicable.filter(c=>{const score=evaluationByControl.get(c.id)?.score;return score!==null&&score!==undefined&&score<4}).length;
+  const belowMaxEvidence=withEvidence.filter(x=>x.evidence?.evidence_score!==null&&x.evidence?.evidence_score!==undefined&&x.evidence.evidence_score<4).length;
+  if(unscored>0)blockers.push(`${unscored} applicable controls have not been scored`);
   if(applicableCount>evidenceCount)blockers.push(`${applicableCount-evidenceCount} applicable controls have no evidence score`);
+  if(belowMaxControls>0)blockers.push(`${belowMaxControls} scored controls are below the maximum effectiveness score of 4`);
+  if(belowMaxEvidence>0)blockers.push(`${belowMaxEvidence} evidence records are below the maximum assurance score of 4`);
   if(confidence<75)blockers.push('Assurance confidence is below the 75-point high-confidence threshold');
-  return {ces,eas,oas,raw,final,gateCap,gateReason,gateControls:[...new Set([...gates,...reviews,...overdue])],trustLevel:trustBand(final),confidence,confidenceLevel:confidenceBand(confidence),trustGap:round(ces-eas),completeness:{applicable:applicableCount,scored:scored.length,percent:applicableCount?round(scored.length/applicableCount*100):0},services,dimensions,blockers};
+  const gateControls=[...new Set([...gates,...(reviews.length>=2?reviews:[]),...overdue])];
+  return {ces,eas,oas,raw,final,gateCap,gateReason,gateControls,trustLevel:trustBand(final),confidence,confidenceLevel:confidenceBand(confidence),trustGap:round(ces-eas),completeness:{applicable:applicableCount,scored:scored.length,percent:applicableCount?round(scored.length/applicableCount*100):0},services,dimensions,blockers};
 }
