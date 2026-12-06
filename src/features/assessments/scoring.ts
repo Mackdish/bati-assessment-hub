@@ -18,6 +18,7 @@ export type BatiScoreInput = {
   evaluations:ScoreEvaluation[];
   evidence:ScoreEvidence[];
   oasInputs:OasInput[];
+  incidents?:ScoreIncident[];
   testingReliability?:number|null;
   asOf:string;
 };
@@ -28,6 +29,7 @@ export type BatiScore = {
   services:Array<{code:string;name:string;weight:number;ces:number;eas:number;combined:number}>;
   dimensions:Array<{name:string;weight:number;ces:number;eas:number;combined:number}>;
   blockers:string[];
+  criticalIncidentGate:{triggered:boolean;incidents:string[]};
 };
 
 const SERVICE_WEIGHTS:Record<string,number> = {
@@ -91,6 +93,12 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   const gates:string[]=[];
   const reviews:string[]=[];
   const overdue:string[]=[];
+  const openCriticalIncidents=(input.incidents??[]).filter(incident=>
+    incident.risk_level==='Critical' &&
+    !['closed','resolved'].includes((incident.status??'').toLowerCase()) &&
+    !!incident.containment_deadline && incident.containment_deadline<asOf
+  );
+  const incidentGateControls=[...new Set(openCriticalIncidents.flatMap(incident=>incident.control_ids??[]))];
   for(const c of applicable){
     const e=evaluationByControl.get(c.id);
     if(!c.critical||!e) continue;
@@ -143,6 +151,6 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
   if(belowMaxControls>0)blockers.push(`${belowMaxControls} scored controls are below the maximum effectiveness score of 4`);
   if(belowMaxEvidence>0)blockers.push(`${belowMaxEvidence} evidence records are below the maximum assurance score of 4`);
   if(confidence<75)blockers.push('Assurance confidence is below the 75-point high-confidence threshold');
-  const gateControls=[...new Set([...gates,...(reviews.length>=2?reviews:[]),...overdue])];
-  return {ces,eas,oas,raw,final,gateCap,gateReason,gateControls,trustLevel:trustBand(final),confidence,confidenceLevel:confidenceBand(confidence),trustGap:round(ces-eas),completeness:{applicable:applicableCount,scored:scored.length,percent:applicableCount?round(scored.length/applicableCount*100):0},services,dimensions,blockers};
+  const gateControls=[...new Set([...gates,...(reviews.length>=2?reviews:[]),...overdue,...incidentGateControls])];
+  return {ces,eas,oas,raw,final,gateCap,gateReason,gateControls,trustLevel:trustBand(final),confidence,confidenceLevel:confidenceBand(confidence),trustGap:round(ces-eas),completeness:{applicable:applicableCount,scored:scored.length,percent:applicableCount?round(scored.length/applicableCount*100):0},services,dimensions,blockers,criticalIncidentGate:{triggered:openCriticalIncidents.length>0,incidents:openCriticalIncidents.map(i=>i.reference??i.id)}};
 }
