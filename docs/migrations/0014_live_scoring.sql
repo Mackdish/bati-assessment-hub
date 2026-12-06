@@ -189,7 +189,7 @@ GRANT SELECT ON public.assessment_score_runs TO authenticated;
 CREATE POLICY assessment_score_runs_read ON public.assessment_score_runs
   FOR SELECT TO authenticated USING (
     EXISTS (SELECT 1 FROM public.assessments a
-      WHERE a.id=assessment_id AND public.can_read_org(a.organization_id)
+      WHERE a.id=assessment_id AND public.has_org_permission(a.organization_id,'assessment.read')
         AND (public.has_org_permission(a.organization_id,'assessment.update')
              OR (a.lifecycle_status='Completed' AND a.latest_score_run_id=assessment_score_runs.id)))
   );
