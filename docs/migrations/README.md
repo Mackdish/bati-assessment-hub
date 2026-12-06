@@ -22,6 +22,10 @@ The application uses the authenticated Supabase client and existing JWT/RLS poli
 
 Apply the repository's existing Drizzle migrations using the project's established migration workflow. Apply the documentation migration `0011` through the Supabase SQL migration process used for this project, and record it in the deployment's migration history. Do not re-run migrations already applied to the database.
 
+## Canonical sectors
+
+Apply `0013_canonical_sectors.sql` after `0012_platform_administration.sql`. It constrains organisation and assessment sectors to the approved BATI catalogue. Legacy values that do not exactly match a catalogue value (case-insensitive after trimming) are moved to `Needs review`; their original text is retained in `sector_original_value` for manual classification. `Needs review` is a migration-only state and is not accepted by new organisation or assessment inputs.
+
 ## Platform Administration
 
 Apply `0012_platform_administration.sql` after `0011_bati_reports_certification.sql`. It creates the global `platform_settings` store, adds super-administrator read/write policies for platform profiles, role assignments and audit logs, and audits platform-role and settings changes. It also prevents removal of the final platform super-administrator.
