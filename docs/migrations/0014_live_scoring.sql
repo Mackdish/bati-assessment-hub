@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS public.assessment_score_recompute_queue (
 );
 
 CREATE OR REPLACE FUNCTION public.enqueue_bati_score_recompute()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
 DECLARE target_assessment uuid;
 BEGIN
   IF TG_TABLE_NAME='evidence_records' THEN
@@ -180,9 +180,9 @@ BEGIN
     VALUES(target_assessment,now(),TG_TABLE_NAME||'_changed')
     ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
   END IF;
-  RETURN COALESCE(NEW,OLD);
+  RETURN NULL;
 END;
-$$;
+$;
 DROP TRIGGER IF EXISTS control_assessments_score_queue ON public.control_assessments;
 CREATE TRIGGER control_assessments_score_queue
 AFTER INSERT OR UPDATE OR DELETE ON public.control_assessments
