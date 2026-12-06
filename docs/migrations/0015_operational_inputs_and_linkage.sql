@@ -228,6 +228,38 @@ CREATE TRIGGER control_register_links_bati_recompute
 AFTER INSERT OR UPDATE OR DELETE ON public.assessment_control_register_links
 FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_link_recompute();
 
+CREATE OR REPLACE FUNCTION public.link_bati_register_record_to_control(
+  _assessment_id uuid, _control_id uuid, _entity_type text, _entity_id uuid
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE
+  target_org uuid;
+  caller uuid := auth.uid();
+BEGIN
+  SELECT organization_id INTO target_org FROM public.assessments WHERE id=_assessment_id;
+  IF target_org IS NULL THEN RAISE EXCEPTION 'Assessment not found'; END IF;
+  IF caller IS NULL OR NOT public.has_org_permission(target_org,'assessment.update') THEN
+    RAISE EXCEPTION 'Assessment update permission required';
+  END IF;
+  IF _entity_type='evidence' THEN
+    UPDATE public.evidence_records SET control_id=_control_id
+      WHERE id=_entity_id AND organization_id=target_org
+        AND assessment_id=_assessment_id AND (control_id IS NULL OR control_id=_control_id);
+  ELSIF _entity_type='remediation' THEN
+    UPDATE public.remediation_actions SET control_id=_control_id
+      WHERE id=_entity_id AND organization_id=target_org
+        AND (control_id IS NULL OR control_id=_control_id);
+  ELSIF _entity_type NOT IN ('ai_system','model','incident') THEN
+    RAISE EXCEPTION 'Unsupported register link type';
+  END IF;
+  INSERT INTO public.assessment_control_register_links(
+    assessment_id,control_id,entity_type,entity_id,created_by
+  ) VALUES (_assessment_id,_control_id,_entity_type,_entity_id,caller)
+  ON CONFLICT (assessment_id,control_id,entity_type,entity_id) DO NOTHING;
+END;
+$;
+REVOKE ALL ON FUNCTION public.link_bati_register_record_to_control(uuid,uuid,text,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.link_bati_register_record_to_control(uuid,uuid,text,uuid) TO authenticated;
+
 -- A separate RPC enforces override justification inside the database transaction.
 CREATE OR REPLACE FUNCTION public.save_bati_operational_scoring_inputs(
   _assessment_id uuid, _testing_reliability numeric, _components jsonb
