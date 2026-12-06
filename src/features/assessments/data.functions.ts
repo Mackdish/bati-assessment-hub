@@ -14,7 +14,7 @@ async function computeBatiForContext(context:any,assessmentId:string){
   db.from('controls').select('id,control_id,service_id,risk_class,risk_weight,critical,applicable_status').eq('methodology_version_id',assessment.methodology_version_id).order('position'),
   db.from('control_assessments').select('control_id,applicability,score,test_result,finding_severity,due_date,evidence_id').eq('assessment_id',assessment.id),
   db.from('evidence_records').select('id,evidence_score,review_date').eq('organization_id',assessment.organization_id).eq('assessment_id',assessment.id),
-  db.from('assessment_oas_inputs').select('component,score,justification,set_by').eq('assessment_id',assessment.id),
+  db.from('assessment_oas_inputs').select('component,score,justification,set_by,suggested_score,suggestion_derivation,is_override,override_justification').eq('assessment_id',assessment.id),
   db.from('incidents').select('id,reference,risk_level,status,containment_deadline,ai_system_id,due_date,closed_at').eq('organization_id',assessment.organization_id),
   db.from('remediation_actions').select('id,reference,status,due_date,closed_at,closure_evidence,control_id').eq('organization_id',assessment.organization_id),
   db.from('model_registry').select('id,reference,status,monitoring_status,risk_level,ai_system_id').eq('organization_id',assessment.organization_id),
@@ -24,7 +24,17 @@ async function computeBatiForContext(context:any,assessmentId:string){
  const asOf=assessment.reference_date;
  if(!asOf)throw new Error('Set the assessment reference date before scoring');
  const incidentRows=(incidentsResult.data??[]).map((incident:any)=>({...incident,control_ids:(registerLinksResult.data??[]).filter((link:any)=>(link.entity_type==='incident'&&link.entity_id===incident.id)||(link.entity_type==='ai_system'&&link.entity_id===incident.ai_system_id)).map((link:any)=>link.control_id)}));
- const score=computeBati({assessment,controls:controlsResult.data??[],evaluations:evaluationsResult.data??[],evidence:evidenceResult.data??[],oasInputs:oasResult.data??[],incidents:incidentRows,testingReliability:assessment.testing_reliability,asOf});
+ const liveOasSuggestions=deriveOperationalOas({models:modelsResult.data??[],incidents:incidentsResult.data??[],remediations:remediationsResult.data??[]});
+ const persistedOasInputs=oasResult.data??[];
+ const effectiveOasInputs=['monitoring','incident','remediation','management'].flatMap((component:any)=>{
+  const row=persistedOasInputs.find((item:any)=>item.component===component);
+  if(component==='management')return row?[row]:[];
+  if(row?.is_override)return [row];
+  const suggestion=liveOasSuggestions[component as 'monitoring'|'incident'|'remediation'];
+  if(suggestion.score!==null)return [{component,score:suggestion.score,justification:row?.justification??'Derived from current operational registers.',set_by:row?.set_by??'register-derived'}];
+  return row?[row]:[];
+ });
+ const score=computeBati({assessment,controls:controlsResult.data??[],evaluations:evaluationsResult.data??[],evidence:evidenceResult.data??[],oasInputs:effectiveOasInputs,incidents:incidentRows,testingReliability:assessment.testing_reliability,asOf});
  if(!score){const cleared=await db.rpc('clear_bati_current_score',{_assessment_id:assessment.id,_source_revision:assessment.score_input_revision});if(cleared.error)throw new Error(cleared.error.message);return {status:'not_yet_scored' as const,score:null};}
  const payload={...score,raw:score.raw,final:score.final,gate_cap:score.gateCap,gate_reason:score.gateReason,gate_controls:score.gateControls,critical_incidents:score.criticalIncidentGate.incidents,trust_level:score.trustLevel,confidence:score.confidence,confidence_level:score.confidenceLevel,trust_gap:score.trustGap,service_scores:score.services,dimension_scores:score.dimensions,methodology_version_id:assessment.methodology_version_id,source_revision:assessment.score_input_revision};
  const persisted=await db.rpc('persist_bati_score_run',{_assessment_id:assessment.id,_payload:payload});
