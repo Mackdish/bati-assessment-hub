@@ -228,9 +228,11 @@ BEGIN
     COALESCE(_payload->'completeness','{}'::jsonb),COALESCE(_payload->'blockers','[]'::jsonb),
     target_methodology,caller
   ) RETURNING id INTO new_run;
-  UPDATE public.assessments SET ces=(_payload->>'ces')::numeric,
-    eas=(_payload->>'eas')::numeric,oas=(_payload->>'oas')::numeric,latest_score_run_id=new_run,
-    updated_at=now(),updated_by=caller
+  UPDATE public.assessments SET
+    ces=CASE WHEN lifecycle_status='Completed' THEN (_payload->>'ces')::numeric ELSE NULL END,
+    eas=CASE WHEN lifecycle_status='Completed' THEN (_payload->>'eas')::numeric ELSE NULL END,
+    oas=CASE WHEN lifecycle_status='Completed' THEN (_payload->>'oas')::numeric ELSE NULL END,
+    latest_score_run_id=new_run,updated_at=now(),updated_by=caller
   WHERE id=_assessment_id;
   DELETE FROM public.assessment_score_recompute_queue WHERE assessment_id=_assessment_id;
   RETURN new_run;
@@ -299,7 +301,8 @@ BEGIN
   IF TG_OP='UPDATE' AND NEW.reference_date IS NOT DISTINCT FROM OLD.reference_date
      AND NEW.sector IS NOT DISTINCT FROM OLD.sector
      AND NEW.testing_reliability IS NOT DISTINCT FROM OLD.testing_reliability
-     AND NEW.methodology_version_id IS NOT DISTINCT FROM OLD.methodology_version_id THEN
+     AND NEW.methodology_version_id IS NOT DISTINCT FROM OLD.methodology_version_id
+     AND NEW.lifecycle_status IS NOT DISTINCT FROM OLD.lifecycle_status THEN
     RETURN NEW;
   END IF;
   INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
@@ -310,7 +313,7 @@ END;
 $$;
 DROP TRIGGER IF EXISTS assessments_score_queue ON public.assessments;
 CREATE TRIGGER assessments_score_queue
-AFTER UPDATE OF reference_date,sector,testing_reliability,methodology_version_id ON public.assessments
+AFTER UPDATE OF reference_date,sector,testing_reliability,methodology_version_id,lifecycle_status ON public.assessments
 FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_assessment_recompute();
 
 CREATE OR REPLACE FUNCTION public.list_due_bati_score_recomputes()
