@@ -74,4 +74,26 @@ ALTER TABLE public.assessments
   ADD CONSTRAINT assessments_sector_allowed_check
   CHECK (sector IN ('Banking','PSP','DCP / Digital Lending','MFI','InsurTech','FinTech','Enterprise','Needs review'));
 
+-- "Needs review" is a legacy remediation state, never a valid new selection.
+CREATE OR REPLACE FUNCTION public.reject_new_needs_review_sector()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
+BEGIN
+  IF NEW.sector = 'Needs review'
+     AND (TG_OP = 'INSERT' OR OLD.sector IS DISTINCT FROM NEW.sector) THEN
+    RAISE EXCEPTION 'Choose one of the approved BATI sectors; Needs review is reserved for legacy records';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS organizations_sector_guard ON public.organizations;
+CREATE TRIGGER organizations_sector_guard
+BEFORE INSERT OR UPDATE ON public.organizations
+FOR EACH ROW EXECUTE FUNCTION public.reject_new_needs_review_sector();
+
+DROP TRIGGER IF EXISTS assessments_sector_guard ON public.assessments;
+CREATE TRIGGER assessments_sector_guard
+BEFORE INSERT OR UPDATE ON public.assessments
+FOR EACH ROW EXECUTE FUNCTION public.reject_new_needs_review_sector();
+
 COMMIT;
