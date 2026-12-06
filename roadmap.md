@@ -37,3 +37,16 @@
 - [x] Add public-only browser connection fallback for missing build injection; configuration and navigation tests pass (20), preview sign-in renders and build is OK. Live verification awaits publishing this change.
 - [x] Repair existing preview type errors and verify landing page, sign-in and sign-up rendering (39 tests; build OK; browser pages and image checked)
 - [x] Clarify build-time browser configuration versus runtime variables and supported publishing (external Cloudflare deployment not changed or verified)
+
+# Scoring, release and outputs (planned; prompt phases 0–6, separate from the Phase 1–2 numbering above)
+Prompts for each phase: bati-build-prompts.md. Scoring engine: docs/bati-scoring-notes.md.
+Open decisions before Phase 1: overdue critical cap (59 vs 69); whether a satisfied critical control can count as overdue.
+
+- [x] Scoring engine with workbook parity tests (branch feature/bati-scoring-engine)
+- [ ] 0. Foundations: apply RBAC migration, RLS integration tests, constrain sector to the 7 valid values
+- [ ] 1. Live scoring: evidence scores, OAS and testing-reliability inputs, stored immutable results, results page
+- [ ] 2. Operational inputs: derive OAS from registers, incident containment gate, linkage monitor and priority index
+- [ ] 3. Release gate (7 conditions) and four ordered sign-offs with invalidation on change
+- [ ] 4. Board Report, Assessment Report and Trust Passport as PDFs from stored snapshots; public verification page
+- [ ] 5. Score history and trend; remediation simulator that never writes to live data
+- [ ] 6. Hardening: accessibility, evidence file security, data protection, CI, README
