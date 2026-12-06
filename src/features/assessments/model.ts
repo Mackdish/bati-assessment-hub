@@ -5,7 +5,7 @@ import {sectorSchema} from '@/features/bati/scoring-config';
 export const sourceMethodology=methodology;
 export type Control=Database['public']['Tables']['controls']['Row'];
 export type Evaluation=Database['public']['Tables']['control_assessments']['Row'];
-export type Assessment=Database['public']['Tables']['assessments']['Row'] & {reference_date?:string;testing_reliability?:number};
+export type Assessment=Database['public']['Tables']['assessments']['Row'] & {reference_date?:string;testing_reliability?:number;latest_score_run_id?:string|null};
 export const statuses=['Draft','Scheduled','In Progress','Pending Review','Completed','Closed'] as const;
 export const evaluationSchema=z.object({assessment_id:z.uuid(),control_id:z.uuid(),expected_revision:z.number().int().min(0),applicability:z.enum(['Yes','No','Not Yet Determined']),score:z.number().int().min(0).max(4).nullable(),finding_severity:z.enum(['None','Low','Medium','High','Critical']),control_owner:z.string().max(200),due_date:z.iso.date().or(z.literal('')),evidence_id:z.uuid().or(z.literal('')),test_result:z.enum(['Pass','Partial','Fail','Not Tested','N/A']),assessor_notes:z.string().max(10000)});
 export type EvaluationInput=z.infer<typeof evaluationSchema>;
