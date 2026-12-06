@@ -64,7 +64,10 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
     const upd=await supabase.from('evidence_records').update({file_name:file.name,file_path:path,file_size:file.size,mime_type:file.type||''}).eq('id',result.data.id).eq('organization_id',orgId);if(upd.error)throw upd.error;
    }
    setEditing(null);setMessage('Record saved successfully.');if(section==='reports')await loadReports();else await load();
-   if(section==='evidence'){if(payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}void queryClient.invalidateQueries({queryKey:assessmentWorkspaceQuery.queryKey});}
+   if(['evidence','incidents','remediation','model-register','ai-inventory'].includes(section)){
+    if(section==='evidence'&&payload.assessment_id){try{await recompute({data:{assessment_id:payload.assessment_id}});}catch{/* The database recompute queue remains available for retry. */}}
+    void queryClient.invalidateQueries({queryKey:assessmentWorkspaceQuery.queryKey});
+   }
   }catch(e:any){setError(e.message??'Unable to save record')}finally{setBusy(false)}
  };
  const generateReport=async()=>{
