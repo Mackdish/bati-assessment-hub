@@ -48,7 +48,7 @@ integration('authenticated BATI v1.2 scoring integration',()=>{
    (client as any).from('assessments').select('ces,eas,oas').eq('id',assessment.id).single(),
   ]);
   expect(run.error).toBeNull();
-  expect(run.data).toMatchObject({ces:73.62,eas:48.62,oas:74.5,raw_score:68.71,final_score:68.71,gate_cap:100,trust_level:'Controlled',confidence:77,trust_gap:25});
+  expect(run.data).toMatchObject({ces:73.62,eas:48.62,oas:74.5,raw_score:68.71,final_score:68.71,gate_cap:100,trust_level:'Controlled',confidence:73,confidence_level:'Moderate',trust_gap:25});
   expect(updated.error).toBeNull();
   expect(updated.data).toEqual({ces:73.62,eas:48.62,oas:74.5});
   const immutable=await (client as any).from('assessment_score_runs').update({final_score:0}).eq('id',persisted.data);
