@@ -37,3 +37,9 @@ The administrator pages are:
 - Settings: save global BATI platform preferences.
 
 Apply the SQL through the project's established Supabase SQL migration process, after verifying earlier migrations are already applied. The application uses the authenticated Supabase client and RLS for these screens.
+
+## Live scoring
+
+Apply `0014_live_scoring.sql` after `0013_canonical_sectors.sql`. It adds the assessment reference date and testing reliability, evidence scores and review dates, a same-organisation/same-assessment evidence foreign-key guard, justified per-assessment OAS inputs, an immutable score-run ledger, and a debounced recomputation queue. The server scoring function uses the BATI v1.2 rules documented in `docs/phase-1-live-scoring.md`. Assessors with `assessment.update` can read live results; clients can read OAS inputs and score history only after the assessment is Completed.
+
+After applying the migration, configure the seeded golden-scenario assessment and run the authenticated integration test described in `docs/phase-1-live-scoring.md`. A skipped integration test does not verify database scoring or RLS.
