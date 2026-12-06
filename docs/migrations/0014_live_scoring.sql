@@ -217,13 +217,14 @@ DECLARE target_assessment uuid;
 BEGIN
   IF TG_TABLE_NAME='evidence_records' THEN
     IF TG_OP <> 'DELETE' THEN target_assessment := NEW.assessment_id; END IF;
-    IF target_assessment IS NOT NULL THEN
+    IF target_assessment IS NOT NULL AND EXISTS (SELECT 1 FROM public.assessments a WHERE a.id=target_assessment) THEN
       UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL WHERE id=target_assessment;
       INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
       VALUES(target_assessment,now(),'evidence_changed')
       ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
     END IF;
-    IF TG_OP <> 'INSERT' AND OLD.assessment_id IS NOT NULL AND OLD.assessment_id IS DISTINCT FROM target_assessment THEN
+    IF TG_OP <> 'INSERT' AND OLD.assessment_id IS NOT NULL AND OLD.assessment_id IS DISTINCT FROM target_assessment
+       AND EXISTS (SELECT 1 FROM public.assessments a WHERE a.id=OLD.assessment_id) THEN
       UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL WHERE id=OLD.assessment_id;
       INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
       VALUES(OLD.assessment_id,now(),'evidence_changed')
@@ -231,10 +232,12 @@ BEGIN
     END IF;
   ELSE
     target_assessment := CASE WHEN TG_OP='DELETE' THEN OLD.assessment_id ELSE NEW.assessment_id END;
-    UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL WHERE id=target_assessment;
-    INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
-    VALUES(target_assessment,now(),TG_TABLE_NAME||'_changed')
-    ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
+    IF target_assessment IS NOT NULL AND EXISTS (SELECT 1 FROM public.assessments a WHERE a.id=target_assessment) THEN
+      UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL WHERE id=target_assessment;
+      INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
+      VALUES(target_assessment,now(),TG_TABLE_NAME||'_changed')
+      ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
+    END IF;
   END IF;
   RETURN NULL;
 END;
