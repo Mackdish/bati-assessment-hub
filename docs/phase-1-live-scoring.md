@@ -21,7 +21,7 @@ Apply `docs/migrations/0014_live_scoring.sql` after migration 0013. It adds evid
 
 The workbook is a methodology template and does not contain a named or populated golden-scenario worksheet. A deterministic 120-control regression fixture is therefore included in `src/features/assessments/scoring.test.ts`:
 
-- Sector: Enterprise; reference date: 2026-11-30.
+- Sector: Enterprise; reference date: 2026-11-30; lifecycle status: Completed for the authenticated persistence integration test.
 - For each control in methodology position order, control score = 2 + ((position − 1) mod 3).
 - Evidence score = (position − 1) mod 5; evidence review date = 2026-11-30.
 - All controls applicable; all tests pass; control due dates = 2026-12-31.
