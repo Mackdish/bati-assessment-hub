@@ -20,7 +20,8 @@ type Draft=Record<ComponentKey,{score:string;justification:string}>;
 export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:WorkspaceData;assessment:Assessment;role:DashboardRole;canEdit:boolean}){
  const visible=role==='client'?assessment.lifecycle_status==='Completed':['In Progress','Completed'].includes(assessment.lifecycle_status);
  const rows=data.oasInputs.filter((row:any)=>row.assessment_id===assessment.id);
- const latest=useMemo(()=>data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id).sort((a:any,b:any)=>new Date(b.computed_at).getTime()-new Date(a.computed_at).getTime())[0] as any, [data.scoreRuns,assessment.id]);
+ const currentRunId=assessment.latest_score_run_id??null;
+ const latest=useMemo(()=>currentRunId?data.scoreRuns.find((row:any)=>row.id===currentRunId&&row.assessment_id===assessment.id) as any:undefined, [data.scoreRuns,assessment.id,currentRunId]);
  const initial=():Draft=>Object.fromEntries(definitions.map(d=>{const row=rows.find((r:any)=>r.component===d.component);return [d.component,{score:row?String(row.score):'',justification:row?.justification??''}]})) as Draft;
  const [draft,setDraft]=useState<Draft>(initial);
  const [reliability,setReliability]=useState(String(assessment.testing_reliability??0.8));
