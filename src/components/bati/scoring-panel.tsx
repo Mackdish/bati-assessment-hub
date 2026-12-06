@@ -33,7 +33,7 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
   event.preventDefault();setError('');setMessage('');
   const value=Number(reliability);
   if(!Number.isFinite(value)||value<0||value>1){setError('Testing reliability must be between 0 and 1.');return;}
-  for(const d of definitions){const item=draft[d.component];if(item.score===''||||Number(item.score)<0||Number(item.score)>100){setError(`Enter a valid 0–100 score for ${d.label}.`);return;}if(item.justification.trim().length<10){setError(`Add a meaningful justification for ${d.label} (at least 10 characters).`);return;}}
+  for(const d of definitions){const item=draft[d.component];if(item.score===''||Number(item.score)<0||Number(item.score)>100){setError(`Enter a valid 0–100 score for ${d.label}.`);return;}if(item.justification.trim().length<10){setError(`Add a meaningful justification for ${d.label} (at least 10 characters).`);return;}}
   setBusy(true);
   try{
    const result=await save({data:{assessment_id:assessment.id,testing_reliability:value,components:definitions.map(d=>({component:d.component,score:Number(draft[d.component].score),justification:draft[d.component].justification.trim()}))}});
