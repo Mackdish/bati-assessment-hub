@@ -54,7 +54,7 @@ integration('authenticated BATI v1.2 scoring integration',()=>{
   expect(immutable.error).not.toBeNull();
  });
  it.skipIf(!env.unscoredId)('returns not yet scored for an assessment with no numeric control evaluations',async()=>{
-  const {data:assessment,error}=await (client as any).from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability').eq('id',env.unscoredId).single();
+  const {data:assessment,error}=await (client as any).from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability,score_input_revision').eq('id',env.unscoredId).single();
   expect(error).toBeNull();
   const [controls,evaluations,evidence,oas]=await Promise.all([
    (client as any).from('controls').select('id,control_id,service_id,risk_class,risk_weight,critical,applicable_status').eq('methodology_version_id',assessment.methodology_version_id),
@@ -63,7 +63,7 @@ integration('authenticated BATI v1.2 scoring integration',()=>{
    (client as any).from('assessment_oas_inputs').select('component,score,justification,set_by').eq('assessment_id',assessment.id),
   ]);
   expect(computeBati({assessment,controls:controls.data??[],evaluations:evaluations.data??[],evidence:evidence.data??[],oasInputs:oas.data??[],testingReliability:assessment.testing_reliability,asOf:assessment.reference_date})).toBeNull();
-  const cleared=await client.rpc('clear_bati_current_score',{_assessment_id:assessment.id});
+  const cleared=await client.rpc('clear_bati_current_score',{_assessment_id:assessment.id,_source_revision:assessment.score_input_revision} as any);
   expect(cleared.error).toBeNull();
   const summary=await (client as any).from('assessments').select('ces,eas,oas,latest_score_run_id').eq('id',assessment.id).single();
   expect(summary.error).toBeNull();
