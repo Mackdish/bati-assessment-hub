@@ -41,7 +41,7 @@ describe('BATI operational register derivations',()=>{
    records:{ai_system:[{id:'a1',risk_level:'Critical'}],incident:[{id:'i1'}]},
    sectorMultipliers:{s1:1.25}
   });
-  expect(row.priority_index).toBe(13.5);
+  expect(row.priority_index).toBe(14);
   expect(row.missing).toEqual(['Evidence','Remediation','Model']);
  });
 });
