@@ -39,6 +39,10 @@ WHERE ca.assessment_id=a.id AND er.id::text=ca.evidence_id
   AND (er.assessment_id IS DISTINCT FROM ca.assessment_id
        OR er.organization_id IS DISTINCT FROM a.organization_id);
 ALTER TABLE public.control_assessments
+  ALTER COLUMN evidence_id DROP DEFAULT,
+  ALTER COLUMN evidence_id DROP NOT NULL,
+  ALTER COLUMN evidence_id TYPE uuid USING evidence_id::uuid;
+ALTER TABLE public.control_assessments
   ADD CONSTRAINT control_assessments_evidence_id_fkey
   FOREIGN KEY (evidence_id) REFERENCES public.evidence_records(id) ON DELETE SET NULL;
 
