@@ -114,6 +114,56 @@ CREATE INDEX IF NOT EXISTS remediation_actions_control_idx
 ALTER TABLE public.assessment_score_runs
   ADD COLUMN IF NOT EXISTS critical_incidents jsonb NOT NULL DEFAULT '[]'::jsonb;
 
+CREATE OR REPLACE FUNCTION public.persist_bati_score_run(_assessment_id uuid, _payload jsonb)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE
+  target_org uuid;
+  target_methodology uuid;
+  target_revision bigint;
+  new_run uuid;
+  caller uuid := auth.uid();
+BEGIN
+  SELECT organization_id, methodology_version_id, score_input_revision
+    INTO target_org, target_methodology, target_revision
+  FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
+  IF target_org IS NULL THEN RAISE EXCEPTION 'Assessment not found'; END IF;
+  IF caller IS NULL OR NOT public.has_org_permission(target_org,'assessment.update') THEN
+    RAISE EXCEPTION 'Assessment update permission required';
+  END IF;
+  IF (_payload->>'methodology_version_id')::uuid IS DISTINCT FROM target_methodology THEN
+    RAISE EXCEPTION 'Scoring methodology version does not match the assessment';
+  END IF;
+  IF (_payload->>'source_revision')::bigint IS DISTINCT FROM target_revision THEN
+    RAISE EXCEPTION 'Assessment inputs changed during scoring; recompute using the latest inputs';
+  END IF;
+  INSERT INTO public.assessment_score_runs(
+    assessment_id,ces,eas,oas,raw_score,final_score,gate_cap,gate_reason,gate_controls,
+    trust_level,confidence,confidence_level,trust_gap,service_scores,dimension_scores,
+    completeness,blockers,methodology_version_id,source_revision,computed_by,critical_incidents
+  ) VALUES (
+    _assessment_id,(_payload->>'ces')::numeric,(_payload->>'eas')::numeric,
+    (_payload->>'oas')::numeric,(_payload->>'raw')::numeric,(_payload->>'final')::numeric,
+    (_payload->>'gate_cap')::numeric,_payload->>'gate_reason',
+    COALESCE(_payload->'gate_controls','[]'::jsonb),_payload->>'trust_level',
+    (_payload->>'confidence')::numeric,_payload->>'confidence_level',
+    (_payload->>'trust_gap')::numeric,COALESCE(_payload->'service_scores','[]'::jsonb),
+    COALESCE(_payload->'dimension_scores','[]'::jsonb),
+    COALESCE(_payload->'completeness','{}'::jsonb),COALESCE(_payload->'blockers','[]'::jsonb),
+    target_methodology,target_revision,caller,COALESCE(_payload->'critical_incidents','[]'::jsonb)
+  ) RETURNING id INTO new_run;
+  UPDATE public.assessments SET
+    ces=CASE WHEN lifecycle_status='Completed' THEN (_payload->>'ces')::numeric ELSE NULL END,
+    eas=CASE WHEN lifecycle_status='Completed' THEN (_payload->>'eas')::numeric ELSE NULL END,
+    oas=CASE WHEN lifecycle_status='Completed' THEN (_payload->>'oas')::numeric ELSE NULL END,
+    latest_score_run_id=new_run,updated_at=now(),updated_by=caller
+  WHERE id=_assessment_id;
+  DELETE FROM public.assessment_score_recompute_queue WHERE assessment_id=_assessment_id;
+  RETURN new_run;
+END;
+$;
+REVOKE ALL ON FUNCTION public.persist_bati_score_run(uuid,jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.persist_bati_score_run(uuid,jsonb) TO authenticated;
+
 ALTER TABLE public.assessment_oas_inputs
   ADD COLUMN IF NOT EXISTS suggested_score numeric(5,2)
     CHECK (suggested_score IS NULL OR suggested_score BETWEEN 0 AND 100),
