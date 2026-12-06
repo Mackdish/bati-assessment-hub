@@ -1,0 +1,245 @@
+-- BATI Phase 1: evidence quality, OAS inputs and immutable scoring history.
+-- Apply after docs/migrations/0013_canonical_sectors.sql.
+
+BEGIN;
+
+ALTER TABLE public.assessments
+  ADD COLUMN IF NOT EXISTS reference_date date;
+UPDATE public.assessments
+SET reference_date = COALESCE(reference_date, end_date, start_date, created_at::date, CURRENT_DATE)
+WHERE reference_date IS NULL;
+ALTER TABLE public.assessments
+  ALTER COLUMN reference_date SET DEFAULT CURRENT_DATE,
+  ALTER COLUMN reference_date SET NOT NULL,
+  ADD COLUMN IF NOT EXISTS testing_reliability numeric(4,3) NOT NULL DEFAULT 0.800
+    CHECK (testing_reliability >= 0 AND testing_reliability <= 1);
+
+ALTER TABLE public.evidence_records
+  ADD COLUMN IF NOT EXISTS evidence_score integer
+    CHECK (evidence_score BETWEEN 0 AND 4),
+  ADD COLUMN IF NOT EXISTS review_date date;
+
+-- Preserve free-text references before converting evidence_id to a real FK.
+ALTER TABLE public.control_assessments
+  ADD COLUMN IF NOT EXISTS evidence_reference_legacy text;
+UPDATE public.control_assessments
+SET evidence_reference_legacy = NULLIF(BTRIM(evidence_id::text), '')
+WHERE evidence_reference_legacy IS NULL;
+ALTER TABLE public.control_assessments
+  ALTER COLUMN evidence_id DROP DEFAULT,
+  ALTER COLUMN evidence_id DROP NOT NULL,
+  ALTER COLUMN evidence_id TYPE uuid
+  USING CASE
+    WHEN evidence_id::text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    THEN CASE
+      WHEN EXISTS (SELECT 1 FROM public.evidence_records er WHERE er.id = evidence_id::text::uuid)
+      THEN evidence_id::text::uuid
+      ELSE NULL
+    END
+    ELSE NULL
+  END;
+ALTER TABLE public.control_assessments
+  ADD CONSTRAINT control_assessments_evidence_id_fkey
+  FOREIGN KEY (evidence_id) REFERENCES public.evidence_records(id) ON DELETE SET NULL;
+
+CREATE OR REPLACE FUNCTION public.validate_control_assessment_evidence_link()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+DECLARE
+  assessment_org uuid;
+  linked_evidence public.evidence_records%ROWTYPE;
+BEGIN
+  IF NEW.evidence_id IS NULL THEN RETURN NEW; END IF;
+  SELECT a.organization_id INTO assessment_org
+  FROM public.assessments a WHERE a.id = NEW.assessment_id;
+  IF assessment_org IS NULL THEN
+    RAISE EXCEPTION 'Assessment does not exist';
+  END IF;
+  SELECT * INTO linked_evidence
+  FROM public.evidence_records er
+  WHERE er.id = NEW.evidence_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Evidence record does not exist'; END IF;
+  IF linked_evidence.assessment_id IS DISTINCT FROM NEW.assessment_id
+     OR linked_evidence.organization_id IS DISTINCT FROM assessment_org THEN
+    RAISE EXCEPTION 'Evidence must belong to the same organisation and assessment';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS control_assessment_evidence_link_guard ON public.control_assessments;
+CREATE TRIGGER control_assessment_evidence_link_guard
+BEFORE INSERT OR UPDATE OF evidence_id, assessment_id ON public.control_assessments
+FOR EACH ROW EXECUTE FUNCTION public.validate_control_assessment_evidence_link();
+
+CREATE TABLE IF NOT EXISTS public.assessment_oas_inputs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  assessment_id uuid NOT NULL REFERENCES public.assessments(id) ON DELETE CASCADE,
+  component text NOT NULL CHECK (component IN ('monitoring','incident','remediation','management')),
+  score integer NOT NULL CHECK (score BETWEEN 0 AND 100),
+  justification text NOT NULL CHECK (length(btrim(justification)) BETWEEN 10 AND 5000),
+  set_by uuid NOT NULL REFERENCES public.profiles(id),
+  set_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (assessment_id, component)
+);
+CREATE INDEX IF NOT EXISTS assessment_oas_inputs_assessment_idx
+  ON public.assessment_oas_inputs(assessment_id, component);
+ALTER TABLE public.assessment_oas_inputs ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE ON public.assessment_oas_inputs TO authenticated;
+CREATE POLICY assessment_oas_read ON public.assessment_oas_inputs
+  FOR SELECT TO authenticated USING (
+    EXISTS (SELECT 1 FROM public.assessments a
+      WHERE a.id=assessment_id AND public.can_read_org(a.organization_id))
+  );
+CREATE POLICY assessment_oas_insert ON public.assessment_oas_inputs
+  FOR INSERT TO authenticated WITH CHECK (
+    set_by=(select auth.uid()) AND EXISTS (
+      SELECT 1 FROM public.assessments a
+      WHERE a.id=assessment_id AND public.has_org_permission(a.organization_id,'assessment.update')
+    )
+  );
+CREATE POLICY assessment_oas_update ON public.assessment_oas_inputs
+  FOR UPDATE TO authenticated USING (
+    EXISTS (SELECT 1 FROM public.assessments a
+      WHERE a.id=assessment_id AND public.has_org_permission(a.organization_id,'assessment.update'))
+  ) WITH CHECK (
+    set_by=(select auth.uid()) AND EXISTS (
+      SELECT 1 FROM public.assessments a
+      WHERE a.id=assessment_id AND public.has_org_permission(a.organization_id,'assessment.update')
+    )
+  );
+
+CREATE TABLE IF NOT EXISTS public.assessment_score_runs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  assessment_id uuid NOT NULL REFERENCES public.assessments(id) ON DELETE RESTRICT,
+  ces numeric(7,2) NOT NULL CHECK (ces BETWEEN 0 AND 100),
+  eas numeric(7,2) NOT NULL CHECK (eas BETWEEN 0 AND 100),
+  oas numeric(7,2) NOT NULL CHECK (oas BETWEEN 0 AND 100),
+  raw_score numeric(7,2) NOT NULL CHECK (raw_score BETWEEN 0 AND 100),
+  final_score numeric(7,2) NOT NULL CHECK (final_score BETWEEN 0 AND 100),
+  gate_cap numeric(7,2) NOT NULL CHECK (gate_cap BETWEEN 0 AND 100),
+  gate_reason text,
+  gate_controls jsonb NOT NULL DEFAULT '[]'::jsonb,
+  trust_level text NOT NULL,
+  confidence numeric(7,2) NOT NULL CHECK (confidence BETWEEN 0 AND 100),
+  confidence_level text NOT NULL,
+  trust_gap numeric(7,2) NOT NULL,
+  service_scores jsonb NOT NULL,
+  dimension_scores jsonb NOT NULL,
+  completeness jsonb NOT NULL,
+  blockers jsonb NOT NULL DEFAULT '[]'::jsonb,
+  methodology_version_id uuid NOT NULL REFERENCES public.methodology_versions(id),
+  computed_at timestamptz NOT NULL DEFAULT now(),
+  computed_by uuid NOT NULL REFERENCES public.profiles(id)
+);
+CREATE INDEX IF NOT EXISTS assessment_score_runs_latest_idx
+  ON public.assessment_score_runs(assessment_id, computed_at DESC);
+ALTER TABLE public.assessment_score_runs ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.assessment_score_runs TO authenticated;
+CREATE POLICY assessment_score_runs_read ON public.assessment_score_runs
+  FOR SELECT TO authenticated USING (
+    EXISTS (SELECT 1 FROM public.assessments a
+      WHERE a.id=assessment_id AND public.can_read_org(a.organization_id))
+  );
+
+CREATE OR REPLACE FUNCTION public.reject_assessment_score_run_mutation()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN
+  RAISE EXCEPTION 'BATI score history is immutable';
+END;
+$$;
+DROP TRIGGER IF EXISTS assessment_score_runs_immutable ON public.assessment_score_runs;
+CREATE TRIGGER assessment_score_runs_immutable
+BEFORE UPDATE OR DELETE ON public.assessment_score_runs
+FOR EACH ROW EXECUTE FUNCTION public.reject_assessment_score_run_mutation();
+
+CREATE TABLE IF NOT EXISTS public.assessment_score_recompute_queue (
+  assessment_id uuid PRIMARY KEY REFERENCES public.assessments(id) ON DELETE CASCADE,
+  requested_at timestamptz NOT NULL DEFAULT now(),
+  reason text NOT NULL DEFAULT 'input_changed'
+);
+
+CREATE OR REPLACE FUNCTION public.enqueue_bati_score_recompute()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+DECLARE target_assessment uuid;
+BEGIN
+  IF TG_TABLE_NAME='evidence_records' THEN
+    IF TG_OP <> 'DELETE' THEN target_assessment := NEW.assessment_id; END IF;
+    IF target_assessment IS NOT NULL THEN
+      INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
+      VALUES(target_assessment,now(),'evidence_changed')
+      ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
+    END IF;
+    IF TG_OP <> 'INSERT' AND OLD.assessment_id IS NOT NULL AND OLD.assessment_id IS DISTINCT FROM target_assessment THEN
+      INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
+      VALUES(OLD.assessment_id,now(),'evidence_changed')
+      ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
+    END IF;
+  ELSE
+    target_assessment := CASE WHEN TG_OP='DELETE' THEN OLD.assessment_id ELSE NEW.assessment_id END;
+    INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
+    VALUES(target_assessment,now(),TG_TABLE_NAME||'_changed')
+    ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
+  END IF;
+  RETURN COALESCE(NEW,OLD);
+END;
+$$;
+DROP TRIGGER IF EXISTS control_assessments_score_queue ON public.control_assessments;
+CREATE TRIGGER control_assessments_score_queue
+AFTER INSERT OR UPDATE OR DELETE ON public.control_assessments
+FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_score_recompute();
+DROP TRIGGER IF EXISTS evidence_records_score_queue ON public.evidence_records;
+CREATE TRIGGER evidence_records_score_queue
+AFTER INSERT OR UPDATE OR DELETE ON public.evidence_records
+FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_score_recompute();
+DROP TRIGGER IF EXISTS assessment_oas_score_queue ON public.assessment_oas_inputs;
+CREATE TRIGGER assessment_oas_score_queue
+AFTER INSERT OR UPDATE OR DELETE ON public.assessment_oas_inputs
+FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_score_recompute();
+
+-- The server computes the score from authenticated, RLS-filtered inputs and calls
+-- this function to atomically append history and update the assessment summary.
+CREATE OR REPLACE FUNCTION public.persist_bati_score_run(_assessment_id uuid, _payload jsonb)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  target_org uuid;
+  target_methodology uuid;
+  new_run uuid;
+  caller uuid := auth.uid();
+BEGIN
+  SELECT organization_id, methodology_version_id
+    INTO target_org, target_methodology
+  FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
+  IF target_org IS NULL THEN RAISE EXCEPTION 'Assessment not found'; END IF;
+  IF caller IS NULL OR NOT public.has_org_permission(target_org,'assessment.update') THEN
+    RAISE EXCEPTION 'Assessment update permission required';
+  END IF;
+  IF (_payload->>'methodology_version_id')::uuid IS DISTINCT FROM target_methodology THEN
+    RAISE EXCEPTION 'Scoring methodology version does not match the assessment';
+  END IF;
+  INSERT INTO public.assessment_score_runs(
+    assessment_id,ces,eas,oas,raw_score,final_score,gate_cap,gate_reason,gate_controls,
+    trust_level,confidence,confidence_level,trust_gap,service_scores,dimension_scores,
+    completeness,blockers,methodology_version_id,computed_by
+  ) VALUES (
+    _assessment_id,(_payload->>'ces')::numeric,(_payload->>'eas')::numeric,
+    (_payload->>'oas')::numeric,(_payload->>'raw')::numeric,(_payload->>'final')::numeric,
+    (_payload->>'gate_cap')::numeric,_payload->>'gate_reason',
+    COALESCE(_payload->'gate_controls','[]'::jsonb),_payload->>'trust_level',
+    (_payload->>'confidence')::numeric,_payload->>'confidence_level',
+    (_payload->>'trust_gap')::numeric,COALESCE(_payload->'service_scores','[]'::jsonb),
+    COALESCE(_payload->'dimension_scores','[]'::jsonb),
+    COALESCE(_payload->'completeness','{}'::jsonb),COALESCE(_payload->'blockers','[]'::jsonb),
+    target_methodology,caller
+  ) RETURNING id INTO new_run;
+  UPDATE public.assessments SET ces=(_payload->>'ces')::numeric,
+    eas=(_payload->>'eas')::numeric,oas=(_payload->>'oas')::numeric,
+    updated_at=now(),updated_by=caller
+  WHERE id=_assessment_id;
+  DELETE FROM public.assessment_score_recompute_queue WHERE assessment_id=_assessment_id;
+  RETURN new_run;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.persist_bati_score_run(uuid,jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.persist_bati_score_run(uuid,jsonb) TO authenticated;
+
+COMMIT;
