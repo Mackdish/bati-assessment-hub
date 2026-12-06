@@ -31,13 +31,12 @@ export function PlatformAdminWorkspace({section}:{section:Section}){
  const queryKey=['bati','platform-admin',section];
  const {data,isLoading,refetch}=useQuery({queryKey,queryFn:async()=>{
   if(section==='users'){
-   const [profiles,roles,organisations]=await Promise.all([
+   const [profiles,roles]=await Promise.all([
     supabase.from('profiles').select('id,display_name,created_at,updated_at').order('created_at',{ascending:false}),
     supabase.from('user_roles').select('user_id,role'),
-    supabase.from('organizations').select('id,name').order('name'),
    ]);
-   if(profiles.error)throw profiles.error;if(roles.error)throw roles.error;if(organisations.error)throw organisations.error;
-   return {profiles:profiles.data??[],roles:roles.data??[],organisations:organisations.data??[]};
+   if(profiles.error)throw profiles.error;if(roles.error)throw roles.error;
+   return {profiles:profiles.data??[],roles:roles.data??[]};
   }
   if(section==='audit-logs'){
    const r=await supabase.from('audit_logs').select('id,actor_id,organization_id,action,created_at').order('created_at',{ascending:false}).limit(500);
