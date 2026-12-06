@@ -160,7 +160,7 @@ BEGIN
   DELETE FROM public.assessment_score_recompute_queue WHERE assessment_id=_assessment_id;
   RETURN new_run;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.persist_bati_score_run(uuid,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.persist_bati_score_run(uuid,jsonb) TO authenticated;
 
@@ -222,7 +222,7 @@ BEGIN
       SET requested_at=excluded.requested_at,reason=excluded.reason;
   RETURN NULL;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS control_register_links_bati_recompute ON public.assessment_control_register_links;
 CREATE TRIGGER control_register_links_bati_recompute
 AFTER INSERT OR UPDATE OR DELETE ON public.assessment_control_register_links
