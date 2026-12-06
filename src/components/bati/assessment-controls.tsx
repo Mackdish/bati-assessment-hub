@@ -1,9 +1,14 @@
 import {useState} from 'react';
+import {useServerFn} from '@tanstack/react-start';
+import {useQueryClient} from '@tanstack/react-query';
 import {Link,useBlocker} from '@tanstack/react-router';
 import {ArrowLeft,ChevronLeft,ChevronRight,Save,RefreshCw,LockKeyhole,CheckCircle2,Clock,ShieldAlert} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {completion,evaluationSchema,isResolved,type Assessment,type Control} from '@/features/assessments/model';
-import type {WorkspaceData} from '@/features/assessments/queries';
+import {assessmentWorkspaceQuery,type WorkspaceData} from '@/features/assessments/queries';
+import {linkAssessmentControlRegisterRecord} from '@/features/assessments/data.functions';
+import {buildControlLinkage} from '@/features/assessments/operational';
+import {sectorMultiplierFor} from '@/features/assessments/scoring';
 import {useEvaluationDraft} from '@/features/assessments/use-evaluation-draft';
 import type {DashboardRole} from '@/features/bati/model';
 import {AppLayout} from './layout';
@@ -22,10 +27,24 @@ export function AssessmentControls({data,assessment,role,demo}:{data:WorkspaceDa
   const editable=!demo&&role!=='client'&&assessment.lifecycle_status==='In Progress'&&!assessment.paused&&(ownRoles.includes('super_admin')||(ownRoles.includes('assessor')&&data.assignments.some(a=>a.assessment_id===assessment.id&&a.assessor_id===data.userId)));
   const name=data.profiles.find(p=>p.id===data.userId)?.display_name;
   const organization=data.organizations.find(o=>o.id===assessment.organization_id);
+  const directEvidenceLinks=evaluations.filter((e:any)=>e.evidence_id).map((e:any)=>({assessment_id:assessment.id,control_id:e.control_id,entity_type:'evidence',entity_id:e.evidence_id}));
+  const registerLinks=[...data.registerLinks.filter((link:any)=>link.assessment_id===assessment.id),...directEvidenceLinks];
+  const linkageRows=buildControlLinkage({
+    controls,evaluations,links:registerLinks,
+    records:{
+      evidence:data.evidenceRecords.filter((r:any)=>r.assessment_id===assessment.id),
+      remediation:data.remediations.filter((r:any)=>r.organization_id===assessment.organization_id),
+      ai_system:data.aiSystems.filter((r:any)=>r.organization_id===assessment.organization_id),
+      model:data.models.filter((r:any)=>r.organization_id===assessment.organization_id),
+      incident:data.incidents.filter((r:any)=>r.organization_id===assessment.organization_id),
+    },
+    sectorMultipliers:Object.fromEntries(services.map(s=>[s.id,sectorMultiplierFor(assessment.sector,s.code)])),
+  });
   return <AppLayout role={role} section="assessments" demo={demo} {...(name?{name}:{})}>
     <div className="page-heading"><div><Button variant="link" className="p-0 h-auto mb-3" asChild><Link to={demo?'/demo/$role/$section':'/$role/$section'} params={{role,section:'assessments'}}><ArrowLeft/>Assessments</Link></Button><h1>{assessment.reference}</h1><p>{organization?.name} · {assessment.period} · {assessment.lifecycle_status}{assessment.paused?' · Paused':''}</p></div>{!demo&&(role!=='client'||assessment.lifecycle_status==='Completed')&&<Button variant="outline" size="sm" asChild><Link to="/$role/assessments/$id/results" params={{role,id:assessment.id}}>View results</Link></Button>}<span className="badge">{editable?'Assessment input':'Read only'}</span></div>
     {(demo||assessment.is_demo)&&<DemoBanner/>}
     <AssessmentScoringPanel key={assessment.id} data={data} assessment={assessment} role={role} canEdit={editable}/>
+    <ControlLinkageMonitor rows={linkageRows}/>
     <div className="assessment-context"><div><small>Scope</small><p>{assessment.scope||'Scope not recorded'}</p></div><div><small>Assessment lead</small><p>{data.profiles.find(p=>p.id===data.assignments.find(a=>a.assessment_id===assessment.id&&a.is_lead)?.assessor_id)?.display_name||'Unassigned'}</p></div><div><small>Assessment period</small><p>{assessment.start_date??'Not scheduled'} — {assessment.end_date??'Not scheduled'}</p></div></div>
     <div className="methodology-summary"><div><strong>{progress.percent}%</strong><span>Completion</span></div><div><strong>{progress.assessed}/{progress.total}</strong><span>Resolved controls</span></div><div><strong>{progress.applicable}</strong><span>Applicable</span></div><div><strong>{progress.excluded}</strong><span>Excluded</span></div><div><strong>{progress.outstanding}</strong><span>Outstanding</span></div></div><div className="mb-6"><Progress value={progress.percent}/></div>
     <details className="assessment-service-progress"><summary>Service completion</summary><div className="service-progress-grid">{services.map(s=>{const p=completion(controls.filter(c=>c.service_id===s.id),evaluations);return <div key={s.id}><div className="flex justify-between gap-2 mb-2"><strong>{s.code}</strong><span>{p.assessed}/{p.total} · {p.percent}%</span></div><Progress value={p.percent}/></div>})}</div></details>
@@ -42,6 +61,21 @@ function ControlSession({data,assessment,control,filtered,select,editable}:{data
   const index=filtered.findIndex(c=>c.id===control.id);
   async function choose(id:string){if(await flush())select(id);}
   const service=data.services.find(s=>s.id===control.service_id);
+  const linkRecord=useServerFn(linkAssessmentControlRegisterRecord);
+  const queryClient=useQueryClient();
+  const [selectedRemediation,setSelectedRemediation]=useState('');
+  const [linkError,setLinkError]=useState('');
+  const existingRemediationLinks=data.registerLinks.filter((link:any)=>link.assessment_id===assessment.id&&link.control_id===control.id&&link.entity_type==='remediation').map((link:any)=>link.entity_id);
+  const availableRemediations=data.remediations.filter((row:any)=>row.organization_id===assessment.organization_id&&!existingRemediationLinks.includes(row.id));
+  async function addRemediationLink(){
+    if(!selectedRemediation)return;
+    setLinkError('');
+    try{
+      await linkRecord({data:{assessment_id:assessment.id,control_id:control.id,entity_type:'remediation',entity_id:selectedRemediation}});
+      setSelectedRemediation('');
+      await queryClient.invalidateQueries({queryKey:assessmentWorkspaceQuery.queryKey});
+    }catch(error){setLinkError(error instanceof Error?error.message:'Unable to link remediation action.');}
+  }
   return <>
     {blocker.status==='blocked'&&<div className="assessment-modal-backdrop"><section className="assessment-modal compact" role="dialog" aria-modal="true" aria-label="Unsaved control changes"><h2 className="text-xl font-semibold mb-4">Unsaved control changes</h2><div className="flex gap-3"><Button variant="outline" onClick={()=>blocker.reset()}>Stay</Button><Button onClick={async()=>{if(await flush())blocker.proceed();}}>Save and continue</Button></div>{error&&<p className="form-error mt-4" role="alert">{error}</p>}</section></div>}
     <div className="assessment-console"><section className="control-selector" aria-label="Assessment controls"><div className="control-selector-heading">{filtered.length} controls</div><div className="control-selector-list">{filtered.map(c=>{const e=data.evaluations.find(e=>e.assessment_id===assessment.id&&e.control_id===c.id);return <Button key={c.id} variant="ghost" className={`control-choice ${c.id===control.id?'selected':''}`} onClick={()=>void choose(c.id)}><span className="control-choice-title"><strong>{c.control_id}</strong>{isResolved(e)?<CheckCircle2 className="text-success"/>:<Clock className="text-muted-foreground"/>}</span><span>{c.requirement}</span></Button>})}{!filtered.length&&<p className="p-5 text-sm text-muted-foreground">No matching controls.</p>}</div></section>
@@ -62,3 +96,18 @@ function ControlSession({data,assessment,control,filtered,select,editable}:{data
     </div>
   </>;
 }
+function ControlLinkageMonitor({rows}:{rows:any[]}){
+ return <section className="mb-6 rounded-lg border bg-card p-5" aria-label="Control linkage monitor">
+  <div className="mb-4"><h2 className="text-lg font-semibold">Control linkage monitor</h2><p className="text-sm text-muted-foreground">Register links reconciled per control. Missing relationships are shown explicitly; priority follows the BATI workbook index.</p></div>
+  <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm">
+   <thead><tr className="border-b text-left"><th className="p-2">Control</th><th className="p-2">Evidence</th><th className="p-2">Remediation</th><th className="p-2">AI systems</th><th className="p-2">Models</th><th className="p-2">Incidents</th><th className="p-2">Missing links</th><th className="p-2 text-right">Priority</th></tr></thead>
+   <tbody>{rows.map((row:any)=><tr className="border-b align-top" key={row.control_id}>
+    <td className="p-2"><strong>{row.control_id}</strong><p className="mt-1 max-w-56 text-xs text-muted-foreground">{row.control_name}</p></td>
+    <td className="p-2">{linkLabels(row.evidence)}</td><td className="p-2">{linkLabels(row.remediations)}</td><td className="p-2">{linkLabels(row.ai_systems)}</td><td className="p-2">{linkLabels(row.models)}</td><td className="p-2">{linkLabels(row.incidents)}</td>
+    <td className="p-2">{row.missing.length?<div className="flex max-w-40 flex-wrap gap-1">{row.missing.map((item:string)=><span key={item} className="rounded bg-muted px-2 py-1 text-xs">{item}</span>)}</div>:<span className="text-xs text-muted-foreground">No missing links</span>}</td>
+    <td className="p-2 text-right font-semibold tabular-nums">{row.priority_index.toFixed(2)}</td>
+   </tr>)}</tbody>
+  </table></div>
+ </section>;
+}
+function linkLabels(items:any[]){return items.length?<ul className="space-y-1">{items.map((item:any)=><li key={item.id} className="max-w-40 truncate" title={item.title??item.reference??item.id}>{item.reference??item.title??item.id}</li>)}</ul>:<span className="text-xs text-muted-foreground">None linked</span>}
