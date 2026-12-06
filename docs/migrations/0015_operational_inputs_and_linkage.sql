@@ -177,8 +177,9 @@ ALTER TABLE public.assessment_oas_inputs
 -- Register changes invalidate current score summaries and enqueue a debounced run.
 CREATE OR REPLACE FUNCTION public.enqueue_bati_register_recompute()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE target_org uuid;
-DECLARE item record;
+DECLARE
+  target_org uuid;
+  item record;
 BEGIN
   target_org := CASE WHEN TG_OP='DELETE' THEN OLD.organization_id ELSE NEW.organization_id END;
   FOR item IN SELECT id FROM public.assessments WHERE organization_id=target_org LOOP
