@@ -12,7 +12,7 @@ The seven operational modules reuse their existing organisation-scoped SQL migra
 | Regulatory Mapping | `drizzle/migrations/0006_bati_regulatory_mapping.sql` | `regulatory_mappings` |
 | Evidence Management | `drizzle/migrations/0007_bati_evidence_records.sql` and `0008_bati_evidence_file_access.sql` | `evidence_records`, private `bati-evidence` storage policies |
 
-These depend on `0000_bati_operational_access_functions.sql` and the organisation/RBAC foundation. The project also contains `0009_bati_self_service_organisation.sql` and `0010_organisation_scoped_rbac.sql`.
+These depend on `0000_bati_operational_access_functions.sql` and the organisation/RBAC foundation. The project also contains `0009_bati_self_service_organisation.sql` and `0010_organisation_scoped_rbac.sql`. Apply the documentation migration `0010_organisation_scoped_rbac.sql` after Drizzle migrations `0000`–`0009` and before `0011`. After applying it, run `verify_0010_organisation_scoped_rbac.sql`; it checks the role backfill, creator administrator membership, required helper functions and RLS enablement, then lists installed policies.
 
 ## Reports and Certification
 
