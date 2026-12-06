@@ -15,6 +15,8 @@ const permissionGroups = [
   {label:'Organisation',items:[['reports.read','View reports'],['users.read','View members'],['users.invite','Invite members'],['users.manage','Manage members'],['roles.manage','Manage roles'],['settings.manage','Manage settings']]},
 ] as const;
 
+type SelectablePermission = (typeof permissionGroups)[number]['items'][number][0];
+
 export function OrganisationAccessManagement({organizations}:{organizations:Array<{id:string;name:string}>}) {
   const [organizationId,setOrganizationId]=useState(organizations[0]?.id??'');
   const queryClient=useQueryClient();
@@ -28,7 +30,7 @@ export function OrganisationAccessManagement({organizations}:{organizations:Arra
   const [tab,setTab]=useState<'members'|'roles'|'invitations'>('members');
   const [email,setEmail]=useState(''),[inviteRole,setInviteRole]=useState('');
   const [roleName,setRoleName]=useState(''),[roleDescription,setRoleDescription]=useState('');
-  const [permissions,setPermissions]=useState<string[]>(['assessment.read','evidence.read','reports.read']);
+  const [permissions,setPermissions]=useState<SelectablePermission[]>(['assessment.read','evidence.read','reports.read']);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[failure,setFailure]=useState('');
   const roles=data?.roles ?? [];
   const members=data?.members ?? [];

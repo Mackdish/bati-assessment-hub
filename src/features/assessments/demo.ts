@@ -16,7 +16,7 @@ const assessments: Assessment[] = demoOrganizations.map((org,index) => ({
 }));
 
 export const demoAssessmentWorkspace: WorkspaceData = {
-  userId:'demo',organizations:demoOrganizations.map(org=>({id:org.id,name:org.name,sector:org.sector,country:org.country,is_demo:true,created_at:timestamp,updated_at:timestamp})),
+  userId:'demo',organizations:demoOrganizations.map(org=>({id:org.id,name:org.name,sector:org.sector,country:org.country,is_demo:true,self_service_creator_id:null,created_at:timestamp,updated_at:timestamp})),
   assessments,controls:sourceMethodology.controls.map(c=>({...metadata,...c})),
   services:sourceMethodology.services.map(s=>({...metadata,...s})),
   evaluations:[],assignments:[],profiles:[],roles:[],history:[],

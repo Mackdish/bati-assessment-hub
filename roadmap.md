@@ -32,3 +32,7 @@
 - [ ] Apply and verify migration against the managed Supabase database
 - [ ] Run full build, lint, unit and authenticated RLS integration tests
 - [ ] Add edit/deactivate/delete workflows for custom roles and invitation revocation
+
+# Reported configuration error
+- [x] Repair existing preview type errors and verify landing page, sign-in and sign-up rendering (39 tests; build OK; browser pages and image checked)
+- [x] Clarify build-time browser configuration versus runtime variables and supported publishing (external Cloudflare deployment not changed or verified)
