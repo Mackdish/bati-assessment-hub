@@ -13,7 +13,7 @@ function referenceFixture(){
     {component:'remediation' as const,score:60,justification:'Open and closed remediation actions reviewed.',set_by:'assessor-1'},
     {component:'management' as const,score:90,justification:'Management oversight evidence reviewed.',set_by:'assessor-1'},
   ];
-  return {assessment:{id:'assessment-1',sector:'Enterprise',reference_date:asOf},controls,evaluations,evidence,oasInputs,testingReliability:.8,asOf};
+  return {assessment:{id:'assessment-1',sector:'Enterprise',reference_date:asOf},controls,evaluations,evidence,oasInputs,incidents:[],testingReliability:.8,asOf};
 }
 describe('BATI v1.2 scoring engine',()=>{
   it('reproduces the fixed 120-control formula regression fixture',()=>{
