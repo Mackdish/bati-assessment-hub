@@ -1,0 +1,52 @@
+import {describe,it,expect} from 'vitest';
+import {sourceMethodology} from './model';
+import {computeBati} from './scoring';
+
+const asOf='2026-11-30';
+function referenceFixture(){
+  const controls=sourceMethodology.controls.map(c=>({...c}));
+  const evaluations=controls.map((c,i)=>({control_id:c.id,applicability:'Yes',score:2+(i%3),test_result:'Pass',finding_severity:'None',due_date:'2026-12-31',evidence_id:`evidence-${i}`}));
+  const evidence=controls.map((c,i)=>({id:`evidence-${i}`,evidence_score:i%5,review_date:asOf}));
+  const oasInputs=[
+    {component:'monitoring' as const,score:80,justification:'Monitoring logs and control-room records reviewed.',set_by:'assessor-1'},
+    {component:'incident' as const,score:70,justification:'Incident response performance reviewed.',set_by:'assessor-1'},
+    {component:'remediation' as const,score:60,justification:'Open and closed remediation actions reviewed.',set_by:'assessor-1'},
+    {component:'management' as const,score:90,justification:'Management oversight evidence reviewed.',set_by:'assessor-1'},
+  ];
+  return {assessment:{id:'assessment-1',sector:'Enterprise',reference_date:asOf},controls,evaluations,evidence,oasInputs,testingReliability:.8,asOf};
+}
+describe('BATI v1.2 scoring engine',()=>{
+  it('reproduces the fixed 120-control formula regression fixture',()=>{
+    const result=computeBati(referenceFixture());
+    expect(result).not.toBeNull();
+    expect(result).toMatchObject({
+      ces:73.62,eas:48.62,oas:74.5,raw:68.71,final:68.71,gateCap:100,
+      gateReason:null,trustLevel:'Developing',confidence:77,confidenceLevel:'High',
+      trustGap:25,completeness:{applicable:120,scored:120,percent:100},
+    });
+    expect(result!.services.map(s=>s.combined)).toEqual([60,61.96,60,61.83,63.17,60.71,61.83,60.17,59.67,63.75]);
+    expect(result!.dimensions.map(d=>d.combined)).toEqual([62.79,60,61.29,62.5,59.92]);
+  });
+  it('returns null rather than zero before any control has been scored',()=>{
+    const fixture=referenceFixture();
+    fixture.evaluations=fixture.evaluations.map(e=>({...e,score:null}));
+    expect(computeBati(fixture)).toBeNull();
+  });
+  it('caps the final score at 59 for a critical zero or failed test',()=>{
+    const fixture=referenceFixture();
+    const critical=fixture.controls.find(c=>c.critical)!;
+    fixture.evaluations=fixture.evaluations.map(e=>e.control_id===critical.id?{...e,score:0}:e);
+    const result=computeBati(fixture)!;
+    expect(result.gateCap).toBe(59);
+    expect(result.final).toBe(59);
+    expect(result.gateControls).toContain(critical.control_id);
+  });
+  it('uses the assessment reference date to identify overdue critical controls',()=>{
+    const fixture=referenceFixture();
+    const critical=fixture.controls.find(c=>c.critical)!;
+    fixture.evaluations=fixture.evaluations.map(e=>e.control_id===critical.id?{...e,due_date:'2026-11-29'}:e);
+    const result=computeBati(fixture)!;
+    expect(result.gateCap).toBe(59);
+    expect(result.gateReason).toContain('overdue');
+  });
+});
