@@ -12,7 +12,7 @@ const assessments: Assessment[] = demoOrganizations.map((org,index) => ({
   paused:false,duplicate_authorized:false,duplicate_reason:'',priority:'Normal',
   scope:'Illustrative assessment of AI governance across all ten BATI services.',
   sector:org.sector,start_date:'2026-11-01',end_date:'2026-12-31',due_at:null,
-  progress:0,ces:null,eas:null,oas:null,is_demo:true,
+  progress:0,ces:null,eas:null,oas:null,latest_score_run_id:null,is_demo:true,
 }));
 
 export const demoAssessmentWorkspace: WorkspaceData = {
