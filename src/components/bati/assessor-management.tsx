@@ -35,7 +35,7 @@ export function AssessorManagement() {
       .map(assignment => ({
         ...assignment,
         assessor: data.profiles.find(profile => profile.id === assignment.assessor_id),
-        assessment: data.assessments.find(item => item.id === assignment.assessment_id),
+        assessment: data.assessments.find(item => item.id === assignment.assessment_id)!,
       }))
       .filter(row => row.assessment)
       .sort((a, b) => (b.assessment?.created_at ?? '').localeCompare(a.assessment?.created_at ?? ''));
