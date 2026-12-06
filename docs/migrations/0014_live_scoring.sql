@@ -288,10 +288,10 @@ BEGIN
     RAISE EXCEPTION 'Provide all four OAS components';
   END IF;
   IF (SELECT count(DISTINCT value->>'component') FROM jsonb_array_elements(_components)) <> 4
-     OR EXISTS (SELECT 1 FROM jsonb_array_elements(_components) x
-       WHERE x->>'component' NOT IN ('monitoring','incident','remediation','management')
-         OR COALESCE((x->>'score')::numeric,-1) NOT BETWEEN 0 AND 100
-         OR length(btrim(COALESCE(x->>'justification',''))) NOT BETWEEN 10 AND 5000) THEN
+     OR EXISTS (SELECT 1 FROM jsonb_array_elements(_components) AS x(value)
+       WHERE value->>'component' NOT IN ('monitoring','incident','remediation','management')
+         OR COALESCE((value->>'score')::numeric,-1) NOT BETWEEN 0 AND 100
+         OR length(btrim(COALESCE(value->>'justification',''))) NOT BETWEEN 10 AND 5000) THEN
     RAISE EXCEPTION 'Each OAS component needs a score from 0 to 100 and a justification';
   END IF;
   UPDATE public.assessments SET testing_reliability=_testing_reliability,
