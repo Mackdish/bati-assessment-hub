@@ -310,22 +310,25 @@ $$;
 REVOKE ALL ON FUNCTION public.persist_bati_score_run(uuid,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.persist_bati_score_run(uuid,jsonb) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.clear_bati_current_score(_assessment_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE target_org uuid; caller uuid := auth.uid();
+CREATE OR REPLACE FUNCTION public.clear_bati_current_score(_assessment_id uuid, _source_revision bigint)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE target_org uuid; target_revision bigint; caller uuid := auth.uid();
 BEGIN
-  SELECT organization_id INTO target_org FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
+  SELECT organization_id,score_input_revision INTO target_org,target_revision FROM public.assessments WHERE id=_assessment_id FOR UPDATE;
   IF target_org IS NULL THEN RAISE EXCEPTION 'Assessment not found'; END IF;
   IF caller IS NULL OR NOT public.has_org_permission(target_org,'assessment.update') THEN
     RAISE EXCEPTION 'Assessment update permission required';
+  END IF;
+  IF _source_revision IS DISTINCT FROM target_revision THEN
+    RAISE EXCEPTION 'Assessment inputs changed during scoring; retry with the latest inputs';
   END IF;
   UPDATE public.assessments SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL,
     updated_at=now(),updated_by=caller WHERE id=_assessment_id;
   DELETE FROM public.assessment_score_recompute_queue WHERE assessment_id=_assessment_id;
 END;
-$$;
-REVOKE ALL ON FUNCTION public.clear_bati_current_score(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.clear_bati_current_score(uuid) TO authenticated;
+$;
+REVOKE ALL ON FUNCTION public.clear_bati_current_score(uuid,bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.clear_bati_current_score(uuid,bigint) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.save_bati_scoring_inputs(
   _assessment_id uuid, _testing_reliability numeric, _components jsonb
