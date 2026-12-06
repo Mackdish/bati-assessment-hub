@@ -50,9 +50,10 @@ BEGIN
       RAISE EXCEPTION 'BATI must retain at least one platform super administrator';
     END IF;
   END IF;
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END;
-$$;
+$;
 DROP TRIGGER IF EXISTS user_roles_super_admin_guard ON public.user_roles;
 CREATE TRIGGER user_roles_super_admin_guard
   BEFORE DELETE ON public.user_roles
@@ -67,9 +68,10 @@ BEGIN
   verb := CASE WHEN TG_OP = 'DELETE' THEN 'Removed platform role ' ELSE 'Granted platform role ' END;
   INSERT INTO public.audit_logs(actor_id, organization_id, action)
   VALUES(auth.uid(), NULL, verb || target_role || ' for user ' || target_user::text);
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END;
-$$;
+$;
 DROP TRIGGER IF EXISTS user_roles_platform_audit ON public.user_roles;
 CREATE TRIGGER user_roles_platform_audit
   AFTER INSERT OR DELETE ON public.user_roles
