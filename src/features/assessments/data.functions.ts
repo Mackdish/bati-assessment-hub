@@ -60,7 +60,7 @@ export const computeBatiAssessment=createServerFn({method:'POST'}).middleware([r
  return {status:'scored' as const,score,runId:persisted.data};
 });
 
-export const saveBatiScoringInputs=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({assessment_id:z.uuid(),testing_reliability:z.number().min(0).max(1),components:z.array(z.object({component:z.enum(['monitoring','incident','remediation','management']),score:z.number().int().min(0).max(100),justification:z.string().trim().min(10).max(5000)})).length(4)}).refine(v=>new Set(v.components.map(x=>x.component)).size===4,{message:'Provide each OAS component exactly once'})).handler(async({data,context})=>{
+export const saveBatiScoringInputs=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({assessment_id:z.uuid(),testing_reliability:z.number().min(0).max(1),components:z.array(z.object({component:z.enum(['monitoring','incident','remediation','management']),score:z.number().min(0).max(100),justification:z.string().trim().min(10).max(5000)})).length(4)}).refine(v=>new Set(v.components.map(x=>x.component)).size===4,{message:'Provide each OAS component exactly once'})).handler(async({data,context})=>{
  const db=context.supabase as any;
  const saved=await db.rpc('save_bati_scoring_inputs',{_assessment_id:data.assessment_id,_testing_reliability:data.testing_reliability,_components:data.components});
  if(saved.error)throw new Error(saved.error.message);
