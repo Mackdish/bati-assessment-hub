@@ -1,6 +1,8 @@
 import {createServerFn} from '@tanstack/react-start';
 import {requireSupabaseAuth} from '@/integrations/supabase/auth-middleware';
-import {assessmentSchema,evaluationSchema} from './model';
+import {assessmentSchema,evaluationSchema,sourceMethodology} from './model';
+import {computeBati} from './scoring';
+import {z} from 'zod';
 export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  async function all<T>(read:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:{message:string}|null}>):Promise<T[]>{
   const rows:T[]=[];
@@ -23,5 +25,30 @@ export const manageAssessment=createServerFn({method:'POST'}).middleware([requir
  const result=await context.supabase.rpc('manage_bati_assessment',{payload:data});if(result.error)throw new Error(result.error.message);return {id:result.data};
 });
 export const saveEvaluation=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(evaluationSchema).handler(async({data,context})=>{
- const result=await context.supabase.rpc('save_bati_evaluation',{payload:data});if(result.error)throw new Error(result.error.message);return result.data;
+ const result=await context.supabase.rpc('save_bati_evaluation',{payload:data});if(result.error)throw new Error(result.error.message);
+ try{await computeBatiAssessment({data:{assessment_id:data.assessment_id}});}catch{/* The database queue preserves the pending recomputation if scoring is temporarily unavailable. */}
+ return result.data;
+});
+
+export const computeBatiAssessment=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({assessment_id:z.uuid()})).handler(async({data,context})=>{
+ const db=context.supabase as any;
+ const {data:assessment,error:assessmentError}=await db.from('assessments').select('id,organization_id,methodology_version_id,sector,reference_date,testing_reliability').eq('id',data.assessment_id).maybeSingle();
+ if(assessmentError||!assessment)throw new Error(assessmentError?.message??'Assessment not found');
+ const permission=await db.rpc('has_org_permission',{_org:assessment.organization_id,_permission:'assessment.update'});
+ if(permission.error||!permission.data)throw new Error('Assessment update permission required');
+ const [controlsResult,evaluationsResult,evidenceResult,oasResult]=await Promise.all([
+  db.from('controls').select('id,control_id,service_id,risk_class,risk_weight,critical,applicable_status').eq('methodology_version_id',assessment.methodology_version_id).order('position'),
+  db.from('control_assessments').select('control_id,applicability,score,test_result,finding_severity,due_date,evidence_id').eq('assessment_id',assessment.id),
+  db.from('evidence_records').select('id,evidence_score,review_date').eq('organization_id',assessment.organization_id).eq('assessment_id',assessment.id),
+  db.from('assessment_oas_inputs').select('component,score,justification,set_by').eq('assessment_id',assessment.id),
+ ]);
+ for(const result of [controlsResult,evaluationsResult,evidenceResult,oasResult])if(result.error)throw new Error(result.error.message);
+ const asOf=assessment.reference_date;
+ if(!asOf)throw new Error('Set the assessment reference date before scoring');
+ const score=computeBati({assessment,controls:controlsResult.data??[],evaluations:evaluationsResult.data??[],evidence:evidenceResult.data??[],oasInputs:oasResult.data??[],testingReliability:assessment.testing_reliability,asOf});
+ if(!score)return {status:'not_yet_scored' as const,score:null};
+ const payload={...score,raw:score.raw,final:score.final,gate_cap:score.gateCap,gate_reason:score.gateReason,gate_controls:score.gateControls,trust_level:score.trustLevel,confidence:score.confidence,confidence_level:score.confidenceLevel,trust_gap:score.trustGap,service_scores:score.services,dimension_scores:score.dimensions,methodology_version_id:assessment.methodology_version_id};
+ const persisted=await db.rpc('persist_bati_score_run',{_assessment_id:assessment.id,_payload:payload});
+ if(persisted.error)throw new Error(persisted.error.message);
+ return {status:'scored' as const,score,runId:persisted.data};
 });
