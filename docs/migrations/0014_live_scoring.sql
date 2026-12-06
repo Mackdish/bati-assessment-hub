@@ -279,4 +279,37 @@ $;
 REVOKE ALL ON FUNCTION public.save_bati_scoring_inputs(uuid,numeric,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.save_bati_scoring_inputs(uuid,numeric,jsonb) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.enqueue_bati_assessment_recompute()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  IF TG_OP='UPDATE' AND NEW.reference_date IS NOT DISTINCT FROM OLD.reference_date
+     AND NEW.sector IS NOT DISTINCT FROM OLD.sector
+     AND NEW.testing_reliability IS NOT DISTINCT FROM OLD.testing_reliability
+     AND NEW.methodology_version_id IS NOT DISTINCT FROM OLD.methodology_version_id THEN
+    RETURN NEW;
+  END IF;
+  INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
+  VALUES(NEW.id,now(),'assessment_scoring_inputs_changed')
+  ON CONFLICT(assessment_id) DO UPDATE SET requested_at=excluded.requested_at,reason=excluded.reason;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS assessments_score_queue ON public.assessments;
+CREATE TRIGGER assessments_score_queue
+AFTER UPDATE OF reference_date,sector,testing_reliability,methodology_version_id ON public.assessments
+FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_assessment_recompute();
+
+CREATE OR REPLACE FUNCTION public.list_due_bati_score_recomputes()
+RETURNS TABLE(assessment_id uuid) LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public AS $
+  SELECT q.assessment_id
+  FROM public.assessment_score_recompute_queue q
+  JOIN public.assessments a ON a.id=q.assessment_id
+  WHERE q.requested_at <= now() - interval '750 milliseconds'
+    AND public.has_org_permission(a.organization_id,'assessment.update')
+  ORDER BY q.requested_at
+  LIMIT 25
+$;
+REVOKE ALL ON FUNCTION public.list_due_bati_score_recomputes() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.list_due_bati_score_recomputes() TO authenticated;
+
 COMMIT;
