@@ -1,5 +1,5 @@
 export type OasComponentKey='monitoring'|'incident'|'remediation'|'management';
-export type RegisterRow={id:string;reference?:string|null;title?:string|null;status?:string|null;risk_level?:string|null;due_date?:string|null;closed_at?:string|null;closure_evidence?:string|null;containment_deadline?:string|null;ai_system_id?:string|null;monitoring_status?:string|null;};
+export type RegisterRow={id:string;reference?:string|null;title?:string|null;status?:string|null;risk_level?:string|null;due_date?:string|null;closed_at?:string|null;closure_evidence?:string|null;containment_deadline?:string|null;ai_system_id?:string|null;control_id?:string|null;assessment_id?:string|null;monitoring_status?:string|null;};
 export type OasSuggestion={score:number|null;derivation:{method:string;eligible:number;successful:number;excluded?:number;breakdown?:Record<string,number>;records?:string[]}};
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 const closed=(status:string|null|undefined)=>['closed','resolved','completed'].includes((status??'').toLowerCase());
@@ -43,7 +43,16 @@ export function buildControlLinkage(input:{controls:any[];evaluations:any[];link
   const controlScore=evaluation?.score??null;
   const related=input.links.filter(link=>link.control_id===control.id);
   const grouped=(type:string)=>related.filter(link=>link.entity_type===type).map(link=>input.records[type]?.find(r=>r.id===link.entity_id)).filter(Boolean) as LinkEntity[];
-  const evidence=grouped('evidence'),remediations=grouped('remediation'),aiSystems=grouped('ai_system'),models=grouped('model'),incidents=grouped('incident');
+  const unique=(items:LinkEntity[])=>Array.from(new Map(items.map(item=>[item.id,item])).values());
+  const evidence=unique([...grouped('evidence'),...(input.records.evidence??[]).filter(r=>r.control_id===control.id) as LinkEntity[]]);
+  const remediations=unique([...grouped('remediation'),...(input.records.remediation??[]).filter(r=>r.control_id===control.id) as LinkEntity[]]);
+  const directAi=grouped('ai_system');
+  const directModels=grouped('model');
+  const directIncidents=grouped('incident');
+  const relatedAiIds=new Set([...directAi.map(r=>r.id),...directModels.map(r=>r.ai_system_id).filter(Boolean) as string[],...directIncidents.map(r=>r.ai_system_id).filter(Boolean) as string[]]);
+  const aiSystems=unique([...directAi,...(input.records.ai_system??[]).filter(r=>relatedAiIds.has(r.id)) as LinkEntity[]]);
+  const models=unique([...directModels,...(input.records.model??[]).filter(r=>!!r.ai_system_id&&relatedAiIds.has(r.ai_system_id)) as LinkEntity[]]);
+  const incidents=unique([...directIncidents,...(input.records.incident??[]).filter(r=>!!r.ai_system_id&&relatedAiIds.has(r.ai_system_id)) as LinkEntity[]]);
   const missing:string[]=[];
   if(applicable&&!evidence.length)missing.push('Evidence');
   if((evaluation?.finding_severity&&evaluation.finding_severity!=='None'||(controlScore!==null&&controlScore<4))&&!remediations.length)missing.push('Remediation');
