@@ -8,7 +8,7 @@ export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([r
   const rows:T[]=[];
   for(let from=0;;from+=1000){const result=await read(from,from+999);if(result.error)throw new Error(result.error.message);const page=result.data??[];rows.push(...page);if(page.length<1000)return rows;}
  }
- const [assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns]=await Promise.all([
+ const [assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords]=await Promise.all([
  all((from,to)=>context.supabase.from('assessments').select('*').order('created_at',{ascending:false}).order('id').range(from,to)),
  all((from,to)=>context.supabase.from('organizations').select('*').order('name').order('id').range(from,to)),
  all((from,to)=>context.supabase.from('assessment_services').select('*').order('position').order('id').range(from,to)),
@@ -19,8 +19,9 @@ export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([r
  all((from,to)=>context.supabase.from('user_roles').select('*').order('id').range(from,to)),
  all((from,to)=>context.supabase.from('assessment_history').select('*').order('created_at',{ascending:false}).order('id').range(from,to)),
  all((from,to)=>(context.supabase as any).from('assessment_oas_inputs').select('*').order('assessment_id').order('component').range(from,to)),
- all((from,to)=>(context.supabase as any).from('assessment_score_runs').select('*').order('computed_at',{ascending:false}).order('id').range(from,to))]);
- return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,userId:context.userId};
+ all((from,to)=>(context.supabase as any).from('assessment_score_runs').select('*').order('computed_at',{ascending:false}).order('id').range(from,to)),
+ all((from,to)=>(context.supabase as any).from('evidence_records').select('id,organization_id,assessment_id,reference,title,evidence_score,review_date').order('updated_at',{ascending:false}).range(from,to))]);
+ return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords,userId:context.userId};
 });
 export const manageAssessment=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(assessmentSchema).handler(async({data,context})=>{
  const {data:allowed,error}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'super_admin'});if(error||!allowed)throw new Error('Administrator access required');
@@ -29,7 +30,7 @@ export const manageAssessment=createServerFn({method:'POST'}).middleware([requir
  if(reference.error)throw new Error(reference.error.message);return {id:result.data};
 });
 export const saveEvaluation=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(evaluationSchema).handler(async({data,context})=>{
- const result=await context.supabase.rpc('save_bati_evaluation',{payload:data});if(result.error)throw new Error(result.error.message);
+ const result=await context.supabase.rpc('save_bati_evaluation',{payload:{...data,evidence_id:data.evidence_id||null}});if(result.error)throw new Error(result.error.message);
  try{await computeBatiAssessment({data:{assessment_id:data.assessment_id}});}catch{/* The database queue preserves the pending recomputation if scoring is temporarily unavailable. */}
  return result.data;
 });
