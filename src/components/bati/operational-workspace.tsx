@@ -83,8 +83,7 @@ export function OperationalWorkspace({section,organizations,role}:{section:strin
  };
  const exportCsv=(report:any)=>{
   const data=Object.entries(report.snapshot??{}).flatMap(([module,items]:[string,any])=>(items??[]).map((v:any)=>({module,...v}))),keys=Array.from(new Set(data.flatMap(r=>Object.keys(r))));
-  const csv=[keys.join(','),...data.map(r=>keys.map(k=>JSON.stringify(r[k]??'')).join(','))].join('
-'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=`${report.reference}.csv`;a.click();URL.revokeObjectURL(url);
+  const csv=[keys.join(','),...data.map(r=>keys.map(k=>JSON.stringify(r[k]??'')).join(','))].join('\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=`${report.reference}.csv`;a.click();URL.revokeObjectURL(url);
  };
  const openFile=async(row:any)=>{const r=await supabase.storage.from('bati-evidence').createSignedUrl(row.file_path,300);if(r.error)setError(r.error.message);else if(r.data?.signedUrl)window.open(r.data.signedUrl,'_blank','noopener,noreferrer')};
  const filtered=useMemo(()=>rows.filter(r=>(status==='All statuses'||r.status===status)&&[r.reference,r.title,r.owner,r.description].some(v=>String(v??'').toLowerCase().includes(search.toLowerCase()))),[rows,status,search]);

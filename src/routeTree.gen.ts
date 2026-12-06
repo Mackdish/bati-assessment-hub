@@ -18,6 +18,7 @@ import { Route as AuthenticatedCreateOrganisationRouteImport } from './routes/_a
 import { Route as AuthenticatedRoleSectionRouteImport } from './routes/_authenticated/$role.$section'
 import { Route as DemoRoleSectionRouteImport } from './routes/demo.$role.$section'
 import { Route as AuthenticatedRoleAssessmentsIdControlsRouteImport } from './routes/_authenticated/$role.assessments.$id.controls'
+import { Route as AuthenticatedRoleAssessmentsIdResultsRouteImport } from './routes/_authenticated/$role.assessments.$id.results'
 import { Route as DemoRoleAssessmentsIdControlsRouteImport } from './routes/demo.$role.assessments.$id.controls'
 
 const IndexRoute = IndexRouteImport.update({
@@ -67,6 +68,12 @@ const AuthenticatedRoleAssessmentsIdControlsRoute =
     path: '/$role/assessments/$id/controls',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedRoleAssessmentsIdResultsRoute =
+  AuthenticatedRoleAssessmentsIdResultsRouteImport.update({
+    id: '/$role/assessments/$id/results',
+    path: '/$role/assessments/$id/results',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const DemoRoleAssessmentsIdControlsRoute =
   DemoRoleAssessmentsIdControlsRouteImport.update({
     id: '/demo/$role/assessments/$id/controls',
@@ -83,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
   '/$role/assessments/$id/controls': typeof AuthenticatedRoleAssessmentsIdControlsRoute
+  '/$role/assessments/$id/results': typeof AuthenticatedRoleAssessmentsIdResultsRoute
   '/demo/$role/assessments/$id/controls': typeof DemoRoleAssessmentsIdControlsRoute
 }
 export interface FileRoutesByTo {
@@ -94,6 +102,7 @@ export interface FileRoutesByTo {
   '/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
   '/$role/assessments/$id/controls': typeof AuthenticatedRoleAssessmentsIdControlsRoute
+  '/$role/assessments/$id/results': typeof AuthenticatedRoleAssessmentsIdResultsRoute
   '/demo/$role/assessments/$id/controls': typeof DemoRoleAssessmentsIdControlsRoute
 }
 export interface FileRoutesById {
@@ -107,6 +116,7 @@ export interface FileRoutesById {
   '/_authenticated/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
   '/_authenticated/$role/assessments/$id/controls': typeof AuthenticatedRoleAssessmentsIdControlsRoute
+  '/_authenticated/$role/assessments/$id/results': typeof AuthenticatedRoleAssessmentsIdResultsRoute
   '/demo/$role/assessments/$id/controls': typeof DemoRoleAssessmentsIdControlsRoute
 }
 export interface FileRouteTypes {
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/$role/$section'
     | '/demo/$role/$section'
     | '/$role/assessments/$id/controls'
+    | '/$role/assessments/$id/results'
     | '/demo/$role/assessments/$id/controls'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/$role/$section'
     | '/demo/$role/$section'
     | '/$role/assessments/$id/controls'
+    | '/$role/assessments/$id/results'
     | '/demo/$role/assessments/$id/controls'
   id:
     | '__root__'
@@ -143,6 +155,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$role/$section'
     | '/demo/$role/$section'
     | '/_authenticated/$role/assessments/$id/controls'
+    | '/_authenticated/$role/assessments/$id/results'
     | '/demo/$role/assessments/$id/controls'
   fileRoutesById: FileRoutesById
 }
@@ -221,6 +234,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRoleAssessmentsIdControlsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/$role/assessments/$id/results': {
+      id: '/_authenticated/$role/assessments/$id/results'
+      path: '/$role/assessments/$id/results'
+      fullPath: '/$role/assessments/$id/results'
+      preLoaderRoute: typeof AuthenticatedRoleAssessmentsIdResultsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/demo/$role/assessments/$id/controls': {
       id: '/demo/$role/assessments/$id/controls'
       path: '/demo/$role/assessments/$id/controls'
@@ -235,6 +255,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCreateOrganisationRoute: typeof AuthenticatedCreateOrganisationRoute
   AuthenticatedRoleSectionRoute: typeof AuthenticatedRoleSectionRoute
   AuthenticatedRoleAssessmentsIdControlsRoute: typeof AuthenticatedRoleAssessmentsIdControlsRoute
+  AuthenticatedRoleAssessmentsIdResultsRoute: typeof AuthenticatedRoleAssessmentsIdResultsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -242,6 +263,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRoleSectionRoute: AuthenticatedRoleSectionRoute,
   AuthenticatedRoleAssessmentsIdControlsRoute:
     AuthenticatedRoleAssessmentsIdControlsRoute,
+  AuthenticatedRoleAssessmentsIdResultsRoute:
+    AuthenticatedRoleAssessmentsIdResultsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
