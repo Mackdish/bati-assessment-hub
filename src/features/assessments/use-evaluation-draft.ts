@@ -40,6 +40,7 @@ export function useEvaluationDraft(assessmentId:string,controlId:string,evaluati
           client.setQueryData<WorkspaceData>(assessmentWorkspaceQuery.queryKey,current=>current?{
             ...current,evaluations:[...current.evaluations.filter(e=>e.id!==result.id),result],
           }:current);
+          void client.invalidateQueries({queryKey:assessmentWorkspaceQuery.queryKey});
         }catch(e){setError(e instanceof Error?e.message:'Unable to save this control');setState('error');return false;}
       }
       setDirty(false);setState('saved');setError('');return true;
