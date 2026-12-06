@@ -111,6 +111,9 @@ CREATE INDEX IF NOT EXISTS remediation_actions_control_idx
   ON public.remediation_actions(control_id);
 
 -- Preserve both the computed recommendation and the assessor's explicit override.
+ALTER TABLE public.assessment_score_runs
+  ADD COLUMN IF NOT EXISTS critical_incidents jsonb NOT NULL DEFAULT '[]'::jsonb;
+
 ALTER TABLE public.assessment_oas_inputs
   ADD COLUMN IF NOT EXISTS suggested_score numeric(5,2)
     CHECK (suggested_score IS NULL OR suggested_score BETWEEN 0 AND 100),
@@ -153,10 +156,26 @@ DROP TRIGGER IF EXISTS models_bati_recompute ON public.model_registry;
 CREATE TRIGGER models_bati_recompute
 AFTER INSERT OR UPDATE OR DELETE ON public.model_registry
 FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_register_recompute();
+CREATE OR REPLACE FUNCTION public.enqueue_bati_link_recompute()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE target_assessment uuid;
+BEGIN
+  target_assessment := CASE WHEN TG_OP='DELETE' THEN OLD.assessment_id ELSE NEW.assessment_id END;
+  UPDATE public.assessments
+    SET ces=NULL,eas=NULL,oas=NULL,latest_score_run_id=NULL,
+        score_input_revision=score_input_revision+1
+    WHERE id=target_assessment;
+  INSERT INTO public.assessment_score_recompute_queue(assessment_id,requested_at,reason)
+    VALUES(target_assessment,now(),'control_register_link_changed')
+    ON CONFLICT(assessment_id) DO UPDATE
+      SET requested_at=excluded.requested_at,reason=excluded.reason;
+  RETURN NULL;
+END;
+$;
 DROP TRIGGER IF EXISTS control_register_links_bati_recompute ON public.assessment_control_register_links;
 CREATE TRIGGER control_register_links_bati_recompute
 AFTER INSERT OR UPDATE OR DELETE ON public.assessment_control_register_links
-FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_score_recompute();
+FOR EACH ROW EXECUTE FUNCTION public.enqueue_bati_link_recompute();
 
 -- A separate RPC enforces override justification inside the database transaction.
 CREATE OR REPLACE FUNCTION public.save_bati_operational_scoring_inputs(
