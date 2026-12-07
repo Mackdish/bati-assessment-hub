@@ -413,7 +413,8 @@ BEGIN
     RAISE EXCEPTION 'This sign-off stage has already been completed for the current result';
   END IF;
 
-  role_label := CASE target_step WHEN 1 THEN 'Assessor' WHEN 2 THEN 'Independent Reviewer'\n    WHEN 3 THEN 'Management Attestation' WHEN 4 THEN 'Board/Committee' END;
+  role_label := CASE target_step WHEN 1 THEN 'Assessor' WHEN 2 THEN 'Independent Reviewer'
+    WHEN 3 THEN 'Management Attestation' WHEN 4 THEN 'Board/Committee' END;
   INSERT INTO public.assessment_release_signoffs(
     assessment_id,step_order,signoff_type,signer_id,signer_role,attestation_text,
     snapshot_hash,result_snapshot,score_run_id,source_revision
