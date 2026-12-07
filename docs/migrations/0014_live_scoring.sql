@@ -34,32 +34,7 @@ UPDATE public.control_assessments ca
 SET evidence_id = NULL
 WHERE ca.evidence_id IS NOT NULL
   AND (
-    ca.evidence_id::text !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
-    OR NOT EXISTS (SELECT 1 FROM public.evidence_records er WHERE er.id::text = ca.evidence_id::text)
-  );
-UPDATE public.control_assessments ca
-SET evidence_id = NULL
-FROM public.assessments a, public.evidence_records er
-WHERE ca.assessment_id=a.id AND er.id::text=ca.evidence_id::text
-  AND (er.assessment_id IS DISTINCT FROM ca.assessment_id
-       OR er.organization_id IS DISTINCT FROM a.organization_id);
-ALTER TABLE public.control_assessments
-  ALTER COLUMN evidence_id TYPE uuid USING evidence_id::uuid;
-ALTER TABLE public.control_assessments
-  ADD CONSTRAINT control_assessments_evidence_id_fkey
-  FOREIGN KEY (evidence_id) REFERENCES public.evidence_records(id) ON DELETE SET NULL;
-
-CREATE OR REPLACE FUNCTION public.validate_control_assessment_evidence_link()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE
-  assessment_org uuid;
-  linked_evidence public.evidence_records%ROWTYPE;
-BEGIN
-  IF NEW.evidence_id IS NULL THEN RETURN NEW; END IF;
-  SELECT a.organization_id INTO assessment_org
-  FROM public.assessments a WHERE a.id = NEW.assessment_id;
-  IF assessment_org IS NULL THEN
-    RAISE EXCEPTION 'Assessment does not exist';
+    ca.evidence_id::text !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''Assessment does not exist';
   END IF;
   SELECT * INTO linked_evidence
   FROM public.evidence_records er
