@@ -68,6 +68,7 @@ DROP TRIGGER IF EXISTS seed_bati_release_roles_after_organisation_insert ON publ
 CREATE TRIGGER seed_bati_release_roles_after_organisation_insert
 AFTER INSERT ON public.organizations
 FOR EACH ROW EXECUTE FUNCTION public.seed_bati_release_roles_for_organisation();
+REVOKE ALL ON FUNCTION public.seed_bati_release_roles_for_organisation() FROM PUBLIC,anon,authenticated;
 
 CREATE TABLE IF NOT EXISTS public.assessment_release_signoffs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -220,6 +221,7 @@ DROP TRIGGER IF EXISTS assessments_release_invalidation ON public.assessments;
 CREATE TRIGGER assessments_release_invalidation
 AFTER UPDATE OF score_input_revision,latest_score_run_id ON public.assessments
 FOR EACH ROW EXECUTE FUNCTION public.invalidate_bati_release_signoffs();
+REVOKE ALL ON FUNCTION public.invalidate_bati_release_signoffs() FROM PUBLIC,anon,authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_bati_assessment_release_gate(_assessment_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public,extensions AS $$
