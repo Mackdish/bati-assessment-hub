@@ -143,12 +143,14 @@ CREATE INDEX IF NOT EXISTS assessment_oas_inputs_assessment_idx
   ON public.assessment_oas_inputs(assessment_id, component);
 ALTER TABLE public.assessment_oas_inputs ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE ON public.assessment_oas_inputs TO authenticated;
+DROP POLICY IF EXISTS assessment_oas_read ON public.assessment_oas_inputs;
 CREATE POLICY assessment_oas_read ON public.assessment_oas_inputs
   FOR SELECT TO authenticated USING (
     EXISTS (SELECT 1 FROM public.assessments a
       WHERE a.id=assessment_id AND public.has_org_permission(a.organization_id,'assessment.read')
         AND (a.lifecycle_status='Completed' OR public.has_org_permission(a.organization_id,'assessment.update')))
   );
+DROP POLICY IF EXISTS assessment_oas_insert ON public.assessment_oas_inputs;
 CREATE POLICY assessment_oas_insert ON public.assessment_oas_inputs
   FOR INSERT TO authenticated WITH CHECK (
     set_by=(select auth.uid()) AND EXISTS (
@@ -156,6 +158,7 @@ CREATE POLICY assessment_oas_insert ON public.assessment_oas_inputs
       WHERE a.id=assessment_id AND public.has_org_permission(a.organization_id,'assessment.update')
     )
   );
+DROP POLICY IF EXISTS assessment_oas_update ON public.assessment_oas_inputs;
 CREATE POLICY assessment_oas_update ON public.assessment_oas_inputs
   FOR UPDATE TO authenticated USING (
     EXISTS (SELECT 1 FROM public.assessments a
@@ -198,6 +201,7 @@ ALTER TABLE public.assessments
   REFERENCES public.assessment_score_runs(id) ON DELETE SET NULL;
 ALTER TABLE public.assessment_score_runs ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.assessment_score_runs TO authenticated;
+DROP POLICY IF EXISTS assessment_score_runs_read ON public.assessment_score_runs;
 CREATE POLICY assessment_score_runs_read ON public.assessment_score_runs
   FOR SELECT TO authenticated USING (
     EXISTS (SELECT 1 FROM public.assessments a
