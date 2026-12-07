@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Line, LineChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
-import type { DashboardRole } from '@/features/bati/model';
 import type { WorkspaceData } from '@/features/assessments/queries';
 import { sourceMethodology } from '@/features/assessments/model';
 import { simulateBati, type ProjectedControl } from '@/features/assessments/simulator';
@@ -13,7 +12,7 @@ type ScoreRun = {id:string;assessment_id:string;source_revision:number;computed_
 type Projection = {selected:boolean;controlScore:number;evidenceScore:number};
 type ProjectionMap = Record<string,Projection>;
 
-export function Phase5Workspace({data,role}:{data:WorkspaceData;role:DashboardRole}) {
+export function Phase5Workspace({data}:{data:WorkspaceData}) {
  const [organizationId,setOrganizationId]=useState(data.organizations[0]?.id??'');
  const [assessmentId,setAssessmentId]=useState('');
  const [projections,setProjections]=useState<ProjectionMap>({});
@@ -27,7 +26,8 @@ export function Phase5Workspace({data,role}:{data:WorkspaceData;role:DashboardRo
  const assessment=eligible.find(a=>a.id===assessmentId)??eligible[0];
  const controls=data.controls.filter(c=>c.methodology_version_id===assessment?.methodology_version_id);
  const evaluations=data.evaluations.filter(e=>e.assessment_id===assessment?.id);
- const selected:ProjectedControl[]=controls.filter(c=>projections[c.id]?.selected).map(c=>({controlId:c.id,controlScore:projections[c.id]!.controlScore,evidenceScore:projections[c.id]!.evidenceScore}));
+ const simulatableControls=controls.filter(c=>evaluations.some(row=>row.control_id===c.id&&row.applicability==='Yes'));
+ const selected:ProjectedControl[]=simulatableControls.filter(c=>projections[c.id]?.selected).map(c=>({controlId:c.id,controlScore:projections[c.id]!.controlScore,evidenceScore:projections[c.id]!.evidenceScore}));
 
  function buildInput():BatiScoreInput {
   if(!assessment)throw new Error('Select an assessment first.');
@@ -66,7 +66,7 @@ export function Phase5Workspace({data,role}:{data:WorkspaceData;role:DashboardRo
    <div className="max-w-xl"><label className="field">Assessment<select value={assessment?.id??''} onChange={e=>{setAssessmentId(e.target.value);setProjections({});setSimulation(null);}}><option value="">Choose an assessment</option>{eligible.map(a=><option key={a.id} value={a.id}>{a.reference} · {data.organizations.find(o=>o.id===a.organization_id)?.name??'Organisation'}</option>)}</select></label></div>
    {!assessment?<Empty title="No assessments available" description="An assessment with saved control responses is required."/>:<>
     <div className="table-scroll mt-5"><table className="data-table"><thead><tr><th>Select</th><th>Control</th><th>Current</th><th>Projected control</th><th>Projected evidence</th></tr></thead><tbody>
-     {controls.map(control=>{const evaluation=evaluations.find(row=>row.control_id===control.id);const current=projections[control.id]??{selected:false,controlScore:evaluation?.score??0,evidenceScore:Number(data.evidenceRecords.find(row=>row.id===evaluation?.evidence_id)?.evidence_score??0)};return <tr key={control.id}><td><input type="checkbox" aria-label={'Include '+control.control_id} checked={current.selected} onChange={e=>updateProjection(control.id,{selected:e.target.checked})}/></td><td><strong>{control.control_id}</strong><small className="block text-muted-foreground">{sourceMethodology.services.find(s=>s.id===control.service_id)?.name??'BATI control'}</small></td><td>{evaluation?.score??'—'} / 4</td><td><select aria-label={'Projected control score '+control.control_id} value={current.controlScore} onChange={e=>updateProjection(control.id,{controlScore:Number(e.target.value)})}>{[0,1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}</select></td><td><select aria-label={'Projected evidence score '+control.control_id} value={current.evidenceScore} onChange={e=>updateProjection(control.id,{evidenceScore:Number(e.target.value)})}>{[0,1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}</select></td></tr>})}
+     {simulatableControls.map(control=>{const evaluation=evaluations.find(row=>row.control_id===control.id);const current=projections[control.id]??{selected:false,controlScore:evaluation?.score??0,evidenceScore:Number(data.evidenceRecords.find(row=>row.id===evaluation?.evidence_id)?.evidence_score??0)};return <tr key={control.id}><td><input type="checkbox" aria-label={'Include '+control.control_id} checked={current.selected} onChange={e=>updateProjection(control.id,{selected:e.target.checked})}/></td><td><strong>{control.control_id}</strong><small className="block text-muted-foreground">{sourceMethodology.services.find(s=>s.id===control.service_id)?.name??'BATI control'}</small></td><td>{evaluation?.score??'—'} / 4</td><td><select aria-label={'Projected control score '+control.control_id} value={current.controlScore} onChange={e=>updateProjection(control.id,{controlScore:Number(e.target.value)})}>{[0,1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}</select></td><td><select aria-label={'Projected evidence score '+control.control_id} value={current.evidenceScore} onChange={e=>updateProjection(control.id,{evidenceScore:Number(e.target.value)})}>{[0,1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}</select></td></tr>})}
     </tbody></table></div>
     <div className="flex items-center justify-between gap-3 mt-4"><span className="text-sm text-muted-foreground">{selected.length} controls selected</span><Button onClick={runSimulation} disabled={!selected.length}>Run simulation</Button></div>
     {simulationError&&<p role="alert" className="form-error mt-3">{simulationError}</p>}
