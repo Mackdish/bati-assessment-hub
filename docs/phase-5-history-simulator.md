@@ -19,4 +19,4 @@ Only currently applicable controls with an assessment response can be selected. 
 - `src/features/assessments/phase5.test.ts` verifies that only READY releases with a current score run/revision enter history.
 - `src/features/assessments/simulator.test.ts` verifies projected uplift, unchanged source inputs, operation against deeply frozen assessment data, synthetic evidence isolation, and validation of duplicate/out-of-range projections.
 
-Run `bun test src/features/assessments/phase5.test.ts src/features/assessments/simulator.test.ts` and `bun run build` before merging. No database migration is required for Phase 5.
+Run `bun run test -- src/features/assessments/phase5.test.ts src/features/assessments/simulator.test.ts` and `bun run build` before merging. No database migration is required for Phase 5.
