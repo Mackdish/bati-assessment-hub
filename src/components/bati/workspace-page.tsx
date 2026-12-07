@@ -14,6 +14,7 @@ import { OrganisationAccessManagement } from './organisation-access-management';
 import { OperationalWorkspace } from './operational-workspace';
 import { PlatformAdminWorkspace } from './platform-admin-workspace';
 import { AssessorManagement } from './assessor-management';
+import { Phase5Workspace } from './phase5-workspace';
 
 const operationalSections = ['evidence','ai-inventory','model-register','vendors','incidents','remediation','regulations','reports'];
 const platformAdminSections = ['configuration','users','audit-logs','settings'];
@@ -28,7 +29,7 @@ export function WorkspacePage({ role, section, demo, name, rows, assessmentData 
     section === 'users' && !demo && role === 'client' && organizations[0] ? <OrganisationAccessManagement organizations={organizations.map(org=>({id:org.id,name:org.name}))}/> :
     !demo && role === 'admin' && platformAdminSections.includes(section) ? <PlatformAdminWorkspace section={section as 'configuration'|'users'|'audit-logs'|'settings'}/> :
     !demo && role === 'admin' && section === 'assessors' ? <AssessorManagement/> :
-    section === 'assessments' ? <>
+    section === 'history' || section === 'simulator' ? (!assessmentData ? <Empty title="History unavailable" description="Assessment history data could not be loaded."/> : <Phase5Workspace data={assessmentData} role={role}/>) : section === 'assessments' ? <>
       {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
       <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
     </> : section === 'control-library' ? <ControlLibrary controls={sourceMethodology.controls} services={sourceMethodology.services}/> : section === 'dashboard' ? <Dashboard role={role} rows={organizations}/> : !demo && operationalSections.includes(section) ? <OperationalWorkspace section={section} organizations={organizations.map(org=>({id:org.id,name:org.name}))} role={role}/> : <>
