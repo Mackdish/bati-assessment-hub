@@ -33,5 +33,5 @@ WHERE NOT tgisinternal
 
 SELECT conname,pg_get_constraintdef(oid) AS constraint_definition
 FROM pg_constraint
-WHERE conrelid='public.assessment_release_signoffs'::regclass
+WHERE conrelid = to_regclass('public.assessment_release_signoffs')
 ORDER BY conname;
