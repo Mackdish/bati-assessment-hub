@@ -1,6 +1,6 @@
 export type IssuedAssessmentRow = {
   assessment: { id:string; organization_id:string; latest_score_run_id:string|null; score_input_revision:number; reference_date?:string|null; reference?:string; period?:string };
-  run: { id:string; assessment_id:string; source_revision:number; final_score:number; [key:string]:unknown };
+  run: { id:string; assessment_id:string; source_revision:number; final_score:number; service_scores:Array<any>; dimension_scores:Array<any>; [key:string]:unknown };
 };
 
 export function selectIssuedAssessments(
