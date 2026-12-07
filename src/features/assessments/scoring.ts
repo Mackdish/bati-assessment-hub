@@ -104,7 +104,8 @@ export function computeBati(input:BatiScoreInput):BatiScore|null {
     !['closed','resolved'].includes((incident.status??'').toLowerCase()) &&
     !incident.containment_deadline
   );
-  const incidentGateControls=[...new Set(openCriticalIncidents.flatMap(incident=>incident.control_ids??[]))];
+  const controlCodeById=new Map(input.controls.map(c=>[c.id,c.control_id]));
+  const incidentGateControls=[...new Set(openCriticalIncidents.flatMap(incident=>(incident.control_ids??[]).map(id=>controlCodeById.get(id)??id)))];
   for(const c of applicable){
     const e=evaluationByControl.get(c.id);
     if(!c.critical||!e) continue;
