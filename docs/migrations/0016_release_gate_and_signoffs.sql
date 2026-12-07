@@ -3,7 +3,7 @@
 
 BEGIN;
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE SCHEMA IF NOT EXISTS extensions;\nCREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 -- Add granular organisation permissions for the four sign-off responsibilities.
 CREATE OR REPLACE FUNCTION public.create_organisation_role(
@@ -35,7 +35,7 @@ BEGIN
   RETURN new_id;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.create_organisation_role(uuid,text,text,text[]) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.create_organisation_role(uuid,text,text,text,text[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_organisation_role(uuid,text,text,text[]) TO authenticated;
 
 INSERT INTO public.organization_roles(organization_id,name,slug,description,permissions,is_system)
