@@ -63,7 +63,7 @@ BEGIN
   ON CONFLICT (organization_id,slug) DO NOTHING;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS seed_bati_release_roles_after_organisation_insert ON public.organizations;
 CREATE TRIGGER seed_bati_release_roles_after_organisation_insert
 AFTER INSERT ON public.organizations
