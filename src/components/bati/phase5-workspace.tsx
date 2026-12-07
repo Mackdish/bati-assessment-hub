@@ -5,6 +5,7 @@ import type { DashboardRole } from '@/features/bati/model';
 import type { WorkspaceData } from '@/features/assessments/queries';
 import { sourceMethodology } from '@/features/assessments/model';
 import { simulateBati, type ProjectedControl } from '@/features/assessments/simulator';
+import { selectIssuedAssessments } from '@/features/assessments/phase5';
 import type { BatiScoreInput } from '@/features/assessments/scoring';
 import { Panel, Empty } from './primitives';
 
@@ -18,15 +19,7 @@ export function Phase5Workspace({data,role}:{data:WorkspaceData;role:DashboardRo
  const [projections,setProjections]=useState<ProjectionMap>({});
  const [simulation,setSimulation]=useState<ReturnType<typeof simulateBati>|null>(null);
  const [simulationError,setSimulationError]=useState('');
- const issued=useMemo(()=>{
-  const ready=new Set((data.releaseGates??[]).filter((gate:any)=>gate?.release_status==='READY').map((gate:any)=>gate.assessment_id));
-  return data.assessments.flatMap((assessment:any)=>{
-   if(!ready.has(assessment.id)||!assessment.latest_score_run_id)return [];
-   const run=(data.scoreRuns as ScoreRun[]).find(row=>row.id===assessment.latest_score_run_id);
-   if(!run||Number(run.source_revision)!==Number(assessment.score_input_revision))return [];
-   return [{assessment,run}];
-  });
- },[data.assessments,data.releaseGates,data.scoreRuns]);
+ const issued=useMemo(()=>selectIssuedAssessments(data.assessments,data.releaseGates??[],data.scoreRuns),[data.assessments,data.releaseGates,data.scoreRuns]);
  const history=issued.filter(item=>item.assessment.organization_id===organizationId).sort((a,b)=>String(a.assessment.reference_date??'').localeCompare(String(b.assessment.reference_date??'')));
  const latest=history.at(-1),previous=history.at(-2);
  const chartRows=history.map(({assessment,run})=>({date:assessment.reference_date??assessment.period,reference:assessment.reference,score:Number(run.final_score)}));
