@@ -4,7 +4,7 @@ import type { BatiScoreInput } from './scoring';
 import { simulateBati } from './simulator';
 
 function fixture(): BatiScoreInput {
-  const controls = sourceMethodology.controls;
+  const controls = sourceMethodology.controls.map((control) => ({ ...control }));
   return {
     assessment: { id: 'assessment-1', sector: 'Enterprise', methodology_version_id: sourceMethodology.version.id, reference_date: '2026-12-01' },
     controls,
@@ -33,7 +33,22 @@ function fixture(): BatiScoreInput {
   };
 }
 
+function deepFreeze<T>(value:T):T {
+  if(value && typeof value==='object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value as Record<string,unknown>).forEach(child=>deepFreeze(child));
+  }
+  return value;
+}
+
 describe('BATI remediation simulator', () => {
+  it('works with frozen source records, proving it does not mutate the supplied assessment data', () => {
+    const source=deepFreeze(fixture());
+    const result=simulateBati(source,[{controlId:source.controls[0]!.id,controlScore:4,evidenceScore:4}]);
+    expect(result.after.final).toBeGreaterThan(result.before.final);
+    expect(Object.isFrozen(source.evaluations)).toBe(true);
+    expect(Object.isFrozen(source.evidence)).toBe(true);
+  });
   it('computes projections on copies and never mutates any source input', () => {
     const source = fixture();
     const before = JSON.stringify(source);
