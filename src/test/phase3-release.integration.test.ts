@@ -26,10 +26,10 @@ async function signIn(key:string,email:string,password:string){
 }
 const db=(key:string)=>clients[key]!;
 async function sign(key:string,type:'assessor'|'independent_reviewer'|'management_attestation'|'board_committee'){
- return db(key).rpc('sign_bati_assessment_release',{_assessment_id:env.assessmentId,_signoff_type:type,_attestation_text:\`I attest to the BATI result snapshot as the authorised \${type.replaceAll('_',' ')} signer.\`});
+ return (db(key) as any).rpc('sign_bati_assessment_release',{_assessment_id:env.assessmentId,_signoff_type:type,_attestation_text:\`I attest to the BATI result snapshot as the authorised \${type.replaceAll('_',' ')} signer.\`});
 }
 async function gate(key='assessor'){
- return db(key).rpc('get_bati_assessment_release_gate',{_assessment_id:env.assessmentId});
+ return (db(key) as any).rpc('get_bati_assessment_release_gate',{_assessment_id:env.assessmentId});
 }
 beforeAll(async()=>{
  if(!configured)return;
