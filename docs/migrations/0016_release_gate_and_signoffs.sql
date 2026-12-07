@@ -258,6 +258,14 @@ BEGIN
   IF NOT public.has_org_permission(target_org,'assessment.read') THEN
     RAISE EXCEPTION 'Assessment read permission required';
   END IF;
+  IF target_lifecycle<>'Completed' AND NOT (
+    public.has_org_permission(target_org,'assessment.update')
+    OR public.has_org_permission(target_org,'assessment.review')
+    OR public.has_org_permission(target_org,'assessment.attest')
+    OR public.has_org_permission(target_org,'assessment.board_signoff')
+  ) THEN
+    RAISE EXCEPTION 'Formal release workflow is available to clients after assessment completion';
+  END IF;
 
   snapshot := public.bati_assessment_result_snapshot(_assessment_id);
   IF snapshot IS NOT NULL THEN
@@ -268,9 +276,10 @@ BEGIN
 
   SELECT count(*) FILTER (WHERE COALESCE(ca.applicability,c.applicable_status)='Yes'),
          count(*) FILTER (WHERE COALESCE(ca.applicability,c.applicable_status)='Yes'
-           AND ca.evidence_id IS NOT NULL
-           AND EXISTS (SELECT 1 FROM public.evidence_records er
+           AND ((ca.evidence_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.evidence_records er
              WHERE er.id=ca.evidence_id AND er.assessment_id=_assessment_id))
+             OR EXISTS (SELECT 1 FROM public.evidence_records er
+               WHERE er.assessment_id=_assessment_id AND er.control_id=c.id)))
     INTO applicable_count,evidence_count
   FROM public.controls c
   LEFT JOIN public.control_assessments ca
