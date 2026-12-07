@@ -12,7 +12,7 @@ The simulator uses the same pure `computeBati` function as live scoring. The sel
 
 The Phase 5 page uses a dedicated read-only data loader that reads stored release states directly; it does not call the release-gate RPC, which also evaluates and writes release state. The simulator module has no Supabase client, server function, mutation callback or persistence operation. It does not invoke the score persistence RPC, update control responses, create evidence records, append score runs, or change release state. Projected evidence for a control without a linked evidence row is represented by a simulation-only in-memory record.
 
-Only currently applicable controls with an assessment response can be selected. All four OAS inputs must already be saved; OAS values and operational incidents are held constant during a control/evidence projection.
+Only currently applicable controls with an assessment response can be selected. All four effective OAS inputs must be available; operational-register-derived monitoring, incident and remediation values are resolved the same way as live scoring, while management OAS must be saved. OAS values and operational incidents are held constant during a control/evidence projection.
 
 ## Tests
 
