@@ -47,6 +47,12 @@ describe('BATI formal release gate',()=>{
     expect(result.checks.every(item=>item.status==='PASS')).toBe(true);
     expect(result.releaseStatus).toBe('READY');
   });
+  it('blocks release if the reviewer signature is from the assessor',()=>{
+    const samePerson=[signed(1,'same-user'),signed(2,'same-user'),signed(3,'manager'),signed(4,'board')];
+    const result=buildReleaseGate({snapshotHash:hash,evidenceCoverage:90,gateCap:100,signoffs:samePerson});
+    expect(result.checks.find(item=>item.key==='independent_reviewer_signoff_2')?.status).toBe('BLOCK');
+    expect(result.releaseStatus).toBe('NOT READY FOR FORMAL ISSUE');
+  });
   it('rejects sign-offs tied to an older result hash',()=>{
     const result=buildReleaseGate({snapshotHash:hash,evidenceCoverage:90,gateCap:100,signoffs:[{...signed(1,'assessor'),snapshot_hash:'b'.repeat(64)}]});
     expect(result.checks.find(item=>item.key==='assessor_signoff_1')?.status).toBe('BLOCK');
