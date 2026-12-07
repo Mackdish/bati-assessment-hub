@@ -22,7 +22,7 @@ export function Phase5Workspace({data}:{data:WorkspaceData}) {
  const latest=history.at(-1),previous=history.at(-2);
  const chartRows=history.map(({assessment,run})=>({date:assessment.reference_date??assessment.period,reference:assessment.reference,score:Number(run.final_score)}));
  const eligible=data.assessments.filter((a:any)=>a.lifecycle_status!=='Draft'&&a.lifecycle_status!=='Closed');
- const assessment=(eligible.find(a=>a.id===assessmentId)??eligible[0]) as (typeof data.assessments[number] & {reference_date:string|null;testing_reliability?:number|null})|undefined;
+ const assessment:any=eligible.find(a=>a.id===assessmentId)??eligible[0];
  const controls=data.controls.filter(c=>c.methodology_version_id===assessment?.methodology_version_id);
  const evaluations=data.evaluations.filter(e=>e.assessment_id===assessment?.id);
  const simulatableControls=controls.filter(c=>evaluations.some(row=>row.control_id===c.id&&row.applicability==='Yes'));
