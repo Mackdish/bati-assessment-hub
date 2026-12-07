@@ -12,7 +12,7 @@ export function selectIssuedAssessments(
   return assessments.flatMap(assessment=>{
     if(!readyIds.has(assessment.id)||!assessment.latest_score_run_id)return [];
     const run=scoreRuns.find(row=>row.id===assessment.latest_score_run_id);
-    if(!run||Number(run.assessment_id)!==undefined&&run.assessment_id!==assessment.id)return [];
+    if(!run||(run.assessment_id&&run.assessment_id!==assessment.id))return [];
     if(Number(run.source_revision)!==Number(assessment.score_input_revision))return [];
     return [{assessment,run}];
   });
