@@ -131,7 +131,7 @@ export const getPhase5Workspace=createServerFn({method:'GET'}).middleware([requi
   const rows:T[]=[];
   for(let from=0;;from+=1000){const result=await read(from,from+999);if(result.error)throw new Error(result.error.message);const page=result.data??[];rows.push(...page);if(page.length<1000)return rows;}
  }
- const [assessments,organizations,controls,evaluations,oasInputs,scoreRuns,evidenceRecords,incidents,registerLinks]=await Promise.all([
+ const [assessments,organizations,controls,evaluations,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,models,registerLinks]=await Promise.all([
   all((from,to)=>(context.supabase as any).from('assessments').select('*').order('created_at',{ascending:false}).order('id').range(from,to)),
   all((from,to)=>context.supabase.from('organizations').select('*').order('name').order('id').range(from,to)),
   all((from,to)=>context.supabase.from('controls').select('*').order('position').order('id').range(from,to)),
@@ -140,8 +140,11 @@ export const getPhase5Workspace=createServerFn({method:'GET'}).middleware([requi
   all((from,to)=>(context.supabase as any).from('assessment_score_runs').select('*').order('computed_at',{ascending:false}).order('id').range(from,to)),
   all((from,to)=>(context.supabase as any).from('evidence_records').select('id,organization_id,assessment_id,control_id,reference,title,evidence_score,review_date').order('updated_at',{ascending:false}).range(from,to)),
   all((from,to)=>(context.supabase as any).from('incidents').select('*').order('updated_at',{ascending:false}).range(from,to)),
+  all((from,to)=>(context.supabase as any).from('remediation_actions').select('*').order('updated_at',{ascending:false}).range(from,to)),
+  all((from,to)=>(context.supabase as any).from('model_registry').select('*').order('updated_at',{ascending:false}).range(from,to)),
   all((from,to)=>(context.supabase as any).from('assessment_control_register_links').select('*').order('created_at',{ascending:false}).range(from,to)),
  ]);
  const releaseStates=await all((from,to)=>(context.supabase as any).from('assessment_release_states').select('assessment_id,release_status,snapshot_hash').order('assessment_id').range(from,to));
- return {assessments,organizations,controls,evaluations,oasInputs,scoreRuns,evidenceRecords,incidents,registerLinks,releaseStates};
+ const oasSuggestions=assessments.map((assessment:any)=>({assessment_id:assessment.id,...deriveOperationalOas({models:models.filter((row:any)=>row.organization_id===assessment.organization_id),incidents:incidents.filter((row:any)=>row.organization_id===assessment.organization_id),remediations:remediations.filter((row:any)=>row.organization_id===assessment.organization_id)})}));
+ return {assessments,organizations,controls,evaluations,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,models,registerLinks,releaseStates,oasSuggestions};
 });
