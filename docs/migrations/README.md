@@ -49,3 +49,8 @@ After applying the migration, configure the seeded golden-scenario assessment an
 Apply `0015_operational_inputs_and_linkage.sql` after `0014_live_scoring.sql`. It adds incident containment deadlines and closure dates, remediation closure evidence, model monitoring status, assessment-scoped control links to the operational registers, auditable OAS suggestions/overrides, and persistence of critical incidents in immutable score history.
 
 The migration's OAS save RPC independently recalculates the three live recommendations from the organisation's current registers and rejects stale/forged suggestions. A changed recommendation must be marked as an override and include a separate justification. Run `verify_0015_operational_inputs_and_linkage.sql` after applying the migration to confirm the new columns, RPCs, RLS and restricted direct-write privileges. See `docs/phase-2-operational-linkage.md` for the derivation rules and operational workflow.
+
+
+## Formal release gate and sign-offs
+
+Apply `0016_release_gate_and_signoffs.sql` after Phase 2. It adds the four ordered sign-off stages, signer permissions, result-snapshot hashes, a seven-condition release gate, invalidation/audit history, and read-only verification at `verify_0016_release_gate_and_signoffs.sql`. See `docs/phase-3-release-gate.md` for the stage permissions, release conditions and test instructions.
