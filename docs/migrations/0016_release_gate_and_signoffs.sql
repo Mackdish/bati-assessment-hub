@@ -3,7 +3,8 @@
 
 BEGIN;
 
-CREATE SCHEMA IF NOT EXISTS extensions;\nCREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 -- Add granular organisation permissions for the four sign-off responsibilities.
 CREATE OR REPLACE FUNCTION public.create_organisation_role(
@@ -201,7 +202,7 @@ AFTER UPDATE OF score_input_revision,latest_score_run_id ON public.assessments
 FOR EACH ROW EXECUTE FUNCTION public.invalidate_bati_release_signoffs();
 
 CREATE OR REPLACE FUNCTION public.get_bati_assessment_release_gate(_assessment_id uuid)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public,extensions AS $
 DECLARE
   target_org uuid;
   target_revision bigint;
@@ -340,7 +341,7 @@ GRANT EXECUTE ON FUNCTION public.get_bati_assessment_release_gate(uuid) TO authe
 
 CREATE OR REPLACE FUNCTION public.sign_bati_assessment_release(
   _assessment_id uuid,_signoff_type text,_attestation_text text
-) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public,extensions AS $
 DECLARE
   target_org uuid;
   target_revision bigint;
