@@ -17,7 +17,7 @@ export function Phase5Workspace({data}:{data:Phase5WorkspaceData}) {
  const [projections,setProjections]=useState<ProjectionMap>({});
  const [simulation,setSimulation]=useState<ReturnType<typeof simulateBati>|null>(null);
  const [simulationError,setSimulationError]=useState('');
- const issued=useMemo(()=>selectIssuedAssessments(data.assessments,data.releaseGates??[],data.scoreRuns),[data.assessments,data.releaseGates,data.scoreRuns]);
+ const issued=useMemo(()=>selectIssuedAssessments(data.assessments,data.releaseStates??[],data.scoreRuns),[data.assessments,data.releaseStates,data.scoreRuns]);
  const history=issued.filter(item=>item.assessment.organization_id===organizationId).sort((a,b)=>String(a.assessment.reference_date??'').localeCompare(String(b.assessment.reference_date??'')));
  const latest=history.at(-1),previous=history.at(-2);
  const chartRows=history.map(({assessment,run})=>({date:assessment.reference_date??assessment.period,reference:assessment.reference,score:Number(run.final_score)}));
