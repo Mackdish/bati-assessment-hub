@@ -34,7 +34,7 @@ export function buildReleaseGate(input:ReleaseGateInput){
     {key:'assessment_scored',label:'Assessment scored',status:input.snapshotHash?'PASS':'BLOCK',detail:input.snapshotHash?'A current score snapshot is available.':'Score the assessment and persist the latest result.',fixTarget:'results'},
     {key:'evidence_coverage',label:'Evidence coverage ≥ 75%',status:input.evidenceCoverage>=75?'PASS':'BLOCK',detail:`${input.evidenceCoverage.toFixed(2)}% of applicable controls have linked evidence.`,fixTarget:'evidence'},
     {key:'no_critical_gate_cap',label:'No critical gate cap',status:input.snapshotHash&&input.gateCap!==null&&input.gateCap>=100?'PASS':'BLOCK',detail:input.gateCap!==null&&input.gateCap<100?'A scoring gate cap is active.':'No scoring gate cap is active.',fixTarget:'results'},
-    ...releaseSteps.map(step=>({key:`${step.type}_${step.order}`,label:`${step.label} sign-off`,status:has(step.order)?'PASS' as const:'BLOCK' as const,detail:has(step.order)?'Signed against the current result snapshot.':`${step.label} must sign the current result snapshot.`,fixTarget:'release-signoffs' as const})),
+    ...releaseSteps.map(step=>({key:`${step.type}_signoff_${step.order}`,label:`${step.label} sign-off`,status:has(step.order)?'PASS' as const:'BLOCK' as const,detail:has(step.order)?'Signed against the current result snapshot.':`${step.label} must sign the current result snapshot.`,fixTarget:'release-signoffs' as const})),
   ];
   return {checks,releaseStatus:checks.every(check=>check.status==='PASS')?'READY' as const:'NOT READY FOR FORMAL ISSUE' as const,signoffs:valid};
 }
