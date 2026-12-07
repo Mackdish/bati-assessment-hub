@@ -266,6 +266,22 @@ BEGIN
     OR public.has_org_permission(target_org,'assessment.review')
     OR public.has_org_permission(target_org,'assessment.attest')
     OR public.has_org_permission(target_org,'assessment.board_signoff');
+  IF NOT can_view_signoff_details THEN
+    RETURN jsonb_build_object(
+      'assessment_id',_assessment_id,'release_status','NOT READY FOR FORMAL ISSUE',
+      'snapshot_hash',NULL,'evidence_coverage',0,
+      'checks',jsonb_build_array(
+        jsonb_build_object('key','assessment_scored','label','Assessment scored','status','BLOCK','detail','Release details become available after assessment completion.','fix_target','results'),
+        jsonb_build_object('key','evidence_coverage','label','Evidence coverage ≥ 75%','status','BLOCK','detail','Release details become available after assessment completion.','fix_target','evidence'),
+        jsonb_build_object('key','no_critical_gate_cap','label','No critical gate cap','status','BLOCK','detail','Release details become available after assessment completion.','fix_target','results'),
+        jsonb_build_object('key','assessor_signoff','label','Assessor sign-off','status','BLOCK','detail','Release details become available after assessment completion.','fix_target','release-signoffs'),
+        jsonb_build_object('key','independent_reviewer_signoff','label','Independent reviewer sign-off','status','BLOCK','detail','Release details become available after assessment completion.','fix_target','release-signoffs'),
+        jsonb_build_object('key','management_attestation','label','Management attestation','status','BLOCK','detail','Release details become available after assessment completion.','fix_target','release-signoffs'),
+        jsonb_build_object('key','board_committee_signoff','label','Board/Committee sign-off','status','BLOCK','detail','Release details become available after assessment completion.','fix_target','release-signoffs')
+      ),
+      'signoffs','[]'::jsonb,'next_signoff_type',NULL,'can_sign_next',false,'lifecycle_status',target_lifecycle
+    );
+  END IF;
 
   snapshot := public.bati_assessment_result_snapshot(_assessment_id);
   IF snapshot IS NOT NULL THEN
