@@ -22,7 +22,8 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
  const rows=useMemo(()=>data.oasInputs.filter((row:any)=>row.assessment_id===assessment.id),[data.oasInputs,assessment.id]);
  const currentRunId=assessment.latest_score_run_id??null;
  const latest=useMemo(()=>currentRunId?data.scoreRuns.find((row:any)=>row.id===currentRunId&&row.assessment_id===assessment.id) as any:undefined, [data.scoreRuns,assessment.id,currentRunId]);
- const suggestions=(data as any).oasSuggestions?.find((item:any)=>item.assessment_id===assessment.id);\n const releaseGate=(data as any).releaseGates?.find((item:any)=>item.assessment_id===assessment.id);
+ const suggestions=(data as any).oasSuggestions?.find((item:any)=>item.assessment_id===assessment.id);
+ const releaseGate=(data as any).releaseGates?.find((item:any)=>item.assessment_id===assessment.id);
  const initial=useMemo(()=>Object.fromEntries(definitions.map(d=>{
   const row=rows.find((r:any)=>r.component===d.component);
   const suggestion=suggestions?.[d.component];
@@ -61,7 +62,7 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
   }catch(e){setError(e instanceof Error?e.message:'Unable to save scoring inputs.');}
   finally{setBusy(false);}
  }
- return <section className="mb-6 space-y-5" aria-label="BATI scoring and results">
+ return <section id="results" className="mb-6 space-y-5" aria-label="BATI scoring and results">
   {canEdit&&<div className="rounded-lg border bg-card p-5">
    <div className="mb-4"><h2 className="text-lg font-semibold">Operational assurance inputs</h2><p className="text-sm text-muted-foreground">Score each component from 0 to 100 and record the evidence-based justification. Weights follow BATI v1.2.</p></div>
    <form className="space-y-4" onSubmit={submit}>
@@ -105,7 +106,8 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
    <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">What blocks a higher score?</h3>{Array.isArray(latest.blockers)&&latest.blockers.length>0?<ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{latest.blockers.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>:<p className="mt-2 text-sm text-muted-foreground">No blocking issues were identified by the current scoring rules.</p>}</div>
    {data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id&&row.id!==currentRunId).length>0&&<div className="rounded-lg border bg-card p-4"><h3 className="mb-3 font-semibold">Score history</h3><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Computed</th><th className="p-2">Final score</th><th className="p-2">Trust level</th><th className="p-2">Confidence</th></tr></thead><tbody>{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id&&row.id!==currentRunId).sort((a:any,b:any)=>new Date(b.computed_at).getTime()-new Date(a.computed_at).getTime()).map((row:any)=><tr className="border-b" key={row.id}><td className="p-2">{new Date(row.computed_at).toLocaleString()}</td><td className="p-2">{row.final_score}</td><td className="p-2">{row.trust_level}</td><td className="p-2">{row.confidence} · {row.confidence_level}</td></tr>)}</tbody></table></div></div>}
   </div>:<div className="rounded-lg border bg-card p-5"><h2 className="font-semibold">BATI assessment results</h2><p className="mt-2 text-sm text-muted-foreground">Not yet scored. A score will appear after control evaluations and all four justified OAS inputs are available.</p>{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id).length>0&&<div className="mt-4"><h3 className="font-medium">Previous score history</h3><ul className="mt-2 space-y-2 text-sm">{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id).sort((a:any,b:any)=>new Date(b.computed_at).getTime()-new Date(a.computed_at).getTime()).map((row:any)=><li key={row.id} className="flex flex-wrap justify-between gap-2"><span>{new Date(row.computed_at).toLocaleString()}</span><span>{row.final_score} · {row.trust_level}</span></li>)}</ul></div>}</div>}
-  {releaseGate&&<ReleaseGatePanel gate={releaseGate} assessment={assessment} role={role}/> }\n </section>;
+  {releaseGate&&<ReleaseGatePanel gate={releaseGate} assessment={assessment} role={role}/> }
+ </section>;
 }
 function Metric({label,value}:{label:string;value:string|number|null|undefined}){return <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-xl font-semibold">{value??'—'}</p></div>}
 
