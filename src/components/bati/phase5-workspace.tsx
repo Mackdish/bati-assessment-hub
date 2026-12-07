@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Line, LineChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
-import type { WorkspaceData } from '@/features/assessments/queries';
+import type { Phase5WorkspaceData } from '@/features/assessments/queries';
 import { sourceMethodology } from '@/features/assessments/model';
 import { simulateBati, type ProjectedControl } from '@/features/assessments/simulator';
 import { selectIssuedAssessments } from '@/features/assessments/phase5';
@@ -11,7 +11,7 @@ import { Panel, Empty } from './primitives';
 type Projection = {selected:boolean;controlScore:number;evidenceScore:number};
 type ProjectionMap = Record<string,Projection>;
 
-export function Phase5Workspace({data}:{data:WorkspaceData}) {
+export function Phase5Workspace({data}:{data:Phase5WorkspaceData}) {
  const [organizationId,setOrganizationId]=useState(data.organizations[0]?.id??'');
  const [assessmentId,setAssessmentId]=useState('');
  const [projections,setProjections]=useState<ProjectionMap>({});
