@@ -30,6 +30,11 @@ WHERE evidence_reference_legacy IS NULL;
 ALTER TABLE public.control_assessments
   ALTER COLUMN evidence_id DROP DEFAULT,
   ALTER COLUMN evidence_id DROP NOT NULL;
+
+-- The existing guard trigger depends on evidence_id's current data type.
+-- Remove it before cleanup and the text-to-UUID conversion; it is recreated below.
+DROP TRIGGER IF EXISTS control_assessment_evidence_link_guard ON public.control_assessments;
+
 UPDATE public.control_assessments ca
 SET evidence_id = NULL
 WHERE ca.evidence_id IS NOT NULL
