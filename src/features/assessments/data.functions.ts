@@ -142,10 +142,6 @@ export const getPhase5Workspace=createServerFn({method:'GET'}).middleware([requi
   all((from,to)=>(context.supabase as any).from('incidents').select('*').order('updated_at',{ascending:false}).range(from,to)),
   all((from,to)=>(context.supabase as any).from('assessment_control_register_links').select('*').order('created_at',{ascending:false}).range(from,to)),
  ]);
- const releaseGates=await Promise.all(assessments.map(async(assessment:any)=>{
-  const result=await (context.supabase as any).rpc('get_bati_assessment_release_gate',{_assessment_id:assessment.id});
-  if(result.error)throw new Error(result.error.message);
-  return result.data;
- }));
- return {assessments,organizations,controls,evaluations,oasInputs,scoreRuns,evidenceRecords,incidents,registerLinks,releaseGates};
+ const releaseStates=await all((from,to)=>(context.supabase as any).from('assessment_release_states').select('assessment_id,release_status,snapshot_hash').order('assessment_id').range(from,to));
+ return {assessments,organizations,controls,evaluations,oasInputs,scoreRuns,evidenceRecords,incidents,registerLinks,releaseStates};
 });
