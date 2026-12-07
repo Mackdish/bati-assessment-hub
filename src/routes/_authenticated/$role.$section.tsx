@@ -32,11 +32,11 @@ function LiveWorkspace() {
     return {id:organization.id, name:organization.name, sector:organization.sector, country:organization.country, status:assessment?.status ?? 'Pending', progress:assessment?.progress ?? 0, assessor:'Not displayed', initials:organization.name.slice(0,2).toUpperCase(), score, activity:new Date(organization.updated_at).toLocaleDateString(), is_demo:organization.is_demo};
   });
   const name=data.profile?.display_name || 'My account';
-  if(section==='assessments')return <LiveAssessments role={role} rows={rows} name={name}/>;
+  if(['assessments','history','simulator'].includes(section))return <LiveAssessments role={role} rows={rows} name={name} section={section}/>;
   return <WorkspacePage role={role} section={section} demo={false} rows={rows} name={name}/>;
 }
 
-function LiveAssessments({role,rows,name}:{role:DashboardRole;rows:OrganizationRow[];name:string}){
+function LiveAssessments({role,rows,name,section}:{role:DashboardRole;rows:OrganizationRow[];name:string;section:string}){
   const {data}=useSuspenseQuery(assessmentWorkspaceQuery);
-  return <WorkspacePage role={role} section="assessments" demo={false} rows={rows} name={name} assessmentData={data}/>;
+  return <WorkspacePage role={role} section={section} demo={false} rows={rows} name={name} assessmentData={data}/>;
 }
