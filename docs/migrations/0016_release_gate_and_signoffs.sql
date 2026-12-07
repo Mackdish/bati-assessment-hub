@@ -288,11 +288,14 @@ BEGIN
       AND snapshot_hash=snapshot_digest ORDER BY signed_at DESC LIMIT 1;
   SELECT
     COALESCE(bool_or(step_order=1 AND status='SIGNED' AND snapshot_hash=snapshot_digest),false),
-    COALESCE(bool_or(step_order=2 AND status='SIGNED' AND snapshot_hash=snapshot_digest),false),
+    COALESCE(bool_or(step_order=2 AND status='SIGNED' AND snapshot_hash=snapshot_digest AND signer_id IS DISTINCT FROM assessor_signer),false),
     COALESCE(bool_or(step_order=3 AND status='SIGNED' AND snapshot_hash=snapshot_digest),false),
     COALESCE(bool_or(step_order=4 AND status='SIGNED' AND snapshot_hash=snapshot_digest),false)
   INTO assessor_pass,reviewer_pass,management_pass,board_pass
   FROM public.assessment_release_signoffs WHERE assessment_id=_assessment_id;
+  reviewer_pass := reviewer_pass AND assessor_pass;
+  management_pass := management_pass AND reviewer_pass AND assessor_pass;
+  board_pass := board_pass AND management_pass AND reviewer_pass AND assessor_pass;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'id',s.id,'step_order',s.step_order,'signoff_type',s.signoff_type,'signer_id',s.signer_id,
@@ -383,8 +386,9 @@ BEGIN
   required_permission := CASE target_step WHEN 1 THEN 'assessment.update' WHEN 2 THEN 'assessment.review'
     WHEN 3 THEN 'assessment.attest' WHEN 4 THEN 'assessment.board_signoff' ELSE NULL END;
   IF target_step IS NULL THEN RAISE EXCEPTION 'Unknown sign-off stage'; END IF;
-  IF NOT public.has_org_permission(target_org,required_permission) THEN
-    RAISE EXCEPTION 'You do not have the organisation permission required for this sign-off';
+  IF NOT public.has_org_permission(target_org,'assessment.read')
+     OR NOT public.has_org_permission(target_org,required_permission) THEN
+    RAISE EXCEPTION 'You do not have the organisation permissions required for this sign-off';
   END IF;
   IF _attestation_text IS NULL OR length(btrim(_attestation_text)) NOT BETWEEN 20 AND 5000 THEN
     RAISE EXCEPTION 'Attestation text must contain at least 20 characters';
