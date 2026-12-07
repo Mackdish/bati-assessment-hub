@@ -10,9 +10,9 @@ describe('Phase 5 issued assessment history',()=>{
    {id:'not-ready',organization_id:'org',latest_score_run_id:'run-4',score_input_revision:1},
   ];
   const gates=[
-   {assessment_id:'issued',release_status:'READY'},
+   {assessment_id:'issued',release_status:'READY',snapshot_hash:'a'.repeat(64)},
    {assessment_id:'draft',release_status:'NOT READY FOR FORMAL ISSUE'},
-   {assessment_id:'stale',release_status:'READY'},
+   {assessment_id:'stale',release_status:'READY',snapshot_hash:'b'.repeat(64)},
    {assessment_id:'not-ready',release_status:'NOT READY FOR FORMAL ISSUE'},
   ];
   const runs=[
@@ -24,6 +24,6 @@ describe('Phase 5 issued assessment history',()=>{
   expect(selectIssuedAssessments(assessments,gates,runs).map(row=>row.assessment.id)).toEqual(['issued']);
  });
  it('excludes a READY release without a current score run',()=>{
-  expect(selectIssuedAssessments([{id:'a',latest_score_run_id:null}], [{assessment_id:'a',release_status:'READY'}], [])).toEqual([]);
+  expect(selectIssuedAssessments([{id:'a',latest_score_run_id:null}], [{assessment_id:'a',release_status:'READY',snapshot_hash:'a'.repeat(64)}], [])).toEqual([]);
  });
 });
