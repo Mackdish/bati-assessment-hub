@@ -7,6 +7,8 @@
  * the arithmetic in scoring.ts so they can later move into versioned tables.
  */
 
+import { z } from 'zod';
+
 export const SERVICE_CODES = ['AI-REG', 'AI-GOV', 'AI-MRM', 'RAI', 'AI-CYB', 'GEN', 'AGT', 'VEND', 'INC', 'CMD'] as const;
 export type ServiceCode = (typeof SERVICE_CODES)[number];
 
@@ -15,6 +17,7 @@ export type RiskClass = (typeof RISK_CLASSES)[number];
 
 export const SECTORS = ['Banking', 'PSP', 'DCP / Digital Lending', 'MFI', 'InsurTech', 'FinTech', 'Enterprise'] as const;
 export type Sector = (typeof SECTORS)[number];
+export const sectorSchema = z.enum(SECTORS);
 
 export const DIMENSION_NAMES = [
   'Governance & Accountability',

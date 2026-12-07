@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, ShieldCheck, ClipboardCheck, UsersRound, Lock
 import { Button } from '@/components/ui/button';
 import { Brand } from '@/components/bati/primitives';
 import { batiHead } from '@/features/bati/routing';
-import architecture from '@/assets/bati-architecture.asset.json';
+import architectureUrl from '@/assets/bati-architecture.webp';
 
 export const Route = createFileRoute('/')({
   head: () => batiHead('BATI™ AI Governance & Assessment', 'Backspace AI Trust™ brings structure to enterprise AI governance with 120 assessment controls, ten service areas and secure role-based workspaces.'),
@@ -18,7 +18,7 @@ function LandingPage() {
     </header>
     <main>
       <section className="landing-hero" aria-labelledby="landing-title">
-        <img className="landing-hero-image" src={architecture.url} alt="" fetchPriority="high"/>
+        <img className="landing-hero-image" src={architectureUrl} alt="" fetchPriority="high"/>
         <div className="landing-hero-shade"/>
         <div className="landing-hero-content">
           <p className="landing-eyebrow"><span/> GOVERNANCE. ASSURANCE. TRUST.</p>
