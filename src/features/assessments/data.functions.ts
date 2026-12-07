@@ -119,3 +119,32 @@ export const signBatiAssessmentRelease=createServerFn({method:'POST'}).middlewar
  if(result.error)throw new Error(result.error.message);
  return {signoff_id:result.data};
 });
+
+
+/**
+ * Read-only Phase 5 data loader. Unlike the assessment workspace loader, this
+ * deliberately does not drain the scoring recompute queue or persist scores.
+ * History and simulation must never cause live assessment writes.
+ */
+export const getPhase5Workspace=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+ async function all<T=any>(read:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:{message:string}|null}>):Promise<T[]>{
+  const rows:T[]=[];
+  for(let from=0;;from+=1000){const result=await read(from,from+999);if(result.error)throw new Error(result.error.message);const page=result.data??[];rows.push(...page);if(page.length<1000)return rows;}
+ }
+ const [assessments,organizations,controls,evaluations,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,models,registerLinks]=await Promise.all([
+  all((from,to)=>(context.supabase as any).from('assessments').select('*').order('created_at',{ascending:false}).order('id').range(from,to)),
+  all((from,to)=>context.supabase.from('organizations').select('*').order('name').order('id').range(from,to)),
+  all((from,to)=>context.supabase.from('controls').select('*').order('position').order('id').range(from,to)),
+  all((from,to)=>context.supabase.from('control_assessments').select('*').order('id').range(from,to)),
+  all((from,to)=>(context.supabase as any).from('assessment_oas_inputs').select('*').order('assessment_id').order('component').range(from,to)),
+  all((from,to)=>(context.supabase as any).from('assessment_score_runs').select('*').order('computed_at',{ascending:false}).order('id').range(from,to)),
+  all((from,to)=>(context.supabase as any).from('evidence_records').select('id,organization_id,assessment_id,control_id,reference,title,evidence_score,review_date').order('updated_at',{ascending:false}).range(from,to)),
+  all((from,to)=>(context.supabase as any).from('incidents').select('*').order('updated_at',{ascending:false}).range(from,to)),
+  all((from,to)=>(context.supabase as any).from('remediation_actions').select('*').order('updated_at',{ascending:false}).range(from,to)),
+  all((from,to)=>(context.supabase as any).from('model_registry').select('*').order('updated_at',{ascending:false}).range(from,to)),
+  all((from,to)=>(context.supabase as any).from('assessment_control_register_links').select('*').order('created_at',{ascending:false}).range(from,to)),
+ ]);
+ const releaseStates=await all((from,to)=>(context.supabase as any).from('assessment_release_states').select('assessment_id,release_status,snapshot_hash').order('assessment_id').range(from,to));
+ const oasSuggestions=assessments.map((assessment:any)=>({assessment_id:assessment.id,...deriveOperationalOas({models:models.filter((row:any)=>row.organization_id===assessment.organization_id),incidents:incidents.filter((row:any)=>row.organization_id===assessment.organization_id),remediations:remediations.filter((row:any)=>row.organization_id===assessment.organization_id)})}));
+ return {assessments,organizations,controls,evaluations,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,models,registerLinks,releaseStates,oasSuggestions};
+});
