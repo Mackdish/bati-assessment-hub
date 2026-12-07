@@ -248,6 +248,7 @@ DECLARE
   next_type text;
   next_permission text;
   can_sign boolean := false;
+  can_view_signoff_details boolean := false;
   assessor_signer uuid;
   previous_release text;
 BEGIN
@@ -258,14 +259,11 @@ BEGIN
   IF NOT public.has_org_permission(target_org,'assessment.read') THEN
     RAISE EXCEPTION 'Assessment read permission required';
   END IF;
-  IF target_lifecycle<>'Completed' AND NOT (
+  can_view_signoff_details := target_lifecycle='Completed' OR
     public.has_org_permission(target_org,'assessment.update')
     OR public.has_org_permission(target_org,'assessment.review')
     OR public.has_org_permission(target_org,'assessment.attest')
-    OR public.has_org_permission(target_org,'assessment.board_signoff')
-  ) THEN
-    RAISE EXCEPTION 'Formal release workflow is available to clients after assessment completion';
-  END IF;
+    OR public.has_org_permission(target_org,'assessment.board_signoff');
 
   snapshot := public.bati_assessment_result_snapshot(_assessment_id);
   IF snapshot IS NOT NULL THEN
@@ -306,16 +304,20 @@ BEGIN
   management_pass := management_pass AND reviewer_pass AND assessor_pass;
   board_pass := board_pass AND management_pass AND reviewer_pass AND assessor_pass;
 
-  SELECT COALESCE(jsonb_agg(jsonb_build_object(
-    'id',s.id,'step_order',s.step_order,'signoff_type',s.signoff_type,'signer_id',s.signer_id,
-    'signer_name',p.display_name,'signer_role',s.signer_role,'attestation_text',s.attestation_text,
-    'signed_at',s.signed_at,'snapshot_hash',s.snapshot_hash,'status',s.status,
-    'invalidation_reason',s.invalidation_reason
-  ) ORDER BY s.step_order,s.signed_at), '[]'::jsonb)
-  INTO signoffs
-  FROM public.assessment_release_signoffs s
-  LEFT JOIN public.profiles p ON p.id=s.signer_id
-  WHERE s.assessment_id=_assessment_id;
+  IF can_view_signoff_details THEN
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+      'id',s.id,'step_order',s.step_order,'signoff_type',s.signoff_type,'signer_id',s.signer_id,
+      'signer_name',p.display_name,'signer_role',s.signer_role,'attestation_text',s.attestation_text,
+      'signed_at',s.signed_at,'snapshot_hash',s.snapshot_hash,'status',s.status,
+      'invalidation_reason',s.invalidation_reason
+    ) ORDER BY s.step_order,s.signed_at), '[]'::jsonb)
+    INTO signoffs
+    FROM public.assessment_release_signoffs s
+    LEFT JOIN public.profiles p ON p.id=s.signer_id
+    WHERE s.assessment_id=_assessment_id;
+  ELSE
+    signoffs := '[]'::jsonb;
+  END IF;
 
   checks := jsonb_build_array(
     jsonb_build_object('key','assessment_scored','label','Assessment scored','status',CASE WHEN scored_pass THEN 'PASS' ELSE 'BLOCK' END,'detail',CASE WHEN scored_pass THEN 'A current score snapshot is available.' ELSE 'Score the assessment and ensure the latest result is persisted.' END,'fix_target','results'),
@@ -356,7 +358,7 @@ BEGIN
     WHEN 3 THEN 'management_attestation' WHEN 4 THEN 'board_committee' ELSE NULL END;
   next_permission := CASE next_step WHEN 1 THEN 'assessment.update' WHEN 2 THEN 'assessment.review'
     WHEN 3 THEN 'assessment.attest' WHEN 4 THEN 'assessment.board_signoff' ELSE NULL END;
-  IF next_permission IS NOT NULL AND snapshot IS NOT NULL
+  IF can_view_signoff_details AND next_permission IS NOT NULL AND snapshot IS NOT NULL
      AND public.has_org_permission(target_org,next_permission) THEN
     can_sign := NOT (next_step=2 AND assessor_signer=auth.uid());
   END IF;
