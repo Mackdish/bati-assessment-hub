@@ -55,7 +55,7 @@ ALTER TABLE public.control_assessments
   FOREIGN KEY (evidence_id) REFERENCES public.evidence_records(id) ON DELETE SET NULL;
 
 CREATE OR REPLACE FUNCTION public.validate_control_assessment_evidence_link()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   assessment_org uuid;
   linked_evidence public.evidence_records%ROWTYPE;
@@ -83,7 +83,7 @@ BEFORE INSERT OR UPDATE OF evidence_id, assessment_id ON public.control_assessme
 FOR EACH ROW EXECUTE FUNCTION public.validate_control_assessment_evidence_link();
 
 CREATE OR REPLACE FUNCTION public.prevent_linked_evidence_reassignment()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF (NEW.assessment_id IS DISTINCT FROM OLD.assessment_id
       OR NEW.organization_id IS DISTINCT FROM OLD.organization_id)
@@ -106,7 +106,7 @@ BEFORE UPDATE OF assessment_id, organization_id ON public.evidence_records
 FOR EACH ROW EXECUTE FUNCTION public.prevent_linked_evidence_reassignment();
 
 CREATE OR REPLACE FUNCTION public.prevent_assessment_evidence_scope_change()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF NEW.organization_id IS DISTINCT FROM OLD.organization_id
      AND EXISTS (
