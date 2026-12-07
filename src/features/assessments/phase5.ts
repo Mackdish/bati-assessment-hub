@@ -8,7 +8,7 @@ export function selectIssuedAssessments(
   releaseGates: readonly any[],
   scoreRuns: readonly any[],
 ): IssuedAssessmentRow[] {
-  const readyIds=new Set(releaseGates.filter(gate=>gate?.release_status==='READY').map(gate=>gate.assessment_id));
+  const readyIds=new Set(releaseGates.filter(gate=>gate?.release_status==='READY'&&!!gate.snapshot_hash).map(gate=>gate.assessment_id));
   return assessments.flatMap(assessment=>{
     if(!readyIds.has(assessment.id)||!assessment.latest_score_run_id)return [];
     const run=scoreRuns.find(row=>row.id===assessment.latest_score_run_id);
