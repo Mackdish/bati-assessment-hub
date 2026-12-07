@@ -53,7 +53,7 @@ ON CONFLICT (organization_id,slug) DO NOTHING;
 -- Also provision the three release-stage roles for organisations created after
 -- this migration. The existing organisation-creation function creates Assessor.
 CREATE OR REPLACE FUNCTION public.seed_bati_release_roles_for_organisation()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   INSERT INTO public.organization_roles(organization_id,name,slug,description,permissions,is_system)
   VALUES
@@ -222,7 +222,7 @@ AFTER UPDATE OF score_input_revision,latest_score_run_id ON public.assessments
 FOR EACH ROW EXECUTE FUNCTION public.invalidate_bati_release_signoffs();
 
 CREATE OR REPLACE FUNCTION public.get_bati_assessment_release_gate(_assessment_id uuid)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public,extensions AS $
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public,extensions AS $$
 DECLARE
   target_org uuid;
   target_revision bigint;
@@ -361,7 +361,7 @@ GRANT EXECUTE ON FUNCTION public.get_bati_assessment_release_gate(uuid) TO authe
 
 CREATE OR REPLACE FUNCTION public.sign_bati_assessment_release(
   _assessment_id uuid,_signoff_type text,_attestation_text text
-) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public,extensions AS $
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public,extensions AS $$
 DECLARE
   target_org uuid;
   target_revision bigint;
