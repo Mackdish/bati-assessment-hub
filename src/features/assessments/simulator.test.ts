@@ -36,7 +36,7 @@ function fixture(): BatiScoreInput {
 function deepFreeze<T>(value:T):T {
   if(value && typeof value==='object' && !Object.isFrozen(value)) {
     Object.freeze(value);
-    Object.values(value as Record<string,unknown>).forEach(child=>deepFreeze(child));
+    Object.values(value as unknown as Record<string,unknown>).forEach(child=>deepFreeze(child));
   }
   return value;
 }
