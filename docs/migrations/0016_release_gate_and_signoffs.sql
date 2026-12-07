@@ -37,7 +37,7 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.create_organisation_role(uuid,text,text,text,text[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_organisation_role(uuid,text,text,text[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_organisation_role(uuid,text,text,text,text[]) TO authenticated;
 
 INSERT INTO public.organization_roles(organization_id,name,slug,description,permissions,is_system)
 SELECT o.id, seed.name, seed.slug, seed.description, seed.permissions, true
@@ -48,6 +48,26 @@ CROSS JOIN (VALUES
   ('Board / Committee','board_committee','Approve formal board or committee issue',ARRAY['assessment.read','assessment.board_signoff']::text[])
 ) AS seed(name,slug,description,permissions)
 ON CONFLICT (organization_id,slug) DO NOTHING;
+
+
+-- Also provision the three release-stage roles for organisations created after
+-- this migration. The existing organisation-creation function creates Assessor.
+CREATE OR REPLACE FUNCTION public.seed_bati_release_roles_for_organisation()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  INSERT INTO public.organization_roles(organization_id,name,slug,description,permissions,is_system)
+  VALUES
+    (NEW.id,'Independent Reviewer','independent_reviewer','Independently review BATI assessment results',ARRAY['assessment.read','assessment.review']::text[],true),
+    (NEW.id,'Management Attestor','management_attestor','Provide formal management attestation',ARRAY['assessment.read','assessment.attest']::text[],true),
+    (NEW.id,'Board / Committee','board_committee','Approve formal board or committee issue',ARRAY['assessment.read','assessment.board_signoff']::text[],true)
+  ON CONFLICT (organization_id,slug) DO NOTHING;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS seed_bati_release_roles_after_organisation_insert ON public.organizations;
+CREATE TRIGGER seed_bati_release_roles_after_organisation_insert
+AFTER INSERT ON public.organizations
+FOR EACH ROW EXECUTE FUNCTION public.seed_bati_release_roles_for_organisation();
 
 CREATE TABLE IF NOT EXISTS public.assessment_release_signoffs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -68,10 +88,10 @@ CREATE TABLE IF NOT EXISTS public.assessment_release_signoffs (
   invalidated_by uuid REFERENCES public.profiles(id),
   invalidation_reason text,
   CONSTRAINT assessment_release_signoff_step_type_check CHECK (
-    (step_order=1 AND signoff_type='assessor' AND signer_role='assessment.update')
-    OR (step_order=2 AND signoff_type='independent_reviewer' AND signer_role='assessment.review')
-    OR (step_order=3 AND signoff_type='management_attestation' AND signer_role='assessment.attest')
-    OR (step_order=4 AND signoff_type='board_committee' AND signer_role='assessment.board_signoff')
+    (step_order=1 AND signoff_type='assessor' AND signer_role='Assessor')
+    OR (step_order=2 AND signoff_type='independent_reviewer' AND signer_role='Independent Reviewer')
+    OR (step_order=3 AND signoff_type='management_attestation' AND signer_role='Management Attestation')
+    OR (step_order=4 AND signoff_type='board_committee' AND signer_role='Board/Committee')
   )
 );
 CREATE UNIQUE INDEX IF NOT EXISTS assessment_release_one_active_signoff_per_step
@@ -287,7 +307,7 @@ BEGIN
 
   checks := jsonb_build_array(
     jsonb_build_object('key','assessment_scored','label','Assessment scored','status',CASE WHEN scored_pass THEN 'PASS' ELSE 'BLOCK' END,'detail',CASE WHEN scored_pass THEN 'A current score snapshot is available.' ELSE 'Score the assessment and ensure the latest result is persisted.' END,'fix_target','results'),
-    jsonb_build_object('key','evidence_coverage','label','Evidence coverage ≥ 75%','status',CASE WHEN evidence_pass THEN 'PASS' ELSE 'BLOCK' END,'detail',evidence_coverage||'% of applicable controls have linked evidence.','fix_target','evidence'),
+    jsonb_build_object('key','evidence_coverage','label','Evidence coverage ≥ 75%','status',CASE WHEN evidence_pass THEN 'PASS' ELSE 'BLOCK' END,'detail',evidence_coverage::text||'% of applicable controls have linked evidence.','fix_target','evidence'),
     jsonb_build_object('key','no_critical_gate_cap','label','No critical gate cap','status',CASE WHEN gate_pass THEN 'PASS' ELSE 'BLOCK' END,'detail',CASE WHEN gate_pass THEN 'No scoring gate cap is active.' ELSE COALESCE(current_run.gate_reason,'A current score is required before the gate can pass.') END,'fix_target','results'),
     jsonb_build_object('key','assessor_signoff','label','Assessor sign-off','status',CASE WHEN assessor_pass THEN 'PASS' ELSE 'BLOCK' END,'detail','The assessor must sign the current result snapshot.','fix_target','release-signoffs'),
     jsonb_build_object('key','independent_reviewer_signoff','label','Independent reviewer sign-off','status',CASE WHEN reviewer_pass THEN 'PASS' ELSE 'BLOCK' END,'detail','A different person from the assessor must independently review and sign.','fix_target','release-signoffs'),
@@ -307,7 +327,7 @@ BEGIN
     INSERT INTO public.assessment_release_events(assessment_id,actor_id,event_type,reason,details)
     SELECT _assessment_id,auth.uid(),'RELEASE_BLOCKED','One or more of the seven release conditions are blocked.',
       jsonb_build_object('snapshot_hash',snapshot_digest,'evidence_coverage',evidence_coverage,
-        'blocked_conditions',(SELECT jsonb_agg(item->>'key') FROM jsonb_array_elements(checks) item WHERE item->>'status'='BLOCK'))
+        'blocked_conditions',(SELECT jsonb_agg(x.item->>'key') FROM jsonb_array_elements(checks) AS x(item) WHERE x.item->>'status'='BLOCK'))
     WHERE NOT EXISTS (SELECT 1 FROM public.assessment_release_states s
       WHERE s.assessment_id=_assessment_id AND s.release_status='NOT READY FOR FORMAL ISSUE'
         AND s.snapshot_hash IS NOT DISTINCT FROM snapshot_digest);
@@ -393,7 +413,7 @@ BEGIN
     RAISE EXCEPTION 'This sign-off stage has already been completed for the current result';
   END IF;
 
-  role_label := required_permission;
+  role_label := CASE target_step WHEN 1 THEN 'Assessor' WHEN 2 THEN 'Independent Reviewer'\n    WHEN 3 THEN 'Management Attestation' WHEN 4 THEN 'Board/Committee' END;
   INSERT INTO public.assessment_release_signoffs(
     assessment_id,step_order,signoff_type,signer_id,signer_role,attestation_text,
     snapshot_hash,result_snapshot,score_run_id,source_revision
