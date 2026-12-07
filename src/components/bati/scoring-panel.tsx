@@ -106,12 +106,12 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
    <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">What blocks a higher score?</h3>{Array.isArray(latest.blockers)&&latest.blockers.length>0?<ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{latest.blockers.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>:<p className="mt-2 text-sm text-muted-foreground">No blocking issues were identified by the current scoring rules.</p>}</div>
    {data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id&&row.id!==currentRunId).length>0&&<div className="rounded-lg border bg-card p-4"><h3 className="mb-3 font-semibold">Score history</h3><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Computed</th><th className="p-2">Final score</th><th className="p-2">Trust level</th><th className="p-2">Confidence</th></tr></thead><tbody>{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id&&row.id!==currentRunId).sort((a:any,b:any)=>new Date(b.computed_at).getTime()-new Date(a.computed_at).getTime()).map((row:any)=><tr className="border-b" key={row.id}><td className="p-2">{new Date(row.computed_at).toLocaleString()}</td><td className="p-2">{row.final_score}</td><td className="p-2">{row.trust_level}</td><td className="p-2">{row.confidence} · {row.confidence_level}</td></tr>)}</tbody></table></div></div>}
   </div>:<div className="rounded-lg border bg-card p-5"><h2 className="font-semibold">BATI assessment results</h2><p className="mt-2 text-sm text-muted-foreground">Not yet scored. A score will appear after control evaluations and all four justified OAS inputs are available.</p>{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id).length>0&&<div className="mt-4"><h3 className="font-medium">Previous score history</h3><ul className="mt-2 space-y-2 text-sm">{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id).sort((a:any,b:any)=>new Date(b.computed_at).getTime()-new Date(a.computed_at).getTime()).map((row:any)=><li key={row.id} className="flex flex-wrap justify-between gap-2"><span>{new Date(row.computed_at).toLocaleString()}</span><span>{row.final_score} · {row.trust_level}</span></li>)}</ul></div>}</div>}
-  {releaseGate&&<ReleaseGatePanel gate={releaseGate} assessment={assessment} role={role}/> }
+  {releaseGate&&<ReleaseGatePanel gate={releaseGate} events={(data as any).releaseEvents?.filter((event:any)=>event.assessment_id===assessment.id)??[]} assessment={assessment} role={role}/> }
  </section>;
 }
 function Metric({label,value}:{label:string;value:string|number|null|undefined}){return <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-xl font-semibold">{value??'—'}</p></div>}
 
-function ReleaseGatePanel({gate,assessment,role}:{gate:any;assessment:Assessment;role:DashboardRole}){
+function ReleaseGatePanel({gate,events,assessment,role}:{gate:any;events:any[];assessment:Assessment;role:DashboardRole}){
  const [attestation,setAttestation]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -167,6 +167,7 @@ function ReleaseGatePanel({gate,assessment,role}:{gate:any;assessment:Assessment
   </form>}
   {!gate.can_sign_next&&nextType&&<p className="text-sm text-muted-foreground">Awaiting an authorised {labels[nextType]} signer. The server enforces organisation role permissions and sign-off order.</p>}
   {!nextType&&<p className="text-sm text-muted-foreground">All four sign-off stages are recorded for the current result snapshot.</p>}
+  {events.length>0&&<div className="space-y-2 border-t pt-3"><h3 className="font-semibold">Release audit history</h3><ul className="space-y-2">{events.slice(0,10).map((event:any)=><li key={event.id} className="rounded-md bg-muted/40 p-3 text-xs"><div className="flex flex-wrap justify-between gap-2"><strong>{event.event_type.replaceAll('_',' ')}</strong><span className="text-muted-foreground">{new Date(event.created_at).toLocaleString()}</span></div><p className="mt-1 text-muted-foreground">{event.reason}</p></li>)}</ul></div>}
   {gate.snapshot_hash&&<p className="break-all text-xs text-muted-foreground">Current result snapshot SHA-256: {gate.snapshot_hash}</p>}
  </section>;
 }
