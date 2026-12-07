@@ -40,7 +40,7 @@ function LiveWorkspace() {
 
 function LiveAssessments({role,rows,name}:{role:DashboardRole;rows:OrganizationRow[];name:string}){
   const {data}=useSuspenseQuery(assessmentWorkspaceQuery);
-  return <WorkspacePage role={role} section={section} demo={false} rows={rows} name={name} assessmentData={data}/>;
+  return <WorkspacePage role={role} section="assessments" demo={false} rows={rows} name={name} assessmentData={data}/>;
 }
 function LivePhase5({role,rows,name,section}:{role:DashboardRole;rows:OrganizationRow[];name:string;section:string}){
   const {data}=useSuspenseQuery(phase5WorkspaceQuery);
