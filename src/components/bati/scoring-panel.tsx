@@ -4,7 +4,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {Bar,BarChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import {Button} from '@/components/ui/button';
 import {assessmentWorkspaceQuery,type WorkspaceData} from '@/features/assessments/queries';
-import {saveBatiScoringInputs} from '@/features/assessments/data.functions';
+import {saveBatiScoringInputs,signBatiAssessmentRelease} from '@/features/assessments/data.functions';
 import type {Assessment} from '@/features/assessments/model';
 import type {DashboardRole} from '@/features/bati/model';
 
@@ -23,6 +23,7 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
  const currentRunId=assessment.latest_score_run_id??null;
  const latest=useMemo(()=>currentRunId?data.scoreRuns.find((row:any)=>row.id===currentRunId&&row.assessment_id===assessment.id) as any:undefined, [data.scoreRuns,assessment.id,currentRunId]);
  const suggestions=(data as any).oasSuggestions?.find((item:any)=>item.assessment_id===assessment.id);
+ const releaseGate=(data as any).releaseGates?.find((item:any)=>item.assessment_id===assessment.id);
  const initial=useMemo(()=>Object.fromEntries(definitions.map(d=>{
   const row=rows.find((r:any)=>r.component===d.component);
   const suggestion=suggestions?.[d.component];
@@ -61,7 +62,7 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
   }catch(e){setError(e instanceof Error?e.message:'Unable to save scoring inputs.');}
   finally{setBusy(false);}
  }
- return <section className="mb-6 space-y-5" aria-label="BATI scoring and results">
+ return <section id="results" className="mb-6 space-y-5" aria-label="BATI scoring and results">
   {canEdit&&<div className="rounded-lg border bg-card p-5">
    <div className="mb-4"><h2 className="text-lg font-semibold">Operational assurance inputs</h2><p className="text-sm text-muted-foreground">Score each component from 0 to 100 and record the evidence-based justification. Weights follow BATI v1.2.</p></div>
    <form className="space-y-4" onSubmit={submit}>
@@ -105,6 +106,68 @@ export function AssessmentScoringPanel({data,assessment,role,canEdit}:{data:Work
    <div className="rounded-lg border bg-card p-4"><h3 className="font-semibold">What blocks a higher score?</h3>{Array.isArray(latest.blockers)&&latest.blockers.length>0?<ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{latest.blockers.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>:<p className="mt-2 text-sm text-muted-foreground">No blocking issues were identified by the current scoring rules.</p>}</div>
    {data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id&&row.id!==currentRunId).length>0&&<div className="rounded-lg border bg-card p-4"><h3 className="mb-3 font-semibold">Score history</h3><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Computed</th><th className="p-2">Final score</th><th className="p-2">Trust level</th><th className="p-2">Confidence</th></tr></thead><tbody>{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id&&row.id!==currentRunId).sort((a:any,b:any)=>new Date(b.computed_at).getTime()-new Date(a.computed_at).getTime()).map((row:any)=><tr className="border-b" key={row.id}><td className="p-2">{new Date(row.computed_at).toLocaleString()}</td><td className="p-2">{row.final_score}</td><td className="p-2">{row.trust_level}</td><td className="p-2">{row.confidence} · {row.confidence_level}</td></tr>)}</tbody></table></div></div>}
   </div>:<div className="rounded-lg border bg-card p-5"><h2 className="font-semibold">BATI assessment results</h2><p className="mt-2 text-sm text-muted-foreground">Not yet scored. A score will appear after control evaluations and all four justified OAS inputs are available.</p>{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id).length>0&&<div className="mt-4"><h3 className="font-medium">Previous score history</h3><ul className="mt-2 space-y-2 text-sm">{data.scoreRuns.filter((row:any)=>row.assessment_id===assessment.id).sort((a:any,b:any)=>new Date(b.computed_at).getTime()-new Date(a.computed_at).getTime()).map((row:any)=><li key={row.id} className="flex flex-wrap justify-between gap-2"><span>{new Date(row.computed_at).toLocaleString()}</span><span>{row.final_score} · {row.trust_level}</span></li>)}</ul></div>}</div>}
+  {releaseGate&&<ReleaseGatePanel gate={releaseGate} events={(data as any).releaseEvents?.filter((event:any)=>event.assessment_id===assessment.id)??[]} assessment={assessment} role={role}/> }
  </section>;
 }
 function Metric({label,value}:{label:string;value:string|number|null|undefined}){return <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-xl font-semibold">{value??'—'}</p></div>}
+
+function ReleaseGatePanel({gate,events,assessment,role}:{gate:any;events:any[];assessment:Assessment;role:DashboardRole}){
+ const [attestation,setAttestation]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [message,setMessage]=useState('');
+ const sign=useServerFn(signBatiAssessmentRelease);
+ const queryClient=useQueryClient();
+ const nextType=gate.next_signoff_type as string|undefined;
+ const labels:Record<string,string>={assessor:'Assessor',independent_reviewer:'Independent Reviewer',management_attestation:'Management Attestation',board_committee:'Board/Committee'};
+ const fixHref=(target:string)=>target==='evidence'?'/'+role+'/evidence':target==='release-signoffs'?'#release-signoffs':'/'+role+'/assessments/'+assessment.id+'/results#results';
+ async function submit(event:FormEvent){
+  event.preventDefault();setError('');setMessage('');
+  if(attestation.trim().length<20){setError('Enter an attestation of at least 20 characters.');return;}
+  if(!nextType)return;
+  setBusy(true);
+  try{
+   await sign({data:{assessment_id:assessment.id,signoff_type:nextType as 'assessor'|'independent_reviewer'|'management_attestation'|'board_committee',attestation_text:attestation.trim()}});
+   setAttestation('');
+   await queryClient.invalidateQueries({queryKey:assessmentWorkspaceQuery.queryKey});
+   setMessage('Sign-off recorded against the current result snapshot.');
+  }catch(e){setError(e instanceof Error?e.message:'Unable to record sign-off.');}
+  finally{setBusy(false);}
+ }
+ return <section id="release-signoffs" className="space-y-4 rounded-lg border bg-card p-5" aria-label="Formal release gate">
+  <div className="flex flex-wrap items-center justify-between gap-3">
+   <div><h2 className="text-lg font-semibold">Formal issue release gate</h2><p className="text-sm text-muted-foreground">Seven mandatory conditions. Every sign-off is bound to the SHA-256 hash of the result snapshot.</p></div>
+   <span className={gate.release_status==='READY'?'rounded-full border border-emerald-600 px-3 py-1 text-sm font-semibold text-emerald-700':'rounded-full border border-amber-600 px-3 py-1 text-sm font-semibold text-amber-700'}>{gate.release_status==='READY'?'READY':'NOT READY FOR FORMAL ISSUE'}</span>
+  </div>
+  <div className="grid gap-2 sm:grid-cols-2">
+   {(gate.checks??[]).map((check:any)=><div key={check.key} className="flex items-start justify-between gap-3 rounded-md border p-3">
+    <div className="min-w-0"><p className="font-medium">{check.label}</p><p className="mt-1 text-xs text-muted-foreground">{check.detail}</p><a className="mt-2 inline-block text-xs font-medium text-primary underline underline-offset-2" href={fixHref(check.fix_target)}>Fix this condition</a></div>
+    <span className={check.status==='PASS'?'shrink-0 rounded px-2 py-1 text-xs font-semibold bg-emerald-100 text-emerald-800':'shrink-0 rounded px-2 py-1 text-xs font-semibold bg-amber-100 text-amber-900'}>{check.status}</span>
+   </div>)}
+  </div>
+  <div className="space-y-3">
+   <h3 className="font-semibold">Ordered sign-offs</h3>
+   <ol className="space-y-2">
+    {['assessor','independent_reviewer','management_attestation','board_committee'].map((type,index)=>{
+     const signed=(gate.signoffs??[]).filter((item:any)=>item.signoff_type===type).sort((a:any,b:any)=>new Date(b.signed_at).getTime()-new Date(a.signed_at).getTime());
+     const latestSignoff=signed[0];
+     const isValid=latestSignoff?.status==='SIGNED'&&latestSignoff.snapshot_hash===gate.snapshot_hash;
+     return <li key={type} className="rounded-md border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2"><strong>{index+1}. {labels[type]}</strong><span className={isValid?'text-xs font-semibold text-emerald-700':'text-xs font-semibold text-amber-700'}>{isValid?'SIGNED':'PENDING'}</span></div>
+      {latestSignoff&&<div className="mt-2 space-y-1 text-xs text-muted-foreground"><p>{latestSignoff.signer_name??'Authorised signer'} · {new Date(latestSignoff.signed_at).toLocaleString()}</p><p className="break-all">Snapshot SHA-256: {latestSignoff.snapshot_hash}</p>{latestSignoff.status==='INVALIDATED'&&<p className="text-destructive">Invalidated: {latestSignoff.invalidation_reason}</p>}</div>}
+     </li>;
+    })}
+   </ol>
+  </div>
+  {gate.can_sign_next&&nextType&&<form onSubmit={submit} className="space-y-3 rounded-md border p-4">
+   <div><h3 className="font-semibold">Your next available sign-off: {labels[nextType]}</h3><p className="text-xs text-muted-foreground">You can sign only the next stage. The independent reviewer must be a different person from the assessor.</p></div>
+   <textarea className="block min-h-24 w-full rounded-md border bg-background p-3 text-sm" minLength={20} maxLength={5000} required value={attestation} onChange={e=>setAttestation(e.target.value)} placeholder="Enter the formal attestation for this result snapshot."/>
+   {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}{message&&<p role="status" className="text-sm text-muted-foreground">{message}</p>}
+   <div className="flex justify-end"><Button type="submit" disabled={busy}>{busy?'Recording…':'Record sign-off'}</Button></div>
+  </form>}
+  {!gate.can_sign_next&&nextType&&<p className="text-sm text-muted-foreground">Awaiting an authorised {labels[nextType]} signer. The server enforces organisation role permissions and sign-off order.</p>}
+  {!nextType&&<p className="text-sm text-muted-foreground">All four sign-off stages are recorded for the current result snapshot.</p>}
+  {events.length>0&&<div className="space-y-2 border-t pt-3"><h3 className="font-semibold">Release audit history</h3><ul className="space-y-2">{events.slice(0,10).map((event:any)=><li key={event.id} className="rounded-md bg-muted/40 p-3 text-xs"><div className="flex flex-wrap justify-between gap-2"><strong>{event.event_type.replaceAll('_',' ')}</strong><span className="text-muted-foreground">{new Date(event.created_at).toLocaleString()}</span></div><p className="mt-1 text-muted-foreground">{event.reason}</p></li>)}</ul></div>}
+  {gate.snapshot_hash&&<p className="break-all text-xs text-muted-foreground">Current result snapshot SHA-256: {gate.snapshot_hash}</p>}
+ </section>;
+}

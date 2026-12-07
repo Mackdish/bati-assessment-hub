@@ -74,7 +74,13 @@ export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([r
    remediations:remediations.filter((row:any)=>row.organization_id===assessment.organization_id),
   }),
  }));
- return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,aiSystems,models,registerLinks,oasSuggestions,userId:context.userId};
+ const releaseGates=await Promise.all(assessments.map(async(assessment:any)=>{
+  const result=await (context.supabase as any).rpc('get_bati_assessment_release_gate',{_assessment_id:assessment.id});
+  if(result.error)throw new Error(result.error.message);
+  return result.data;
+ }));
+ const releaseEvents=await all((from,to)=>(context.supabase as any).from('assessment_release_events').select('*').order('created_at',{ascending:false}).range(from,to));
+ return {assessments,organizations,services,controls,evaluations,assignments,profiles,roles,history,oasInputs,scoreRuns,evidenceRecords,incidents,remediations,aiSystems,models,registerLinks,oasSuggestions,releaseGates,releaseEvents,userId:context.userId};
 });
 export const manageAssessment=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(assessmentSchema).handler(async({data,context})=>{
  const {data:allowed,error}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'super_admin'});if(error||!allowed)throw new Error('Administrator access required');
@@ -100,4 +106,16 @@ export const linkAssessmentControlRegisterRecord=createServerFn({method:'POST'})
  const result=await context.supabase.rpc('link_bati_register_record_to_control' as any,{_assessment_id:data.assessment_id,_control_id:data.control_id,_entity_type:data.entity_type,_entity_id:data.entity_id});
  if(result.error)throw new Error(result.error.message);
  return {success:true};
+});
+
+export const signBatiAssessmentRelease=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({
+ assessment_id:z.uuid(),
+ signoff_type:z.enum(['assessor','independent_reviewer','management_attestation','board_committee']),
+ attestation_text:z.string().trim().min(20).max(5000),
+})).handler(async({data,context})=>{
+ const result=await (context.supabase as any).rpc('sign_bati_assessment_release',{
+  _assessment_id:data.assessment_id,_signoff_type:data.signoff_type,_attestation_text:data.attestation_text,
+ });
+ if(result.error)throw new Error(result.error.message);
+ return {signoff_id:result.data};
 });
