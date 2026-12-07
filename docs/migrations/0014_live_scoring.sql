@@ -50,6 +50,10 @@ WHERE ca.assessment_id=a.id AND er.id::text=ca.evidence_id::text
        OR er.organization_id IS DISTINCT FROM a.organization_id);
 ALTER TABLE public.control_assessments
   ALTER COLUMN evidence_id TYPE uuid USING evidence_id::uuid;
+-- Recreate the FK deterministically; earlier schema versions may already have it.
+ALTER TABLE public.control_assessments
+  DROP CONSTRAINT IF EXISTS control_assessments_evidence_id_fkey;
+
 ALTER TABLE public.control_assessments
   ADD CONSTRAINT control_assessments_evidence_id_fkey
   FOREIGN KEY (evidence_id) REFERENCES public.evidence_records(id) ON DELETE SET NULL;
