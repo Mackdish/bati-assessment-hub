@@ -31,9 +31,18 @@ export function Phase5Workspace({data}:{data:Phase5WorkspaceData}) {
  function buildInput():BatiScoreInput {
   if(!assessment)throw new Error('Select an assessment first.');
   if(!assessment.reference_date)throw new Error('Set the assessment reference date before simulation.');
-  const oas=data.oasInputs.filter(row=>row.assessment_id===assessment.id);
+  const persistedOas=data.oasInputs.filter(row=>row.assessment_id===assessment.id);
+  const suggestions=data.oasSuggestions.find(row=>row.assessment_id===assessment.id);
   const required=['monitoring','incident','remediation','management'];
-  if(required.some(component=>!oas.some(row=>row.component===component)))throw new Error('All four OAS inputs must be saved before simulation.');
+  const oas=required.flatMap((component:string)=>{
+   const row=persistedOas.find(item=>item.component===component);
+   if(component==='management')return row?[row]:[];
+   if(row?.is_override)return [row];
+   const suggestion=suggestions?.[component as 'monitoring'|'incident'|'remediation'];
+   if(suggestion?.score!==null&&suggestion?.score!==undefined)return [{component,score:suggestion.score,justification:row?.justification??'Derived from current operational registers.',set_by:row?.set_by??'register-derived'}];
+   return row?[row]:[];
+  });
+  if(required.some(component=>!oas.some(row=>row.component===component)))throw new Error('All four effective OAS inputs must be available before simulation.');
   const links=data.registerLinks.filter(link=>link.assessment_id===assessment.id);
   const incidents=data.incidents.filter(row=>row.organization_id===assessment.organization_id).map(row=>({...row,control_ids:links.filter(link=>(link.entity_type==='incident'&&link.entity_id===row.id)||(link.entity_type==='ai_system'&&link.entity_id===row.ai_system_id)).map(link=>link.control_id)}));
   return {assessment:{id:assessment.id,sector:assessment.sector,methodology_version_id:assessment.methodology_version_id,reference_date:assessment.reference_date,end_date:assessment.end_date},controls,evaluations,evidence:data.evidenceRecords.filter(row=>row.assessment_id===assessment.id),oasInputs:oas.map(row=>({component:row.component,score:Number(row.score),justification:row.justification,set_by:row.set_by})),incidents,testingReliability:assessment.testing_reliability??0.8,asOf:assessment.reference_date} as BatiScoreInput;
