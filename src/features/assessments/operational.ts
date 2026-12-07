@@ -6,7 +6,7 @@ const closed=(status:string|null|undefined)=>['closed','resolved','completed'].i
 
 export function deriveOperationalOas(input:{models:RegisterRow[];incidents:RegisterRow[];remediations:RegisterRow[]}):Record<'monitoring'|'incident'|'remediation',OasSuggestion>{
  const models=input.models.filter(m=>(m.monitoring_status??'').toLowerCase()!=='not applicable');
- const monitoringBreakdown:Record<string,number>={effective:0,partial:0,not_monitored:0,overdue:0,unassessed:0};
+ const monitoringBreakdown:{effective:number;partial:number;not_monitored:number;overdue:number;unassessed:number}={effective:0,partial:0,not_monitored:0,overdue:0,unassessed:0};
  let monitoringPoints=0;
  for(const model of models){
   const status=(model.monitoring_status??'').toLowerCase();
@@ -44,15 +44,15 @@ export function buildControlLinkage(input:{controls:any[];evaluations:any[];link
   const related=input.links.filter(link=>link.control_id===control.id);
   const grouped=(type:string)=>related.filter(link=>link.entity_type===type).map(link=>input.records[type]?.find(r=>r.id===link.entity_id)).filter(Boolean) as LinkEntity[];
   const unique=(items:LinkEntity[])=>Array.from(new Map(items.map(item=>[item.id,item])).values());
-  const evidence=unique([...grouped('evidence'),...(input.records.evidence??[]).filter(r=>r.control_id===control.id) as LinkEntity[]]);
-  const remediations=unique([...grouped('remediation'),...(input.records.remediation??[]).filter(r=>r.control_id===control.id) as LinkEntity[]]);
+  const evidence=unique([...grouped('evidence'),...(input.records['evidence']??[]).filter(r=>r.control_id===control.id) as LinkEntity[]]);
+  const remediations=unique([...grouped('remediation'),...(input.records['remediation']??[]).filter(r=>r.control_id===control.id) as LinkEntity[]]);
   const directAi=grouped('ai_system');
   const directModels=grouped('model');
   const directIncidents=grouped('incident');
   const relatedAiIds=new Set([...directAi.map(r=>r.id),...directModels.map(r=>r.ai_system_id).filter(Boolean) as string[],...directIncidents.map(r=>r.ai_system_id).filter(Boolean) as string[]]);
-  const aiSystems=unique([...directAi,...(input.records.ai_system??[]).filter(r=>relatedAiIds.has(r.id)) as LinkEntity[]]);
-  const models=unique([...directModels,...(input.records.model??[]).filter(r=>!!r.ai_system_id&&relatedAiIds.has(r.ai_system_id)) as LinkEntity[]]);
-  const incidents=unique([...directIncidents,...(input.records.incident??[]).filter(r=>!!r.ai_system_id&&relatedAiIds.has(r.ai_system_id)) as LinkEntity[]]);
+  const aiSystems=unique([...directAi,...(input.records['ai_system']??[]).filter(r=>relatedAiIds.has(r.id)) as LinkEntity[]]);
+  const models=unique([...directModels,...(input.records['model']??[]).filter(r=>!!r.ai_system_id&&relatedAiIds.has(r.ai_system_id)) as LinkEntity[]]);
+  const incidents=unique([...directIncidents,...(input.records['incident']??[]).filter(r=>!!r.ai_system_id&&relatedAiIds.has(r.ai_system_id)) as LinkEntity[]]);
   const missing:string[]=[];
   if(applicable&&!evidence.length)missing.push('Evidence');
   if((evaluation?.finding_severity&&evaluation.finding_severity!=='None'||(controlScore!==null&&controlScore<4))&&!remediations.length)missing.push('Remediation');

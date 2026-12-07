@@ -56,11 +56,11 @@ describe('BATI v1.2 scoring engine',()=>{
   });
   it('caps BATI at 59 for a critical incident open beyond its approved containment deadline',()=>{
     const fixture=referenceFixture();
-    fixture.incidents=[{id:'incident-1',reference:'INC-1',risk_level:'Critical',status:'Investigating',containment_deadline:'2026-11-29',control_ids:[fixture.controls[0].id]}];
+    fixture.incidents=[{id:'incident-1',reference:'INC-1',risk_level:'Critical',status:'Investigating',containment_deadline:'2026-11-29',control_ids:[fixture.controls[0]!.id]}];
     const result=computeBati(fixture)!;
     expect(result.gateCap).toBe(59);
     expect(result.criticalIncidentGate).toEqual({triggered:true,incidents:['INC-1'],missingDeadline:[]});
-    expect(result.gateControls).toContain(fixture.controls[0].control_id);
+    expect(result.gateControls).toContain(fixture.controls[0]!.control_id);
     expect(result.blockers.some(item=>item.includes('INC-1'))).toBe(true);
   });
   it('does not trigger the critical incident gate before the deadline or after closure',()=>{

@@ -4,10 +4,10 @@ import {createClient,type SupabaseClient} from '@supabase/supabase-js';
 import {computeBati} from '../features/assessments/scoring';
 
 const env={
- url:process.env.SUPABASE_URL,anon:process.env.SUPABASE_ANON_KEY,
- email:process.env.BATI_SCORING_ASSESSOR_EMAIL,password:process.env.BATI_SCORING_ASSESSOR_PASSWORD,
- goldenId:process.env.BATI_SCORING_GOLDEN_ASSESSMENT_ID,
- unscoredId:process.env.BATI_SCORING_UNSCORED_ASSESSMENT_ID,
+ url:process.env['SUPABASE_URL'],anon:process.env['SUPABASE_ANON_KEY'],
+ email:process.env['BATI_SCORING_ASSESSOR_EMAIL'],password:process.env['BATI_SCORING_ASSESSOR_PASSWORD'],
+ goldenId:process.env['BATI_SCORING_GOLDEN_ASSESSMENT_ID'],
+ unscoredId:process.env['BATI_SCORING_UNSCORED_ASSESSMENT_ID'],
 };
 const configured=Boolean(env.url&&env.anon&&env.email&&env.password&&env.goldenId);
 const integration=describe.skipIf(!configured);
@@ -64,7 +64,7 @@ integration('authenticated BATI v1.2 scoring integration',()=>{
    (client as any).from('assessment_oas_inputs').select('component,score,justification,set_by').eq('assessment_id',assessment.id),
   ]);
   expect(computeBati({assessment,controls:controls.data??[],evaluations:evaluations.data??[],evidence:evidence.data??[],oasInputs:oas.data??[],testingReliability:assessment.testing_reliability,asOf:assessment.reference_date})).toBeNull();
-  const cleared=await client.rpc('clear_bati_current_score',{_assessment_id:assessment.id,_source_revision:assessment.score_input_revision} as any);
+  const cleared=await db().rpc('clear_bati_current_score',{_assessment_id:assessment.id,_source_revision:assessment.score_input_revision} as any);
   expect(cleared.error).toBeNull();
   const summary=await (client as any).from('assessments').select('ces,eas,oas,latest_score_run_id').eq('id',assessment.id).single();
   expect(summary.error).toBeNull();

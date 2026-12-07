@@ -42,7 +42,7 @@ async function computeBatiForContext(context:any,assessmentId:string){
  return {status:'scored' as const,score,runId:persisted.data};
 }
 export const getAssessmentWorkspace=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
- async function all<T>(read:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:{message:string}|null}>):Promise<T[]>{
+ async function all<T = any>(read:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:{message:string}|null}>):Promise<T[]>{
   const rows:T[]=[];
   for(let from=0;;from+=1000){const result=await read(from,from+999);if(result.error)throw new Error(result.error.message);const page=result.data??[];rows.push(...page);if(page.length<1000)return rows;}
  }

@@ -3,18 +3,18 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const env = {
-  url: process.env.SUPABASE_URL,
-  anon: process.env.SUPABASE_ANON_KEY,
-  serviceRole: process.env.SUPABASE_SERVICE_ROLE_KEY,
-  fixtureIds: process.env.BATI_RLS_ORG_B_RESOURCE_IDS,
-  clientEmail: process.env.BATI_RLS_CLIENT_EMAIL,
-  clientPassword: process.env.BATI_RLS_CLIENT_PASSWORD,
-  orgA: process.env.BATI_RLS_ORG_A_ID,
-  orgB: process.env.BATI_RLS_ORG_B_ID,
-  otherUserId: process.env.BATI_RLS_OTHER_USER_ID,
-  soleAdminEmail: process.env.BATI_RLS_SOLE_ADMIN_EMAIL,
-  soleAdminPassword: process.env.BATI_RLS_SOLE_ADMIN_PASSWORD,
-  viewerRoleId: process.env.BATI_RLS_VIEWER_ROLE_ID,
+  url: process.env['SUPABASE_URL'],
+  anon: process.env['SUPABASE_ANON_KEY'],
+  serviceRole: process.env['SUPABASE_SERVICE_ROLE_KEY'],
+  fixtureIds: process.env['BATI_RLS_ORG_B_RESOURCE_IDS'],
+  clientEmail: process.env['BATI_RLS_CLIENT_EMAIL'],
+  clientPassword: process.env['BATI_RLS_CLIENT_PASSWORD'],
+  orgA: process.env['BATI_RLS_ORG_A_ID'],
+  orgB: process.env['BATI_RLS_ORG_B_ID'],
+  otherUserId: process.env['BATI_RLS_OTHER_USER_ID'],
+  soleAdminEmail: process.env['BATI_RLS_SOLE_ADMIN_EMAIL'],
+  soleAdminPassword: process.env['BATI_RLS_SOLE_ADMIN_PASSWORD'],
+  viewerRoleId: process.env['BATI_RLS_VIEWER_ROLE_ID'],
 };
 const configured = Object.values(env).every(Boolean);
 const resourceIds = env.fixtureIds ? JSON.parse(env.fixtureIds) as Record<string, string> : {};

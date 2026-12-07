@@ -1,13 +1,13 @@
 import {createFileRoute,notFound,redirect} from '@tanstack/react-router';
 import {LiveAssessmentResultsPage} from '@/components/bati/live-assessment-results-page';
-import {assessmentWorkspaceQuery} from '@/features/assessments/queries';
+import {assessmentWorkspaceQuery,type WorkspaceData} from '@/features/assessments/queries';
 import {batiHead,workspaceParams} from '@/features/bati/routing';
 import {dashboardForRole,roleCanAccess} from '@/features/bati/model';
 
 export const Route=createFileRoute('/_authenticated/$role/assessments/$id/results')({
   beforeLoad:({params})=>workspaceParams(params.role,'assessments'),
   loader:async({params,context})=>{
-    const data=await context.queryClient.ensureQueryData(assessmentWorkspaceQuery);
+    const data:WorkspaceData=await context.queryClient.ensureQueryData(assessmentWorkspaceQuery);
     const roles=data.roles.filter(r=>r.user_id===data.userId).map(r=>r.role);
     if(!roleCanAccess(roles,context.role))throw redirect({to:'/$role/$section',params:{role:dashboardForRole(roles),section:'assessments'}});
     const assessment=data.assessments.find(a=>a.id===params.id);

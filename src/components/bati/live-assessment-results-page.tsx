@@ -9,7 +9,7 @@ export function LiveAssessmentResultsPage({role,id}:{role:DashboardRole;id:strin
   const {data}=useSuspenseQuery(assessmentWorkspaceQuery);
   const assessment=data.assessments.find(a=>a.id===id);
   if(!assessment)return <Empty title="Assessment unavailable" description="This assessment is unavailable to your account."/>;
-  return <AppLayout role={role} section="assessments">
+  return <AppLayout role={role} section="assessments" demo={false}>
     <div className="page-heading"><div><h1>{assessment.reference} · Results</h1><p>{assessment.period} · {assessment.lifecycle_status}</p></div></div>
     <AssessmentScoringPanel data={data} assessment={assessment} role={role} canEdit={false}/>
   </AppLayout>;
