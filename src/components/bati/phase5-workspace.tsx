@@ -8,7 +8,6 @@ import { selectIssuedAssessments } from '@/features/assessments/phase5';
 import type { BatiScoreInput } from '@/features/assessments/scoring';
 import { Panel, Empty } from './primitives';
 
-type ScoreRun = {id:string;assessment_id:string;source_revision:number;computed_at:string;ces:number;eas:number;oas:number;raw_score:number;final_score:number;gate_cap:number;gate_reason:string|null;service_scores:Array<any>;dimension_scores:Array<any>};
 type Projection = {selected:boolean;controlScore:number;evidenceScore:number};
 type ProjectionMap = Record<string,Projection>;
 
@@ -23,7 +22,7 @@ export function Phase5Workspace({data}:{data:WorkspaceData}) {
  const latest=history.at(-1),previous=history.at(-2);
  const chartRows=history.map(({assessment,run})=>({date:assessment.reference_date??assessment.period,reference:assessment.reference,score:Number(run.final_score)}));
  const eligible=data.assessments.filter((a:any)=>a.lifecycle_status!=='Draft'&&a.lifecycle_status!=='Closed');
- const assessment=eligible.find(a=>a.id===assessmentId)??eligible[0];
+ const assessment=(eligible.find(a=>a.id===assessmentId)??eligible[0]) as (typeof data.assessments[number] & {reference_date:string|null;testing_reliability?:number|null})|undefined;
  const controls=data.controls.filter(c=>c.methodology_version_id===assessment?.methodology_version_id);
  const evaluations=data.evaluations.filter(e=>e.assessment_id===assessment?.id);
  const simulatableControls=controls.filter(c=>evaluations.some(row=>row.control_id===c.id&&row.applicability==='Yes'));
@@ -31,6 +30,7 @@ export function Phase5Workspace({data}:{data:WorkspaceData}) {
 
  function buildInput():BatiScoreInput {
   if(!assessment)throw new Error('Select an assessment first.');
+  if(!assessment.reference_date)throw new Error('Set the assessment reference date before simulation.');
   const oas=data.oasInputs.filter(row=>row.assessment_id===assessment.id);
   const required=['monitoring','incident','remediation','management'];
   if(required.some(component=>!oas.some(row=>row.component===component)))throw new Error('All four OAS inputs must be saved before simulation.');
