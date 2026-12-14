@@ -160,6 +160,59 @@ export type Database = {
           },
         ]
       }
+      assessment_control_register_links: {
+        Row: {
+          assessment_id: string
+          control_id: string
+          created_at: string
+          created_by: string
+          entity_id: string
+          entity_type: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          control_id: string
+          created_at?: string
+          created_by: string
+          entity_id: string
+          entity_type: string
+          id?: string
+        }
+        Update: {
+          assessment_id?: string
+          control_id?: string
+          created_at?: string
+          created_by?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_control_register_links_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_control_register_links_control_id_fkey"
+            columns: ["control_id"]
+            isOneToOne: false
+            referencedRelation: "controls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_control_register_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assessment_history: {
         Row: {
           action: string
@@ -199,6 +252,371 @@ export type Database = {
             columns: ["assessment_id"]
             isOneToOne: false
             referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_oas_inputs: {
+        Row: {
+          assessment_id: string
+          component: string
+          id: string
+          is_override: boolean
+          justification: string
+          override_justification: string | null
+          score: number
+          set_at: string
+          set_by: string
+          suggested_score: number | null
+          suggestion_derivation: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          component: string
+          id?: string
+          is_override?: boolean
+          justification: string
+          override_justification?: string | null
+          score: number
+          set_at?: string
+          set_by: string
+          suggested_score?: number | null
+          suggestion_derivation?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          component?: string
+          id?: string
+          is_override?: boolean
+          justification?: string
+          override_justification?: string | null
+          score?: number
+          set_at?: string
+          set_by?: string
+          suggested_score?: number | null
+          suggestion_derivation?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_oas_inputs_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_oas_inputs_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_release_events: {
+        Row: {
+          actor_id: string | null
+          assessment_id: string
+          created_at: string
+          details: NonNullable<Json>
+          event_type: string
+          id: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          assessment_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type: string
+          id?: string
+          reason: string
+        }
+        Update: {
+          actor_id?: string | null
+          assessment_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_release_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_release_events_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_release_signoffs: {
+        Row: {
+          assessment_id: string
+          attestation_text: string
+          id: string
+          invalidated_at: string | null
+          invalidated_by: string | null
+          invalidation_reason: string | null
+          result_snapshot: NonNullable<Json>
+          score_run_id: string
+          signed_at: string
+          signer_id: string
+          signer_role: string
+          signoff_type: string
+          snapshot_hash: string
+          source_revision: number
+          status: string
+          step_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          attestation_text: string
+          id?: string
+          invalidated_at?: string | null
+          invalidated_by?: string | null
+          invalidation_reason?: string | null
+          result_snapshot: NonNullable<Json>
+          score_run_id: string
+          signed_at?: string
+          signer_id: string
+          signer_role: string
+          signoff_type: string
+          snapshot_hash: string
+          source_revision: number
+          status?: string
+          step_order: number
+        }
+        Update: {
+          assessment_id?: string
+          attestation_text?: string
+          id?: string
+          invalidated_at?: string | null
+          invalidated_by?: string | null
+          invalidation_reason?: string | null
+          result_snapshot?: NonNullable<Json>
+          score_run_id?: string
+          signed_at?: string
+          signer_id?: string
+          signer_role?: string
+          signoff_type?: string
+          snapshot_hash?: string
+          source_revision?: number
+          status?: string
+          step_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_release_signoffs_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_release_signoffs_invalidated_by_fkey"
+            columns: ["invalidated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_release_signoffs_score_run_id_fkey"
+            columns: ["score_run_id"]
+            isOneToOne: false
+            referencedRelation: "assessment_score_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_release_signoffs_signer_id_fkey"
+            columns: ["signer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_release_states: {
+        Row: {
+          assessment_id: string
+          evaluated_at: string
+          evaluated_by: string | null
+          evidence_coverage: number
+          release_status: string
+          snapshot_hash: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          evaluated_at?: string
+          evaluated_by?: string | null
+          evidence_coverage?: number
+          release_status?: string
+          snapshot_hash?: string | null
+        }
+        Update: {
+          assessment_id?: string
+          evaluated_at?: string
+          evaluated_by?: string | null
+          evidence_coverage?: number
+          release_status?: string
+          snapshot_hash?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_release_states_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: true
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_release_states_evaluated_by_fkey"
+            columns: ["evaluated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_score_recompute_queue: {
+        Row: {
+          assessment_id: string
+          reason: string
+          requested_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          reason?: string
+          requested_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          reason?: string
+          requested_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_score_recompute_queue_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: true
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_score_runs: {
+        Row: {
+          assessment_id: string
+          blockers: NonNullable<Json>
+          ces: number
+          completeness: NonNullable<Json>
+          computed_at: string
+          computed_by: string
+          confidence: number
+          confidence_level: string
+          critical_incidents: NonNullable<Json>
+          dimension_scores: NonNullable<Json>
+          eas: number
+          final_score: number
+          gate_cap: number
+          gate_controls: NonNullable<Json>
+          gate_reason: string | null
+          id: string
+          methodology_version_id: string
+          oas: number
+          raw_score: number
+          service_scores: NonNullable<Json>
+          source_revision: number
+          trust_gap: number
+          trust_level: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          blockers?: NonNullable<Json>
+          ces: number
+          completeness: NonNullable<Json>
+          computed_at?: string
+          computed_by: string
+          confidence: number
+          confidence_level: string
+          critical_incidents?: NonNullable<Json>
+          dimension_scores: NonNullable<Json>
+          eas: number
+          final_score: number
+          gate_cap: number
+          gate_controls?: NonNullable<Json>
+          gate_reason?: string | null
+          id?: string
+          methodology_version_id: string
+          oas: number
+          raw_score: number
+          service_scores: NonNullable<Json>
+          source_revision: number
+          trust_gap: number
+          trust_level: string
+        }
+        Update: {
+          assessment_id?: string
+          blockers?: NonNullable<Json>
+          ces?: number
+          completeness?: NonNullable<Json>
+          computed_at?: string
+          computed_by?: string
+          confidence?: number
+          confidence_level?: string
+          critical_incidents?: NonNullable<Json>
+          dimension_scores?: NonNullable<Json>
+          eas?: number
+          final_score?: number
+          gate_cap?: number
+          gate_controls?: NonNullable<Json>
+          gate_reason?: string | null
+          id?: string
+          methodology_version_id?: string
+          oas?: number
+          raw_score?: number
+          service_scores?: NonNullable<Json>
+          source_revision?: number
+          trust_gap?: number
+          trust_level?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_score_runs_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_score_runs_computed_by_fkey"
+            columns: ["computed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_score_runs_methodology_version_id_fkey"
+            columns: ["methodology_version_id"]
+            isOneToOne: false
+            referencedRelation: "methodology_versions"
             referencedColumns: ["id"]
           },
         ]
@@ -275,6 +693,7 @@ export type Database = {
           end_date: string | null
           id: string
           is_demo: boolean
+          latest_score_run_id: string | null
           lifecycle_status: string
           methodology_version_id: string | null
           oas: number | null
@@ -284,11 +703,14 @@ export type Database = {
           priority: string
           progress: number
           reference: string
+          reference_date: string
           scope: string
+          score_input_revision: number
           sector: string
           sector_original_value: string | null
           start_date: string | null
           status: string
+          testing_reliability: number
           updated_at: string
           updated_by: string | null
         }
@@ -305,6 +727,7 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_demo?: boolean
+          latest_score_run_id?: string | null
           lifecycle_status?: string
           methodology_version_id?: string | null
           oas?: number | null
@@ -314,11 +737,14 @@ export type Database = {
           priority?: string
           progress?: number
           reference: string
+          reference_date?: string
           scope?: string
+          score_input_revision?: number
           sector?: string
           sector_original_value?: string | null
           start_date?: string | null
           status?: string
+          testing_reliability?: number
           updated_at?: string
           updated_by?: string | null
         }
@@ -334,6 +760,7 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_demo?: boolean
+          latest_score_run_id?: string | null
           lifecycle_status?: string
           methodology_version_id?: string | null
           oas?: number | null
@@ -343,11 +770,14 @@ export type Database = {
           priority?: string
           progress?: number
           reference?: string
+          reference_date?: string
           scope?: string
+          score_input_revision?: number
           sector?: string
           sector_original_value?: string | null
           start_date?: string | null
           status?: string
+          testing_reliability?: number
           updated_at?: string
           updated_by?: string | null
         }
@@ -357,6 +787,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_latest_score_run_id_fkey"
+            columns: ["latest_score_run_id"]
+            isOneToOne: false
+            referencedRelation: "assessment_score_runs"
             referencedColumns: ["id"]
           },
           {
@@ -606,7 +1043,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           due_date: string | null
-          evidence_id: string
+          evidence_id: string | null
+          evidence_reference_legacy: string | null
           finding_severity: string
           id: string
           methodology_version_id: string
@@ -627,7 +1065,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           due_date?: string | null
-          evidence_id?: string
+          evidence_id?: string | null
+          evidence_reference_legacy?: string | null
           finding_severity?: string
           id?: string
           methodology_version_id: string
@@ -647,7 +1086,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           due_date?: string | null
-          evidence_id?: string
+          evidence_id?: string | null
+          evidence_reference_legacy?: string | null
           finding_severity?: string
           id?: string
           methodology_version_id?: string
@@ -677,6 +1117,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "control_assessments_evidence_id_fkey"
+            columns: ["evidence_id"]
+            isOneToOne: false
+            referencedRelation: "evidence_records"
             referencedColumns: ["id"]
           },
           {
@@ -789,6 +1236,7 @@ export type Database = {
           created_by: string | null
           description: string
           due_date: string | null
+          evidence_score: number | null
           file_name: string
           file_path: string
           file_size: number | null
@@ -797,6 +1245,7 @@ export type Database = {
           organization_id: string
           owner: string
           reference: string
+          review_date: string | null
           revision: number
           status: string
           title: string
@@ -811,6 +1260,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           due_date?: string | null
+          evidence_score?: number | null
           file_name?: string
           file_path?: string
           file_size?: number | null
@@ -819,6 +1269,7 @@ export type Database = {
           organization_id: string
           owner?: string
           reference: string
+          review_date?: string | null
           revision?: number
           status?: string
           title: string
@@ -832,6 +1283,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           due_date?: string | null
+          evidence_score?: number | null
           file_name?: string
           file_path?: string
           file_size?: number | null
@@ -840,6 +1292,7 @@ export type Database = {
           organization_id?: string
           owner?: string
           reference?: string
+          review_date?: string | null
           revision?: number
           status?: string
           title?: string
@@ -887,6 +1340,8 @@ export type Database = {
       incidents: {
         Row: {
           ai_system_id: string | null
+          closed_at: string | null
+          containment_deadline: string | null
           created_at: string
           created_by: string | null
           description: string
@@ -907,6 +1362,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ai_system_id?: string | null
+          closed_at?: string | null
+          containment_deadline?: string | null
           created_at?: string
           created_by?: string | null
           description?: string
@@ -926,6 +1383,8 @@ export type Database = {
         }
         Update: {
           ai_system_id?: string | null
+          closed_at?: string | null
+          containment_deadline?: string | null
           created_at?: string
           created_by?: string | null
           description?: string
@@ -1031,6 +1490,7 @@ export type Database = {
           due_date: string | null
           id: string
           model_type: string
+          monitoring_status: string | null
           organization_id: string
           owner: string
           provider: string
@@ -1052,6 +1512,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           model_type?: string
+          monitoring_status?: string | null
           organization_id: string
           owner?: string
           provider?: string
@@ -1072,6 +1533,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           model_type?: string
+          monitoring_status?: string | null
           organization_id?: string
           owner?: string
           provider?: string
@@ -1416,6 +1878,8 @@ export type Database = {
       }
       remediation_actions: {
         Row: {
+          closed_at: string | null
+          closure_evidence: string | null
           control_id: string | null
           created_at: string
           created_by: string | null
@@ -1436,6 +1900,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          closed_at?: string | null
+          closure_evidence?: string | null
           control_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -1455,6 +1921,8 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          closed_at?: string | null
+          closure_evidence?: string | null
           control_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -1681,10 +2149,18 @@ export type Database = {
         Args: { _invitation_id: string }
         Returns: string
       }
+      bati_assessment_result_snapshot: {
+        Args: { _assessment_id: string }
+        Returns: Json
+      }
       can_evaluate_assessment: { Args: { _id: string }; Returns: boolean }
       can_manage_org_records: { Args: { _org: string }; Returns: boolean }
       can_read_assessment: { Args: { _id: string }; Returns: boolean }
       can_read_org: { Args: { _org: string }; Returns: boolean }
+      clear_bati_current_score: {
+        Args: { _assessment_id: string; _source_revision: number }
+        Returns: undefined
+      }
       create_bati_organisation: {
         Args: {
           _country: string
@@ -1703,6 +2179,10 @@ export type Database = {
           _slug: string
         }
         Returns: string
+      }
+      get_bati_assessment_release_gate: {
+        Args: { _assessment_id: string }
+        Returns: Json
       }
       get_organisation_admin_data: {
         Args: { _organization_id: string }
@@ -1726,7 +2206,26 @@ export type Database = {
       is_assigned: { Args: { _assessment: string }; Returns: boolean }
       is_member: { Args: { _org: string }; Returns: boolean }
       is_org_admin: { Args: { _org: string; _user?: string }; Returns: boolean }
+      link_bati_register_record_to_control: {
+        Args: {
+          _assessment_id: string
+          _control_id: string
+          _entity_id: string
+          _entity_type: string
+        }
+        Returns: undefined
+      }
+      list_due_bati_score_recomputes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          assessment_id: string
+        }[]
+      }
       manage_bati_assessment: { Args: { payload: Json }; Returns: string }
+      persist_bati_score_run: {
+        Args: { _assessment_id: string; _payload: Json }
+        Returns: string
+      }
       remove_organisation_member: {
         Args: { _organization_id: string; _user_id: string }
         Returns: undefined
@@ -1743,7 +2242,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           due_date: string | null
-          evidence_id: string
+          evidence_id: string | null
+          evidence_reference_legacy: string | null
           finding_severity: string
           id: string
           methodology_version_id: string
@@ -1760,9 +2260,33 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_bati_operational_scoring_inputs: {
+        Args: {
+          _assessment_id: string
+          _components: Json
+          _testing_reliability: number
+        }
+        Returns: undefined
+      }
+      save_bati_scoring_inputs: {
+        Args: {
+          _assessment_id: string
+          _components: Json
+          _testing_reliability: number
+        }
+        Returns: undefined
+      }
       set_organisation_member_role: {
         Args: { _organization_id: string; _role_id: string; _user_id: string }
         Returns: undefined
+      }
+      sign_bati_assessment_release: {
+        Args: {
+          _assessment_id: string
+          _attestation_text: string
+          _signoff_type: string
+        }
+        Returns: string
       }
     }
     Enums: {
