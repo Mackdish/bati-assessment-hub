@@ -13,6 +13,7 @@ import type { WorkspaceData, Phase5WorkspaceData } from '@/features/assessments/
 import { OrganisationAccessManagement } from './organisation-access-management';
 import { OperationalWorkspace } from './operational-workspace';
 import { PlatformAdminWorkspace } from './platform-admin-workspace';
+import { IncidentControlMapper } from './incident-control-mapper';
 import { AssessorManagement } from './assessor-management';
 import { Phase5Workspace } from './phase5-workspace';
 
@@ -29,6 +30,7 @@ export function WorkspacePage({ role, section, demo, name, rows, assessmentData,
     section === 'users' && !demo && role === 'client' && organizations[0] ? <OrganisationAccessManagement organizations={organizations.map(org=>({id:org.id,name:org.name}))}/> :
     !demo && role === 'admin' && platformAdminSections.includes(section) ? <PlatformAdminWorkspace section={section as 'configuration'|'users'|'audit-logs'|'settings'}/> :
     !demo && role === 'admin' && section === 'assessors' ? <AssessorManagement/> :
+    section === 'incident-mapper' ? (role === 'client' ? <Empty title="Assessor tool" description="The incident control mapper is available to BATI assessors and platform administrators."/> : <IncidentControlMapper/>) :
     section === 'history' || section === 'simulator' ? (!phase5Data ? <Empty title="History unavailable" description="Assessment history data could not be loaded."/> : <Phase5Workspace data={phase5Data}/>) : section === 'assessments' ? <>
       {(demo || assessmentData?.assessments.some(a=>a.is_demo)) && <DemoBanner/>}
       <AssessmentManagement data={assessmentData ?? demoWorkspaceForRole(role)} role={role} demo={demo}/>
