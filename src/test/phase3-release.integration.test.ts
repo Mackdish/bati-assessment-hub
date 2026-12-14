@@ -26,7 +26,7 @@ async function signIn(key:string,email:string,password:string){
 }
 const db=(key:string)=>clients[key]!;
 async function sign(key:string,type:'assessor'|'independent_reviewer'|'management_attestation'|'board_committee'){
- return (db(key) as any).rpc('sign_bati_assessment_release',{_assessment_id:env.assessmentId,_signoff_type:type,_attestation_text:\`I attest to the BATI result snapshot as the authorised \${type.replaceAll('_',' ')} signer.\`});
+ return (db(key) as any).rpc('sign_bati_assessment_release',{_assessment_id:env.assessmentId,_signoff_type:type,_attestation_text:`I attest to the BATI result snapshot as the authorised ${type.replaceAll('_',' ')} signer.`});
 }
 async function gate(key='assessor'){
  return (db(key) as any).rpc('get_bati_assessment_release_gate',{_assessment_id:env.assessmentId});
@@ -77,7 +77,7 @@ integration('authenticated BATI Phase 3 release workflow',()=>{
   const {data:assessment,error:readError}=await db('assessor').from('assessments')
     .select('reference_date').eq('id',env.assessmentId).single();
   expect(readError).toBeNull();
-  const nextDate=new Date(new Date(assessment.reference_date+'T00:00:00Z').getTime()+86400000).toISOString().slice(0,10);
+  const nextDate=new Date(new Date(assessment!.reference_date+'T00:00:00Z').getTime()+86400000).toISOString().slice(0,10);
   const changed=await db('assessor').from('assessments').update({reference_date:nextDate}).eq('id',env.assessmentId);
   expect(changed.error).toBeNull();
 

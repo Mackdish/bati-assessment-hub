@@ -12,14 +12,14 @@ const assessments: Assessment[] = demoOrganizations.map((org,index) => ({
   paused:false,duplicate_authorized:false,duplicate_reason:'',priority:'Normal',
   scope:'Illustrative assessment of AI governance across all ten BATI services.',
   sector:org.sector,sector_original_value:null,start_date:'2026-11-01',end_date:'2026-12-31',due_at:null,
-  progress:0,ces:null,eas:null,oas:null,latest_score_run_id:null,is_demo:true,
+  progress:0,ces:null,eas:null,oas:null,latest_score_run_id:null,score_input_revision:0,is_demo:true,
 }));
 
 export const demoAssessmentWorkspace: WorkspaceData = {
   userId:'demo',organizations:demoOrganizations.map(org=>({id:org.id,name:org.name,sector:org.sector,country:org.country,is_demo:true,self_service_creator_id:null,sector_original_value:null,created_at:timestamp,updated_at:timestamp})),
   assessments,controls:sourceMethodology.controls.map(c=>({...metadata,...c})),
   services:sourceMethodology.services.map(s=>({...metadata,...s})),
-  evaluations:[],assignments:[],profiles:[],roles:[],history:[],oasInputs:[],scoreRuns:[],evidenceRecords:[],incidents:[],remediations:[],aiSystems:[],models:[],registerLinks:[],oasSuggestions:[],
+  evaluations:[],assignments:[],profiles:[],roles:[],history:[],oasInputs:[],scoreRuns:[],evidenceRecords:[],incidents:[],remediations:[],aiSystems:[],models:[],registerLinks:[],oasSuggestions:[],releaseGates:[],releaseEvents:[],
 };
 
 export function demoWorkspaceForRole(role:string):WorkspaceData {
