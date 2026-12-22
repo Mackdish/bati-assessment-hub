@@ -42,7 +42,7 @@ async function computeBatiForContext(context: any, assessmentId: string) {
       .eq("assessment_id", assessment.id),
     db
       .from("evidence_records")
-      .select("id,evidence_score,review_date")
+      .select("id,evidence_score,review_date,control_id")
       .eq("organization_id", assessment.organization_id)
       .eq("assessment_id", assessment.id),
     db

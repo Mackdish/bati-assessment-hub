@@ -13,11 +13,15 @@ export function batiScore(ces: number, eas: number, oas: number) {
   for (const score of [ces, eas, oas]) trustLevel(score);
   return Math.round((ces * 0.7 + eas * 0.2 + oas * 0.1) * 10) / 10;
 }
+// Organisation members can hold any organisation role (viewer, independent reviewer,
+// management attestor, board/committee or a custom role). All of them use the client
+// workspace; only the platform roles super_admin and assessor have dedicated dashboards.
+const PLATFORM_ONLY_ROLES = new Set(["super_admin", "assessor"]);
 export function roleCanAccess(roles: string[], dashboard: string) {
   return (
     roles.includes("super_admin") ||
     (dashboard === "assessor" && roles.includes("assessor")) ||
-    (dashboard === "client" && (roles.includes("client") || roles.includes("org_admin")))
+    (dashboard === "client" && roles.some((role) => !PLATFORM_ONLY_ROLES.has(role)))
   );
 }
 export const dashboardForRole = (roles: string[]): DashboardRole =>

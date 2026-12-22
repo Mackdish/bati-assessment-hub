@@ -13,6 +13,8 @@ export type ScoreEvidence = {
   id: string;
   evidence_score: number | null;
   review_date: string | null;
+  /** Control the record is linked to directly (register link), if any. */
+  control_id?: string | null;
 };
 export type ScoreIncident = {
   id: string;
@@ -212,6 +214,24 @@ export function computeBati(input: BatiScoreInput): BatiScore | null {
     throw new Error("No BATI scoring engine is registered for this methodology version");
   const evaluationByControl = new Map(evaluations.map((e) => [e.control_id, e]));
   const evidenceById = new Map(evidence.map((e) => [e.id, e]));
+  // Evidence chosen on the evaluation wins. Otherwise use the strongest record linked to the
+  // control directly, so the score agrees with the release gate's evidence-coverage check.
+  const bestByControl = new Map<string, ScoreEvidence>();
+  for (const e of evidence) {
+    if (!e.control_id || e.evidence_score == null) continue;
+    const current = bestByControl.get(e.control_id);
+    if (
+      !current ||
+      (current.evidence_score ?? -1) < e.evidence_score ||
+      (current.evidence_score === e.evidence_score &&
+        (e.review_date ?? "") > (current.review_date ?? ""))
+    )
+      bestByControl.set(e.control_id, e);
+  }
+  const evidenceFor = (controlId: string): ScoreEvidence | null =>
+    evidenceById.get(evaluationByControl.get(controlId)?.evidence_id ?? "") ??
+    bestByControl.get(controlId) ??
+    null;
   const sector = SECTOR_MULTIPLIERS[assessment.sector];
   if (!sector) throw new Error(`Unsupported BATI sector: ${assessment.sector}`);
   const applicable = controls.filter(
@@ -248,7 +268,7 @@ export function computeBati(input: BatiScoreInput): BatiScore | null {
   const ces = calc(applicable);
   const withEvidence = applicable.map((c) => ({
     control: c,
-    evidence: evidenceById.get(evaluationByControl.get(c.id)?.evidence_id ?? "") ?? null,
+    evidence: evidenceFor(c.id),
   }));
   const easNumerator = withEvidence.reduce((sum, x) => {
     const score = x.evidence?.evidence_score;
@@ -353,7 +373,7 @@ export function computeBati(input: BatiScoreInput): BatiScore | null {
     const serviceCes = calc(subset);
     const serviceEvidenceControls = subset.map((c) => ({
       control: c,
-      ev: evidenceById.get(evaluationByControl.get(c.id)?.evidence_id ?? "") ?? null,
+      ev: evidenceFor(c.id),
     }));
     const den = subset.reduce((sum, c) => sum + contribution(c, null).weight, 0);
     const num = serviceEvidenceControls.reduce((sum, x) => {
@@ -379,7 +399,7 @@ export function computeBati(input: BatiScoreInput): BatiScore | null {
     const dimensionCes = calc(subset);
     const den = subset.reduce((sum, c) => sum + contribution(c, null).weight, 0);
     const num = subset.reduce((sum, c) => {
-      const ev = evidenceById.get(evaluationByControl.get(c.id)?.evidence_id ?? ""),
+      const ev = evidenceFor(c.id),
         score = ev?.evidence_score;
       return sum + (score == null ? 0 : contribution(c, score).points);
     }, 0);

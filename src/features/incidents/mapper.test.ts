@@ -22,4 +22,17 @@ describe("resolveSuggestions", () => {
   it("returns nothing for malformed model output", () => {
     expect(resolveSuggestions({ foo: 1 }, controls)).toEqual([]);
   });
+  it("normalises lower-case relevance, code casing and more than eight items", () => {
+    const many = Array.from({ length: 10 }, () => ({
+      control_id: " inc-01 ",
+      relevance: "high",
+      explanation: "x",
+    }));
+    many[1] = { control_id: "ai-cyb-02", relevance: "MEDIUM", explanation: "y" };
+    const out = resolveSuggestions({ suggestions: many }, controls);
+    expect(out.map((s) => [s.control_id, s.relevance])).toEqual([
+      ["INC-01", "High"],
+      ["AI-CYB-02", "Medium"],
+    ]);
+  });
 });

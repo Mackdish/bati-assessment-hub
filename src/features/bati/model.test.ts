@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { batiScore, trustLevel, roleCanAccess } from "./model";
+import { batiScore, trustLevel, roleCanAccess, dashboardForRole } from "./model";
 describe("BATI methodology", () => {
   it("uses CES 70%, EAS 20% and OAS 10%", () => {
     expect(batiScore(100, 0, 0)).toBe(70);
@@ -40,5 +40,30 @@ describe("BATI methodology", () => {
     expect(roleCanAccess(["org_admin"], "client")).toBe(true);
     expect(roleCanAccess(["org_admin"], "admin")).toBe(false);
     expect(roleCanAccess(["org_admin"], "assessor")).toBe(false);
+  });
+  it.each([
+    "viewer",
+    "independent_reviewer",
+    "management_attestor",
+    "board_committee",
+    "custom-role",
+  ])("lets an invited %s reach the client workspace without a redirect loop", (role) => {
+    const target = dashboardForRole([role]);
+    expect(target).toBe("client");
+    expect(roleCanAccess([role], target)).toBe(true);
+    expect(roleCanAccess([role], "admin")).toBe(false);
+    expect(roleCanAccess([role], "assessor")).toBe(false);
+  });
+  it("always redirects to a dashboard the user can access", () => {
+    for (const roles of [
+      ["super_admin"],
+      ["assessor"],
+      ["client"],
+      ["org_admin"],
+      ["assessor", "viewer"],
+      ["viewer"],
+    ]) {
+      expect(roleCanAccess(roles, dashboardForRole(roles))).toBe(true);
+    }
   });
 });

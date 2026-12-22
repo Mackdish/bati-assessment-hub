@@ -15,6 +15,7 @@ import { OperationalWorkspace } from "./operational-workspace";
 import { PlatformAdminWorkspace } from "./platform-admin-workspace";
 import { AssessorManagement } from "./assessor-management";
 import { Phase5Workspace } from "./phase5-workspace";
+import { AccountSettings } from "./account-settings";
 
 const operationalSections = [
   "evidence",
@@ -65,6 +66,8 @@ export function WorkspacePage({
         <PlatformAdminWorkspace
           section={section as "configuration" | "users" | "audit-logs" | "settings"}
         />
+      ) : !demo && role !== "admin" && section === "settings" ? (
+        <AccountSettings />
       ) : !demo && role === "admin" && section === "assessors" ? (
         <AssessorManagement />
       ) : section === "history" || section === "simulator" ? (

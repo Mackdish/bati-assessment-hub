@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Empty, Panel } from "./primitives";
+import { IncidentControlMapper } from "./incident-control-mapper";
 
 type Org = { id: string; name: string };
 type Field = {
@@ -803,6 +804,9 @@ export function OperationalWorkspace({
           </div>
         ))}
       </div>
+      {section === "incidents" && (role === "assessor" || role === "admin") && (
+        <IncidentControlMapper />
+      )}
       <Panel title={cfg.title} subtitle={`${filtered.length} of ${rows.length} records`}>
         {filtered.length ? (
           <div className="overflow-x-auto">

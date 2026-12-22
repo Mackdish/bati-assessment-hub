@@ -16,9 +16,9 @@ export function IncidentControlMapper() {
   const result = mutation.data;
   return (
     <>
-      <div className="page-heading">
+      <div>
         <div>
-          <h1>Incident control mapper</h1>
+          <h2 className="text-lg font-semibold">AI incident control mapper</h2>
           <p>
             Describe an incident and get suggested BATI controls to review. Suggestions are a
             starting point for your judgement, not findings.

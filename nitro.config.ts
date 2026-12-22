@@ -10,6 +10,8 @@ export default defineConfig({
   cloudflare: {
     wrangler: {
       keep_vars: true,
+      // Cloudflare Workers AI binding used by the incident-to-control mapper.
+      ai: { binding: "AI" },
     },
   },
 });

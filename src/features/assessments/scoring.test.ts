@@ -179,4 +179,42 @@ describe("BATI v1.2 scoring engine", () => {
     expect(result.gateCap).toBe(59);
     expect(result.gateReason).toContain("overdue");
   });
+
+  it("uses evidence linked to a control when the evaluation has none selected", () => {
+    const input = referenceFixture();
+    const withoutLink = {
+      ...input,
+      evaluations: input.evaluations.map((e) => ({ ...e, evidence_id: null })),
+      evidence: [],
+    };
+    const linkedByControl = {
+      ...withoutLink,
+      evidence: input.controls.map((c, i) => ({
+        id: `control-linked-${i}`,
+        evidence_score: 3,
+        review_date: asOf,
+        control_id: c.id,
+      })),
+    };
+    expect(computeBati(withoutLink)!.eas).toBe(0);
+    expect(computeBati(linkedByControl)!.eas).toBeGreaterThan(0);
+  });
+
+  it("prefers the evidence chosen on the evaluation over a control-linked record", () => {
+    const input = referenceFixture();
+    const baseline = computeBati(input)!;
+    const withExtra = {
+      ...input,
+      evidence: [
+        ...input.evidence,
+        ...input.controls.map((c, i) => ({
+          id: `control-linked-${i}`,
+          evidence_score: 4,
+          review_date: asOf,
+          control_id: c.id,
+        })),
+      ],
+    };
+    expect(computeBati(withExtra)!.eas).toBe(baseline.eas);
+  });
 });
