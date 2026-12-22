@@ -1,4 +1,4 @@
-import { computeBati, type BatiScoreInput, type BatiScore } from './scoring';
+import { computeBati, type BatiScoreInput, type BatiScore } from "./scoring";
 
 export type ProjectedControl = {
   controlId: string;
@@ -39,29 +39,51 @@ export function simulateBati(
     oasInputs: source.oasInputs.map((input) => ({ ...input })),
     incidents,
   });
-  if (!before) throw new Error('The assessment needs at least one scored control and all four OAS inputs before simulation.');
+  if (!before)
+    throw new Error(
+      "The assessment needs at least one scored control and all four OAS inputs before simulation.",
+    );
 
   const seen = new Set<string>();
   for (const projection of projections) {
-    if (seen.has(projection.controlId)) throw new Error(`Control ${projection.controlId} is selected more than once.`);
+    if (seen.has(projection.controlId))
+      throw new Error(`Control ${projection.controlId} is selected more than once.`);
     seen.add(projection.controlId);
-    if (!Number.isInteger(projection.controlScore) || projection.controlScore < 0 || projection.controlScore > 4) {
-      throw new Error('Projected control scores must be whole numbers from 0 to 4.');
+    if (
+      !Number.isInteger(projection.controlScore) ||
+      projection.controlScore < 0 ||
+      projection.controlScore > 4
+    ) {
+      throw new Error("Projected control scores must be whole numbers from 0 to 4.");
     }
-    if (!Number.isInteger(projection.evidenceScore) || projection.evidenceScore < 0 || projection.evidenceScore > 4) {
-      throw new Error('Projected evidence scores must be whole numbers from 0 to 4.');
+    if (
+      !Number.isInteger(projection.evidenceScore) ||
+      projection.evidenceScore < 0 ||
+      projection.evidenceScore > 4
+    ) {
+      throw new Error("Projected evidence scores must be whole numbers from 0 to 4.");
     }
     const evaluation = evaluations.find((row) => row.control_id === projection.controlId);
-    if (!evaluation) throw new Error(`Control ${projection.controlId} has no assessment response to project.`);
+    if (!evaluation)
+      throw new Error(`Control ${projection.controlId} has no assessment response to project.`);
     evaluation.score = projection.controlScore;
     if (evaluation.evidence_id) {
       const linked = evidence.find((row) => row.id === evaluation.evidence_id);
       if (linked) linked.evidence_score = projection.evidenceScore;
-      else evidence.push({ id: evaluation.evidence_id, evidence_score: projection.evidenceScore, review_date: source.asOf });
+      else
+        evidence.push({
+          id: evaluation.evidence_id,
+          evidence_score: projection.evidenceScore,
+          review_date: source.asOf,
+        });
     } else {
       const projectedEvidenceId = `simulation-only:${projection.controlId}`;
       evaluation.evidence_id = projectedEvidenceId;
-      evidence.push({ id: projectedEvidenceId, evidence_score: projection.evidenceScore, review_date: source.asOf });
+      evidence.push({
+        id: projectedEvidenceId,
+        evidence_score: projection.evidenceScore,
+        review_date: source.asOf,
+      });
     }
   }
 
@@ -73,7 +95,7 @@ export function simulateBati(
     oasInputs,
     incidents,
   });
-  if (!after) throw new Error('The projected assessment could not be scored.');
+  if (!after) throw new Error("The projected assessment could not be scored.");
   return {
     before,
     after,
