@@ -4,6 +4,20 @@ import { assessmentSchema, evaluationSchema } from "./model";
 import { computeBati } from "./scoring";
 import { deriveOperationalOas } from "./operational";
 import { z } from "zod";
+import {
+  DB_CONCURRENCY,
+  MAX_HISTORY_ROWS,
+  MAX_RECOMPUTES_PER_REQUEST,
+  MAX_RELEASE_EVENTS,
+  MAX_SCORE_RUN_HISTORY,
+  RECOMPUTE_TIME_BUDGET_MS,
+  SCORE_RUN_SUMMARY_COLUMNS,
+  chunk,
+  drainWithinBudget,
+  mapWithConcurrency,
+  mergeScoreRuns,
+  readPages,
+} from "./loading";
 async function computeBatiForContext(context: any, assessmentId: string) {
   const db = context.supabase as any;
   const { data: assessment, error: assessmentError } = await db
@@ -157,33 +171,31 @@ async function computeBatiForContext(context: any, assessmentId: string) {
   if (persisted.error) throw new Error(persisted.error.message);
   return { status: "scored" as const, score, runId: persisted.data };
 }
+/** Full rows (with service and dimension breakdowns) for each assessment's current score run. */
+async function loadCurrentScoreRuns(db: any, assessments: any[]): Promise<any[]> {
+  const ids = [
+    ...new Set(assessments.map((a: any) => a.latest_score_run_id).filter(Boolean)),
+  ] as string[];
+  const pages = await mapWithConcurrency(chunk(ids, 100), DB_CONCURRENCY, async (batch) => {
+    const result = await db.from("assessment_score_runs").select("*").in("id", batch);
+    if (result.error) throw new Error(result.error.message);
+    return (result.data ?? []) as any[];
+  });
+  return pages.flat();
+}
+
 export const getAssessmentWorkspace = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    async function all<T = any>(
-      read: (
-        from: number,
-        to: number,
-      ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
-    ): Promise<T[]> {
-      const rows: T[] = [];
-      for (let from = 0; ; from += 1000) {
-        const result = await read(from, from + 999);
-        if (result.error) throw new Error(result.error.message);
-        const page = result.data ?? [];
-        rows.push(...page);
-        if (page.length < 1000) return rows;
-      }
-    }
+    const all = readPages;
     const pending = await context.supabase.rpc("list_due_bati_score_recomputes" as any, {});
     if (!pending.error) {
-      for (const item of (pending.data ?? []) as Array<{ assessment_id: string }>) {
-        try {
-          await computeBatiForContext(context, item.assessment_id);
-        } catch {
-          /* Keep failed work queued for the next workspace refresh. */
-        }
-      }
+      // Bounded so a large backlog cannot stall the page; the rest runs on later loads.
+      await drainWithinBudget(
+        (pending.data ?? []) as Array<{ assessment_id: string }>,
+        (item) => computeBatiForContext(context, item.assessment_id),
+        { maxItems: MAX_RECOMPUTES_PER_REQUEST, budgetMs: RECOMPUTE_TIME_BUDGET_MS },
+      );
     }
     const [
       assessments,
@@ -196,7 +208,7 @@ export const getAssessmentWorkspace = createServerFn({ method: "GET" })
       roles,
       history,
       oasInputs,
-      scoreRuns,
+      scoreRunSummaries,
       evidenceRecords,
       incidents,
       remediations,
@@ -241,13 +253,15 @@ export const getAssessmentWorkspace = createServerFn({ method: "GET" })
       all((from, to) =>
         context.supabase.from("user_roles").select("*").order("id").range(from, to),
       ),
-      all((from, to) =>
-        context.supabase
-          .from("assessment_history")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .order("id")
-          .range(from, to),
+      all(
+        (from, to) =>
+          context.supabase
+            .from("assessment_history")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .order("id")
+            .range(from, to),
+        MAX_HISTORY_ROWS,
       ),
       all((from, to) =>
         (context.supabase as any)
@@ -257,13 +271,15 @@ export const getAssessmentWorkspace = createServerFn({ method: "GET" })
           .order("component")
           .range(from, to),
       ),
-      all((from, to) =>
-        (context.supabase as any)
-          .from("assessment_score_runs")
-          .select("*")
-          .order("computed_at", { ascending: false })
-          .order("id")
-          .range(from, to),
+      all(
+        (from, to) =>
+          (context.supabase as any)
+            .from("assessment_score_runs")
+            .select(SCORE_RUN_SUMMARY_COLUMNS)
+            .order("computed_at", { ascending: false })
+            .order("id")
+            .range(from, to),
+        MAX_SCORE_RUN_HISTORY,
       ),
       all((from, to) =>
         (context.supabase as any)
@@ -322,21 +338,30 @@ export const getAssessmentWorkspace = createServerFn({ method: "GET" })
         ),
       }),
     }));
-    const releaseGates = await Promise.all(
-      assessments.map(async (assessment: any) => {
+    const scoreRuns = mergeScoreRuns(
+      scoreRunSummaries,
+      await loadCurrentScoreRuns(context.supabase, assessments),
+    );
+    // Limited concurrency: one call per assessment must not exhaust the connection pool.
+    const releaseGates = await mapWithConcurrency(
+      assessments,
+      DB_CONCURRENCY,
+      async (assessment: any) => {
         const result = await (context.supabase as any).rpc("get_bati_assessment_release_gate", {
           _assessment_id: assessment.id,
         });
         if (result.error) throw new Error(result.error.message);
         return result.data;
-      }),
+      },
     );
-    const releaseEvents = await all((from, to) =>
-      (context.supabase as any)
-        .from("assessment_release_events")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .range(from, to),
+    const releaseEvents = await all(
+      (from, to) =>
+        (context.supabase as any)
+          .from("assessment_release_events")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .range(from, to),
+      MAX_RELEASE_EVENTS,
     );
     return {
       assessments,
@@ -489,28 +514,13 @@ export const signBatiAssessmentRelease = createServerFn({ method: "POST" })
 export const getPhase5Workspace = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    async function all<T = any>(
-      read: (
-        from: number,
-        to: number,
-      ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
-    ): Promise<T[]> {
-      const rows: T[] = [];
-      for (let from = 0; ; from += 1000) {
-        const result = await read(from, from + 999);
-        if (result.error) throw new Error(result.error.message);
-        const page = result.data ?? [];
-        rows.push(...page);
-        if (page.length < 1000) return rows;
-      }
-    }
+    const all = readPages;
     const [
       assessments,
       organizations,
       controls,
       evaluations,
       oasInputs,
-      scoreRuns,
       evidenceRecords,
       incidents,
       remediations,
@@ -545,14 +555,6 @@ export const getPhase5Workspace = createServerFn({ method: "GET" })
           .select("*")
           .order("assessment_id")
           .order("component")
-          .range(from, to),
-      ),
-      all((from, to) =>
-        (context.supabase as any)
-          .from("assessment_score_runs")
-          .select("*")
-          .order("computed_at", { ascending: false })
-          .order("id")
           .range(from, to),
       ),
       all((from, to) =>
@@ -593,6 +595,8 @@ export const getPhase5Workspace = createServerFn({ method: "GET" })
           .range(from, to),
       ),
     ]);
+    // History and comparison use only each assessment's current run.
+    const scoreRuns = await loadCurrentScoreRuns(context.supabase, assessments);
     const releaseStates = await all((from, to) =>
       (context.supabase as any)
         .from("assessment_release_states")

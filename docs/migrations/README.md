@@ -76,3 +76,16 @@ Apply `0019_issued_reports_and_verification.sql` after `0018`. It adds `bati_iss
 - `verify_bati_report(code)` — callable without signing in. It returns only the public summary (organisation name, score, trust level, dates, sign-off roles and hashes), never the full report.
 
 Organisation members with `assessment.read` can read their reports; nobody can insert, update or delete rows directly. PDFs are generated in the browser from the frozen copy, so a report always renders exactly as issued. The public verification page is `/verify?code=…`.
+
+## Database performance and hardening
+
+Apply `0020_database_performance_and_hardening.sql` after `0019`. It keeps every access rule the same and makes the database cheaper to query under load:
+
+- Row-level security policies now evaluate the caller's identity and super-administrator check once per query instead of once per row, and three redundant read policies were removed.
+- Indexes cover all 36 foreign keys that had none, plus the orderings the workspace loader uses; a duplicate remediation index was dropped.
+- Anonymous callers can no longer execute internal `SECURITY DEFINER` helpers or trigger functions through the API; only `verify_bati_report` stays public. Signed-in users keep exactly the functions they could call before. Trigger functions are no longer callable directly (triggers still fire).
+- `TRUNCATE`, `TRIGGER` and `REFERENCES` on public tables are revoked from `anon` and `authenticated`, including for future tables.
+
+When adding a new `SECURITY DEFINER` function, add `REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC, anon;` and grant it only to the roles that need it. Postgres grants new functions to `PUBLIC` by default.
+
+The application side of this change bounds the workspace loaders: score history loads summary columns only (current runs in full), history and release events are capped, queued score recomputations are processed a few at a time per page load, and per-assessment release-gate checks run at most four at a time.
