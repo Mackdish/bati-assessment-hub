@@ -19,6 +19,7 @@ const assessments: Assessment[] = demoOrganizations.map((org, index) => ({
   assessment_version: 1,
   reference_date: "2026-11-30",
   testing_reliability: 0.8,
+  score_input_revision: 0,
   lifecycle_status: index === 3 ? "Draft" : "In Progress",
   status: index === 3 ? "Pending" : "In progress",
   paused: false,
