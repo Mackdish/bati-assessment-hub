@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Empty, Panel } from "./primitives";
 import { IncidentControlMapper } from "./incident-control-mapper";
+import { IssuedReportsList } from "./formal-reports";
 
 type Org = { id: string; name: string };
 type Field = {
@@ -599,6 +600,7 @@ export function OperationalWorkspace({
           </Button>
         </div>
         <OrgPicker organizations={organizations} orgId={orgId} onChange={setOrgId} />
+        {orgId && <IssuedReportsList organizationId={orgId} />}
         <Feedback error={error} message={message} />
         <Panel
           title="Report snapshots"

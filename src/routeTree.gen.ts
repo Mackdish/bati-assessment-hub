@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AcceptInvitationRouteImport } from './routes/accept-invitation'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AuthenticatedCreateOrganisationRouteImport } from './routes/_authenticated/create-organisation'
 import { Route as AuthenticatedRoleSectionRouteImport } from './routes/_authenticated/$role.$section'
 import { Route as DemoRoleSectionRouteImport } from './routes/demo.$role.$section'
@@ -43,6 +44,11 @@ const AuthRoute = AuthRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyRoute = VerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedCreateOrganisationRoute =
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/accept-invitation': typeof AcceptInvitationRoute
   '/auth': typeof AuthRoute
   '/signup': typeof SignupRoute
+  '/verify': typeof VerifyRoute
   '/create-organisation': typeof AuthenticatedCreateOrganisationRoute
   '/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/accept-invitation': typeof AcceptInvitationRoute
   '/auth': typeof AuthRoute
   '/signup': typeof SignupRoute
+  '/verify': typeof VerifyRoute
   '/create-organisation': typeof AuthenticatedCreateOrganisationRoute
   '/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/accept-invitation': typeof AcceptInvitationRoute
   '/auth': typeof AuthRoute
   '/signup': typeof SignupRoute
+  '/verify': typeof VerifyRoute
   '/_authenticated/create-organisation': typeof AuthenticatedCreateOrganisationRoute
   '/_authenticated/$role/$section': typeof AuthenticatedRoleSectionRoute
   '/demo/$role/$section': typeof DemoRoleSectionRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/accept-invitation'
     | '/auth'
     | '/signup'
+    | '/verify'
     | '/create-organisation'
     | '/$role/$section'
     | '/demo/$role/$section'
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/accept-invitation'
     | '/auth'
     | '/signup'
+    | '/verify'
     | '/create-organisation'
     | '/$role/$section'
     | '/demo/$role/$section'
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/accept-invitation'
     | '/auth'
     | '/signup'
+    | '/verify'
     | '/_authenticated/create-organisation'
     | '/_authenticated/$role/$section'
     | '/demo/$role/$section'
@@ -165,6 +177,7 @@ export interface RootRouteChildren {
   AcceptInvitationRoute: typeof AcceptInvitationRoute
   AuthRoute: typeof AuthRoute
   SignupRoute: typeof SignupRoute
+  VerifyRoute: typeof VerifyRoute
   DemoRoleSectionRoute: typeof DemoRoleSectionRoute
   DemoRoleAssessmentsIdControlsRoute: typeof DemoRoleAssessmentsIdControlsRoute
 }
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify': {
+      id: '/verify'
+      path: '/verify'
+      fullPath: '/verify'
+      preLoaderRoute: typeof VerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/create-organisation': {
@@ -276,6 +296,7 @@ const rootRouteChildren: RootRouteChildren = {
   AcceptInvitationRoute: AcceptInvitationRoute,
   AuthRoute: AuthRoute,
   SignupRoute: SignupRoute,
+  VerifyRoute: VerifyRoute,
   DemoRoleSectionRoute: DemoRoleSectionRoute,
   DemoRoleAssessmentsIdControlsRoute: DemoRoleAssessmentsIdControlsRoute,
 }

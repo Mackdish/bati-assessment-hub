@@ -4,6 +4,7 @@ import type { DashboardRole } from "@/features/bati/model";
 import { AppLayout } from "./layout";
 import { AssessmentScoringPanel } from "./scoring-panel";
 import { Empty } from "./primitives";
+import { FormalReportsPanel } from "./formal-reports";
 
 export function LiveAssessmentResultsPage({ role, id }: { role: DashboardRole; id: string }) {
   const { data } = useSuspenseQuery(assessmentWorkspaceQuery);
@@ -15,6 +16,9 @@ export function LiveAssessmentResultsPage({ role, id }: { role: DashboardRole; i
         description="This assessment is unavailable to your account."
       />
     );
+  const releaseGate = (data as any).releaseGates?.find(
+    (item: any) => item.assessment_id === assessment.id,
+  );
   return (
     <AppLayout role={role} section="assessments" demo={false}>
       <div className="page-heading">
@@ -26,6 +30,14 @@ export function LiveAssessmentResultsPage({ role, id }: { role: DashboardRole; i
         </div>
       </div>
       <AssessmentScoringPanel data={data} assessment={assessment} role={role} canEdit={false} />
+      <div className="mt-6">
+        <FormalReportsPanel
+          assessmentId={assessment.id}
+          organizationId={assessment.organization_id}
+          completed={assessment.lifecycle_status === "Completed"}
+          ready={releaseGate?.release_status === "READY"}
+        />
+      </div>
     </AppLayout>
   );
 }

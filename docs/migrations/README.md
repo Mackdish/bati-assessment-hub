@@ -66,3 +66,13 @@ Run `verify_0017_platform_invitation_acceptance.sql` afterwards. It checks the f
 ## Platform readiness fixes
 
 Apply `0018_platform_readiness_fixes.sql` after `0017`. It fixes five defects found by end-to-end role testing: super administrators could not create assessments (missing history insert policy); every control evaluation failed on save (evidence id type); assigned assessors lacked the organisation permissions needed to store scores, add evidence, enter OAS inputs and sign; operational register edits invalidated completed assessments; and the last organisation administrator could remove or demote themselves. The file header describes each fix. It is safe to re-run.
+
+## Issued reports and public verification
+
+Apply `0019_issued_reports_and_verification.sql` after `0018`. It adds `bati_issued_reports`, a write-protected store of formally issued Board Reports, Assessment Reports and Trust Passports, and three functions:
+
+- `issue_bati_report(assessment, type)` — requires the `assessment.update` permission, a Completed assessment and a READY release gate whose four sign-offs are bound to the current result snapshot. It freezes the organisation, assessment, methodology, result snapshot and sign-off chain into the report, gives it a `BATI-XXXX-XXXX-XXXX-XXXX` verification code, and writes an audit entry. Issuing the same report for the same snapshot again returns the existing code. Trust Passports are valid for 12 months.
+- `revoke_bati_report(report, reason)` — organisation administrators only; the reason (10–1000 characters) is kept with the report.
+- `verify_bati_report(code)` — callable without signing in. It returns only the public summary (organisation name, score, trust level, dates, sign-off roles and hashes), never the full report.
+
+Organisation members with `assessment.read` can read their reports; nobody can insert, update or delete rows directly. PDFs are generated in the browser from the frozen copy, so a report always renders exactly as issued. The public verification page is `/verify?code=…`.
