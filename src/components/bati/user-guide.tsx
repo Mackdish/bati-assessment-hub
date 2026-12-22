@@ -1,0 +1,632 @@
+import type { ReactNode } from "react";
+
+// The BATI user guide. Keep this in step with the product: when a workflow,
+// permission or scoring rule changes, update the matching section here.
+
+export const guideSections = [
+  { id: "overview", title: "How the platform works" },
+  { id: "scoring", title: "How the BATI score is calculated" },
+  { id: "roles", title: "Roles and workspaces" },
+  { id: "getting-started", title: "Getting started" },
+  { id: "org-admins", title: "Guide for organisation administrators" },
+  { id: "platform-admins", title: "Guide for platform administrators" },
+  { id: "assessors", title: "Guide for assessors" },
+  { id: "signers", title: "Guide for reviewers, attestors and the board" },
+  { id: "viewers", title: "Guide for viewers" },
+  { id: "modules", title: "Module reference" },
+  { id: "release", title: "Release gate, sign-offs and formal reports" },
+  { id: "troubleshooting", title: "Troubleshooting" },
+  { id: "glossary", title: "Glossary" },
+] as const;
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} className="guide-section scroll-mt-6 space-y-3 border-t pt-8">
+      <h2 className="text-2xl font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function H3({ children }: { children: ReactNode }) {
+  return <h3 className="pt-2 text-lg font-semibold">{children}</h3>;
+}
+
+function Steps({ items }: { items: ReactNode[] }) {
+  return (
+    <ol className="list-decimal space-y-1.5 pl-6">
+      {items.map((item, i) => (
+        <li key={i}>{item}</li>
+      ))}
+    </ol>
+  );
+}
+
+function Bullets({ items }: { items: ReactNode[] }) {
+  return (
+    <ul className="list-disc space-y-1.5 pl-6">
+      {items.map((item, i) => (
+        <li key={i}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+  return (
+    <div className="overflow-x-auto rounded-md border">
+      <table className="w-full text-sm">
+        <thead className="bg-muted/50">
+          <tr>
+            {head.map((h) => (
+              <th key={h} className="p-2.5 text-left font-semibold">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i} className="border-t align-top">
+              {row.map((cell, j) => (
+                <td key={j} className="p-2.5">
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Note({ children }: { children: ReactNode }) {
+  return <p className="rounded-md border-l-4 border-primary bg-muted/40 p-3 text-sm">{children}</p>;
+}
+
+const journey = [
+  ["Set up", "The organisation is created and members are invited with their roles."],
+  ["Plan", "A platform administrator creates the assessment and assigns a lead assessor."],
+  ["Assess", "Assessors score the 120 controls and attach evidence."],
+  ["Operate", "Registers (models, incidents, remediation…) feed the operational score."],
+  ["Score", "The engine calculates CES, EAS, OAS, gate caps and the final BATI score."],
+  ["Sign", "Four people sign off, in order, against a fingerprint of the result."],
+  ["Issue", "Formal reports are issued, each with a public verification code."],
+  ["Improve", "History tracks progress; the simulator tests remediation plans."],
+];
+
+export function UserGuideContent() {
+  return (
+    <div className="space-y-10 leading-relaxed">
+      <Section id="overview" title="How the platform works">
+        <p>
+          The Backspace AI Trust Index (BATI) measures how well an organisation governs, secures and
+          operates its artificial intelligence. Every assessment uses the BATI v1.2 methodology: 120
+          controls grouped into ten services (for example AI Governance Framework, AI Cybersecurity,
+          GenAI Governance and AI Incident Response) and five trust dimensions. The result is a
+          score out of 100, a trust level, a confidence rating and a set of signed, verifiable
+          reports.
+        </p>
+        <p>An assessment moves through eight stages:</p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {journey.map(([title, text], i) => (
+            <div key={title} className="rounded-md border bg-card p-3">
+              <p className="text-xs font-semibold text-primary">Step {i + 1}</p>
+              <p className="font-semibold">{title}</p>
+              <p className="text-sm text-muted-foreground">{text}</p>
+            </div>
+          ))}
+        </div>
+        <H3>Assessment lifecycle</H3>
+        <Table
+          head={["Status", "Meaning"]}
+          rows={[
+            ["Draft", "Created but not yet planned. A lead assessor is optional."],
+            ["Scheduled", "Planned. A lead assessor must be assigned."],
+            ["In Progress", "Assessors are scoring controls and collecting evidence."],
+            ["Pending Review", "Every applicable control is scored; the work is under review."],
+            [
+              "Completed",
+              "The assessment is finished. Client organisations can now see the results.",
+            ],
+            ["Closed", "Archived and read-only. Nothing can be changed."],
+          ]}
+        />
+        <p>
+          An assessment can only move to Pending Review or Completed when its progress is 100% —
+          that is, every applicable control has a score.
+        </p>
+      </Section>
+
+      <Section id="scoring" title="How the BATI score is calculated">
+        <p>The final score combines three components:</p>
+        <Table
+          head={["Component", "Weight", "What it measures"]}
+          rows={[
+            [
+              "Control Effectiveness Score (CES)",
+              "70%",
+              "How well each control works, scored 0–4 by the assessor.",
+            ],
+            [
+              "Evidence Assurance Score (EAS)",
+              "20%",
+              "How strong the evidence behind each control is, scored 0–4.",
+            ],
+            [
+              "Operational Assurance Score (OAS)",
+              "10%",
+              "How AI is run day to day: model monitoring (30%), incident handling (25%), remediation (25%) and management assurance (20%).",
+            ],
+          ]}
+        />
+        <Bullets
+          items={[
+            <>
+              <strong>Weighting.</strong> Each control counts according to its risk class (Critical
+              ×2, High ×1.5, Standard ×1, Low ×0.75) and a multiplier for the organisation's sector
+              (Banking, PSP, DCP / Digital Lending, MFI, InsurTech, FinTech or Enterprise).
+            </>,
+            <>
+              <strong>Evidence.</strong> A control's evidence is the record attached to its
+              evaluation; if none is attached, the best-scored evidence record linked to that
+              control is used.
+            </>,
+            <>
+              <strong>Operational score.</strong> Monitoring, incident and remediation scores are
+              suggested automatically from the registers. Management assurance is entered by the
+              assessor. A register with no records gives no suggestion rather than a zero.
+            </>,
+            <>
+              <strong>Gate caps.</strong> Serious weaknesses cap the final score however good the
+              rest is. It is capped at 59 if any critical control scores 0 or fails its test, if a
+              critical control is overdue, or if a critical incident is still open after its
+              containment deadline. It is capped at 69 if two or more critical controls score 1.
+            </>,
+          ]}
+        />
+        <H3>Trust levels</H3>
+        <Table
+          head={["Final score", "Trust level"]}
+          rows={[
+            ["90–100", "Advanced"],
+            ["75–89.9", "Managed"],
+            ["60–74.9", "Controlled"],
+            ["40–59.9", "Developing"],
+            ["0–39.9", "Nascent"],
+          ]}
+        />
+        <H3>Assurance confidence</H3>
+        <p>
+          Confidence shows how much the score can be relied on. It rises with evidence coverage
+          (40%), independently assured evidence scored 4 (25%), evidence reviewed in the last 12
+          months (20%) and testing reliability (15%). Bands: Very High (90+), High (75+), Moderate
+          (60+), Limited (40+), Low (below 40). Below 75 the results page lists it as an open item.
+        </p>
+        <p>
+          The trust gap is the distance between the final score and 100. The results page also
+          breaks the score down by service and by trust dimension, and lists the blockers that hold
+          it back.
+        </p>
+      </Section>
+
+      <Section id="roles" title="Roles and workspaces">
+        <p>
+          There are two kinds of role. <strong>Platform roles</strong> are held by Backspace staff
+          and work across every organisation. <strong>Organisation roles</strong> apply inside one
+          organisation only; a person can hold a different role in each organisation they belong to.
+        </p>
+        <Table
+          head={["Role", "Kind", "Workspace", "What they do"]}
+          rows={[
+            [
+              "Super administrator",
+              "Platform",
+              "Administrator",
+              "Creates assessments, assigns assessors, manages platform users, settings and audit logs. Sees every organisation.",
+            ],
+            [
+              "Assessor",
+              "Platform",
+              "Assessor",
+              "Scores controls, records evidence and operational inputs for assigned assessments, gives the first sign-off and issues reports.",
+            ],
+            [
+              "Organisation administrator",
+              "Organisation",
+              "Client",
+              "Runs the organisation: members, roles, registers and evidence. Can revoke issued reports.",
+            ],
+            [
+              "Independent reviewer",
+              "Organisation",
+              "Client",
+              "Gives the second sign-off. Must be a different person from the assessor.",
+            ],
+            ["Management attestor", "Organisation", "Client", "Gives the third sign-off."],
+            ["Board / committee", "Organisation", "Client", "Gives the fourth and final sign-off."],
+            ["Viewer", "Organisation", "Client", "Reads results and reports. Cannot change data."],
+            [
+              "Custom roles",
+              "Organisation",
+              "Client",
+              "Created by the organisation administrator with a chosen set of permissions.",
+            ],
+          ]}
+        />
+        <p>
+          After signing in you are taken to the workspace that matches your highest role. The left
+          menu only shows the pages your role can use.
+        </p>
+      </Section>
+
+      <Section id="getting-started" title="Getting started">
+        <H3>Create an account</H3>
+        <Steps
+          items={[
+            "Open the platform and choose Create your organisation (or go to the sign-up page).",
+            "Enter your full name, email address and a password (twice), then submit.",
+            "Open the confirmation email and click the link. You must confirm your email before you can join an organisation.",
+            "Sign in.",
+          ]}
+        />
+        <H3>Join an organisation from an invitation</H3>
+        <Steps
+          items={[
+            "Open the invitation email and click its link.",
+            "Sign in (or create an account) with the same email address the invitation was sent to.",
+            "The invitation is accepted automatically and you are taken to your workspace with the role you were given.",
+          ]}
+        />
+        <Note>
+          Invitations are tied to one email address and expire. If the link says the invitation is
+          incomplete or not found, ask your administrator to send a new one.
+        </Note>
+        <H3>Create your own organisation</H3>
+        <Steps
+          items={[
+            "From the Organisations page choose Create organisation.",
+            "Enter the organisation name and choose its sector. The sector changes how controls are weighted, so pick the closest match.",
+            "Submit. You become the organisation's first administrator, and the six standard roles are created for you.",
+          ]}
+        />
+        <H3>Your account settings</H3>
+        <p>
+          Open <strong>Settings</strong> in the left menu to change your display name or your
+          password (at least 10 characters).
+        </p>
+      </Section>
+
+      <Section id="org-admins" title="Guide for organisation administrators">
+        <H3>Invite members and assign roles</H3>
+        <Steps
+          items={[
+            "Open User management.",
+            "Enter the person's email, choose a role and send the invitation.",
+            "Once they accept, they appear in the members list. Change a member's role or remove them from the same page.",
+          ]}
+        />
+        <p>
+          For a formal release you need four different sign-offs, so make sure someone holds each of
+          the Independent reviewer, Management attestor and Board / committee roles. An organisation
+          must always keep at least one administrator: hand over administrator access before
+          removing or demoting yourself.
+        </p>
+        <H3>Create a custom role</H3>
+        <p>
+          In User management, create a role, give it a name and tick the permissions it needs (for
+          example evidence create and update for an evidence clerk). Assign it to members like any
+          other role.
+        </p>
+        <H3>Keep your registers current</H3>
+        <p>
+          The AI inventory, model register, vendors, incidents, remediation and regulatory mapping
+          pages feed the operational score and the gate caps. Keep them up to date during an
+          assessment. Changes to registers recalculate open assessments automatically; they do not
+          affect assessments that are already completed.
+        </p>
+        <H3>Manage issued reports</H3>
+        <p>
+          Issued reports appear under Reports &amp; Certification. If a report should no longer be
+          relied on, choose Revoke and give a reason. Its verification page then shows it as
+          revoked.
+        </p>
+      </Section>
+
+      <Section id="platform-admins" title="Guide for platform administrators">
+        <H3>Create and run an assessment</H3>
+        <Steps
+          items={[
+            "Open Assessments and choose New assessment.",
+            "Choose the organisation, period, dates, scope, sector and priority.",
+            "Assign a lead assessor (required before Scheduled or In Progress) and any additional assessors. Assigned assessors are automatically given the Assessor role in that organisation.",
+            "Set the status to In Progress when work starts.",
+            "When progress reaches 100%, move it to Pending Review, then Completed.",
+            "Close the assessment when it should become read-only.",
+          ]}
+        />
+        <Note>
+          Complete the assessment <em>before</em> collecting sign-offs. Changing the status after
+          signing changes the scoring inputs, which clears all signatures.
+        </Note>
+        <H3>Platform pages</H3>
+        <Bullets
+          items={[
+            <>
+              <strong>Assessors</strong> — see assessors and their workload. To add one, invite them
+              with the Assessor role from User management.
+            </>,
+            <>
+              <strong>User management</strong> — invite platform users and grant or remove platform
+              roles. The last super administrator cannot be removed.
+            </>,
+            <>
+              <strong>BATI configuration</strong> and <strong>Settings</strong> — platform-wide
+              settings.
+            </>,
+            <>
+              <strong>Audit logs</strong> — every important action, with who did it and when.
+            </>,
+          ]}
+        />
+      </Section>
+
+      <Section id="assessors" title="Guide for assessors">
+        <H3>Score the controls</H3>
+        <Steps
+          items={[
+            <>
+              Open <strong>Assessments</strong>. You see the assessments assigned to you. Choose{" "}
+              <strong>Open</strong> to go to the controls.
+            </>,
+            "For each control set Applicability (Yes, No or Not Yet Determined). Only applicable controls are scored.",
+            "Give a control score from 0 (not in place) to 4 (fully effective), the finding severity, the test result, the control owner and a due date for any fix.",
+            "Attach the evidence record that supports the score and add your notes.",
+            "Changes save automatically; the page shows 'All changes saved'. If someone else edited the same control, reload it before saving again.",
+          ]}
+        />
+        <H3>Record evidence</H3>
+        <p>
+          In <strong>Evidence management</strong>, add each evidence record with its linked
+          assessment and control, owner, status, evidence score (0–4) and review date. Evidence
+          coverage must reach 75% of applicable controls before the assessment can be released.
+        </p>
+        <H3>Enter operational inputs</H3>
+        <p>
+          On the assessment's results page, the operational section shows the suggested monitoring,
+          incident and remediation scores and how they were worked out. Accept them or enter your
+          own value with a justification for the change, enter the management assurance score, and
+          choose <strong>Save OAS inputs and recompute</strong>.
+        </p>
+        <H3>Use the AI incident control mapper</H3>
+        <p>
+          On <strong>Incident management</strong>, describe an incident and the mapper suggests the
+          BATI controls most likely involved, with a reason for each. It only ever suggests real
+          controls from the methodology. Treat suggestions as a starting point and confirm them
+          yourself.
+        </p>
+        <H3>Sign off and issue</H3>
+        <p>
+          Once the assessment is completed and scored, give the first (Assessor) sign-off on the
+          results page. When all four sign-offs are recorded, issue the formal reports from the same
+          page. See <a href="#release">Release gate, sign-offs and formal reports</a>.
+        </p>
+      </Section>
+
+      <Section id="signers" title="Guide for reviewers, attestors and the board">
+        <Steps
+          items={[
+            "Open Assessments and choose the completed assessment's results.",
+            "Review the score, the service and dimension breakdowns, the blockers and the evidence.",
+            "In the Formal issue release gate, check that it is your turn. Sign-offs must happen in order: Assessor, Independent reviewer, Management attestation, Board / committee.",
+            "Write your attestation (at least 20 characters) and choose Record sign-off.",
+          ]}
+        />
+        <p>
+          Your signature is tied to a fingerprint (a SHA-256 hash) of the exact result you reviewed.
+          If the result changes afterwards, every signature is cleared and must be given again. The
+          independent reviewer must be a different person from the assessor.
+        </p>
+      </Section>
+
+      <Section id="viewers" title="Guide for viewers">
+        <p>
+          Viewers can read their organisation's completed assessments, results, registers and issued
+          reports, and download report PDFs. Results only appear once an assessment is completed.
+        </p>
+      </Section>
+
+      <Section id="modules" title="Module reference">
+        <Table
+          head={["Page", "Purpose"]}
+          rows={[
+            ["Dashboard", "A summary of your organisations, assessments and scores."],
+            ["Organisations", "The organisations you can access. Create a new one here."],
+            [
+              "Assessments",
+              "List of assessments. Open the controls, or view the results and release gate.",
+            ],
+            [
+              "History & simulator",
+              "Score history across formally released assessments, a comparison with the previous release, and a simulator that shows how improving chosen controls or evidence would change the score. The simulator never changes real data.",
+            ],
+            ["Assessors (administrators)", "Platform assessors and their assignments."],
+            [
+              "Control library",
+              "All 120 BATI controls, with their service, dimension, requirement, risk and details.",
+            ],
+            [
+              "Evidence management",
+              "Evidence records, their status, score (0–4) and review dates.",
+            ],
+            ["AI inventory", "Every AI system the organisation uses, with owner and risk details."],
+            [
+              "Model register",
+              "Models and their monitoring status. Feeds the monitoring part of the operational score.",
+            ],
+            ["Vendor management", "Third-party AI suppliers and their assurance status."],
+            [
+              "Incident management",
+              "AI incidents, risk level, containment deadline and resolution. Feeds the incident score; an overdue critical incident caps the score at 59. Includes the AI incident control mapper for assessors.",
+            ],
+            [
+              "Remediation",
+              "Actions to fix findings, with due dates and closure evidence. Actions closed on time with evidence raise the remediation score; open actions do not count towards it.",
+            ],
+            [
+              "Regulatory mapping",
+              "How controls map to the regulations that apply to the organisation.",
+            ],
+            [
+              "Reports and certification",
+              "Issued formal reports with their verification codes, report snapshots and certification records.",
+            ],
+            ["User management", "Members, roles, custom roles and invitations."],
+            ["Settings", "Your name and password (or platform settings for administrators)."],
+          ]}
+        />
+      </Section>
+
+      <Section id="release" title="Release gate, sign-offs and formal reports">
+        <H3>The seven release conditions</H3>
+        <Steps
+          items={[
+            "The assessment has a current score.",
+            "At least 75% of applicable controls have linked evidence.",
+            "No gate cap applies.",
+            "Assessor sign-off.",
+            "Independent reviewer sign-off (a different person from the assessor).",
+            "Management attestation.",
+            "Board / committee sign-off.",
+          ]}
+        />
+        <p>
+          The gate shows <strong>READY</strong> only when all seven pass. Each failed condition
+          links to the place where you can fix it.
+        </p>
+        <Note>
+          The right order is: complete the assessment → let it rescore (open the results page) →
+          collect the four sign-offs → issue reports. Anything that changes the scoring inputs
+          (control scores, evidence, operational inputs, the assessment's status) clears the
+          signatures.
+        </Note>
+        <H3>The three formal reports</H3>
+        <Table
+          head={["Report", "For", "Contents"]}
+          rows={[
+            [
+              "Board Report",
+              "The board",
+              "Score, trust level, confidence, dimension scores, the main risks and the sign-offs.",
+            ],
+            [
+              "Assessment Report",
+              "Management and auditors",
+              "Full results: scope, score composition, every service and dimension, open items, the attested sign-off chain and integrity hashes.",
+            ],
+            [
+              "Trust Passport",
+              "Customers, partners, regulators",
+              "A one-page attestation with a QR code to the verification page. Valid for 12 months.",
+            ],
+          ]}
+        />
+        <H3>Issue and download</H3>
+        <Steps
+          items={[
+            "On the results page, scroll to Formal reports.",
+            "Choose Issue report for each report you need (needs permission to update the assessment, usually the assessor or organisation administrator).",
+            "Choose Download PDF. Anyone in the organisation who can read the assessment can download issued reports.",
+          ]}
+        />
+        <p>
+          An issued report is a frozen copy of the signed result, so it always shows exactly what
+          was signed, even if the assessment changes later. Issuing the same report again for the
+          same result returns the same verification code.
+        </p>
+        <H3>Verify a report</H3>
+        <p>
+          Anyone — with or without an account — can open the <a href="/verify">verification page</a>
+          , enter the code printed on a report (for example BATI-1A2B-3C4D-5E6F-7A8B) or scan the
+          passport's QR code. The page confirms whether the report is genuine and shows it as Valid,
+          Expired or Revoked, with the organisation, score, trust level, dates and sign-off roles.
+        </p>
+      </Section>
+
+      <Section id="troubleshooting" title="Troubleshooting">
+        <Table
+          head={["Problem", "What to do"]}
+          rows={[
+            [
+              "“Unauthorized: Invalid token” or you are signed out unexpectedly",
+              "Sign out, clear this site's data in your browser and sign in again. If it continues, contact your platform administrator.",
+            ],
+            [
+              "I can't see an assessment",
+              "Client users only see an assessment's results once it is Completed. Assessors only see assessments they are assigned to.",
+            ],
+            [
+              "My sign-off disappeared",
+              "The result changed after you signed (for example a control score, evidence or the assessment status), so all signatures were cleared. Sign again against the new result.",
+            ],
+            [
+              "The release gate says evidence coverage is too low",
+              "Link evidence to more applicable controls in Evidence management or on the controls page until coverage reaches 75%.",
+            ],
+            [
+              "The score is capped at 59 or 69",
+              "A critical control failed, is overdue or scored low, or a critical incident is past its containment deadline. The results page names the cause.",
+            ],
+            [
+              "The sign-off form doesn't appear for me",
+              "Sign-offs go in order, and each needs the matching organisation role. Ask your organisation administrator to check your role.",
+            ],
+            [
+              "The AI incident mapper says it isn't available",
+              "The AI service is not configured or is busy. Try again later, or map the incident to controls manually.",
+            ],
+            [
+              "My invitation link doesn't work",
+              "Sign in with the exact email address the invitation was sent to. If it has expired, ask for a new one.",
+            ],
+            [
+              "“Another assessor updated this control”",
+              "Choose Reload saved control, check the other person's changes, then make yours.",
+            ],
+          ]}
+        />
+      </Section>
+
+      <Section id="glossary" title="Glossary">
+        <Table
+          head={["Term", "Meaning"]}
+          rows={[
+            ["BATI", "Backspace AI Trust Index — the score and methodology used by the platform."],
+            ["Control", "One requirement in the methodology, scored 0–4. There are 120."],
+            ["Service", "One of the ten groups of controls, such as AI Cybersecurity."],
+            ["Trust dimension", "One of five themes that services roll up into."],
+            [
+              "CES / EAS / OAS",
+              "Control effectiveness, evidence assurance and operational scores.",
+            ],
+            ["Gate cap", "A ceiling on the final score caused by a critical weakness."],
+            ["Release gate", "The seven conditions that must pass before formal issue."],
+            [
+              "Snapshot hash",
+              "A SHA-256 fingerprint of the result. Sign-offs and reports are tied to it.",
+            ],
+            [
+              "Verification code",
+              "The BATI-XXXX-XXXX-XXXX-XXXX code that proves a report is genuine.",
+            ],
+          ]}
+        />
+        <p className="text-sm text-muted-foreground">
+          A BATI report states an assessment result at its reference date. It is not a regulatory
+          licence or certification.
+        </p>
+      </Section>
+    </div>
+  );
+}

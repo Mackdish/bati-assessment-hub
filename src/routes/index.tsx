@@ -30,6 +30,9 @@ function LandingPage() {
         </Link>
         <div className="landing-header-right">
           <span>Enterprise AI governance</span>
+          <Button asChild variant="ghost">
+            <Link to="/guide">User guide</Link>
+          </Button>
           <Button asChild variant="outline">
             <Link to="/auth">
               Sign in <ArrowUpRight />

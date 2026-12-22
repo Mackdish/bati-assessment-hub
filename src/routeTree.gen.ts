@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AcceptInvitationRouteImport } from './routes/accept-invitation'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as GuideRouteImport } from './routes/guide'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AuthenticatedCreateOrganisationRouteImport } from './routes/_authenticated/create-organisation'
@@ -39,6 +40,11 @@ const AcceptInvitationRoute = AcceptInvitationRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/accept-invitation': typeof AcceptInvitationRoute
   '/auth': typeof AuthRoute
+  '/guide': typeof GuideRoute
   '/signup': typeof SignupRoute
   '/verify': typeof VerifyRoute
   '/create-organisation': typeof AuthenticatedCreateOrganisationRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accept-invitation': typeof AcceptInvitationRoute
   '/auth': typeof AuthRoute
+  '/guide': typeof GuideRoute
   '/signup': typeof SignupRoute
   '/verify': typeof VerifyRoute
   '/create-organisation': typeof AuthenticatedCreateOrganisationRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/accept-invitation': typeof AcceptInvitationRoute
   '/auth': typeof AuthRoute
+  '/guide': typeof GuideRoute
   '/signup': typeof SignupRoute
   '/verify': typeof VerifyRoute
   '/_authenticated/create-organisation': typeof AuthenticatedCreateOrganisationRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accept-invitation'
     | '/auth'
+    | '/guide'
     | '/signup'
     | '/verify'
     | '/create-organisation'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accept-invitation'
     | '/auth'
+    | '/guide'
     | '/signup'
     | '/verify'
     | '/create-organisation'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/accept-invitation'
     | '/auth'
+    | '/guide'
     | '/signup'
     | '/verify'
     | '/_authenticated/create-organisation'
@@ -176,6 +188,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AcceptInvitationRoute: typeof AcceptInvitationRoute
   AuthRoute: typeof AuthRoute
+  GuideRoute: typeof GuideRoute
   SignupRoute: typeof SignupRoute
   VerifyRoute: typeof VerifyRoute
   DemoRoleSectionRoute: typeof DemoRoleSectionRoute
@@ -210,6 +223,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -295,6 +315,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AcceptInvitationRoute: AcceptInvitationRoute,
   AuthRoute: AuthRoute,
+  GuideRoute: GuideRoute,
   SignupRoute: SignupRoute,
   VerifyRoute: VerifyRoute,
   DemoRoleSectionRoute: DemoRoleSectionRoute,

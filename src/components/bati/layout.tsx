@@ -26,6 +26,7 @@ import {
   Menu,
   LogOut,
   X,
+  CircleHelp,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -144,6 +145,12 @@ export function AppLayout({
           ))}
         </nav>
         <div className="sidebar-bottom">
+          <Button variant="ghost" className="w-full justify-start" asChild>
+            <Link to="/guide" target="_blank" rel="noreferrer">
+              <CircleHelp />
+              User guide
+            </Link>
+          </Button>
           {demo ? (
             <select
               aria-label="Demonstration workspace"
@@ -201,6 +208,11 @@ export function AppLayout({
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
+            <Button variant="ghost" size="icon" aria-label="User guide" asChild>
+              <Link to="/guide" target="_blank" rel="noreferrer">
+                <CircleHelp size={17} />
+              </Link>
+            </Button>
             <Button
               variant="ghost"
               size="icon"
