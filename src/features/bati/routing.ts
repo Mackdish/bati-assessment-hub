@@ -10,6 +10,25 @@ export function workspaceParams(
   return { role, section };
 }
 
+/** Dashboard to open after a platform invitation is accepted. */
+export function dashboardRoleForPlatformRole(
+  role: "super_admin" | "assessor" | "client",
+): DashboardRole {
+  if (role === "super_admin") return "admin";
+  return role;
+}
+
+export type InvitationLink =
+  { kind: "organisation" | "platform"; invitationId: string } | { kind: "invalid" };
+
+/** Reads `?invitation=<id>[&kind=platform]` from an invitation link. */
+export function parseInvitationLink(search: string): InvitationLink {
+  const params = new URLSearchParams(search);
+  const invitationId = params.get("invitation");
+  if (!invitationId || !/^[0-9a-f-]{36}$/i.test(invitationId)) return { kind: "invalid" };
+  return { kind: params.get("kind") === "platform" ? "platform" : "organisation", invitationId };
+}
+
 export function batiHead(title: string, description: string) {
   return {
     meta: [

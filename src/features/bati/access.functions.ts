@@ -180,3 +180,22 @@ export const acceptOrganisationInvitation = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { organizationId };
   });
+
+const platformRoles = ["super_admin", "assessor", "client"] as const;
+
+export const acceptPlatformInvitation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ invitationId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    // The RPC checks the caller's verified email, the invitation's expiry and
+    // single use, and grants only what the invitation row says.
+    const { data: result, error } = await (context.supabase as any).rpc(
+      "accept_platform_invitation",
+      { _invitation_id: data.invitationId },
+    );
+    if (error) throw new Error(error.message);
+    const parsed = z
+      .object({ role: z.enum(platformRoles), organization_id: z.string().uuid().nullable() })
+      .parse(result);
+    return { role: parsed.role, organizationId: parsed.organization_id };
+  });
