@@ -74,11 +74,12 @@ The repository does not contain a default database endpoint or API key. Supply t
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Browser build | Supabase publishable key (or legacy anon key). This value is public by design. |
 | `SUPABASE_URL` | Server runtime | Supabase project URL used during server-side rendering and server functions. |
 | `SUPABASE_PUBLISHABLE_KEY` | Server runtime | Matching publishable/anon key for server-side Supabase requests. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server runtime only | Required for sending user invitations (platform and organisation). Used only inside server functions after the caller's permissions are checked. Never expose it to the browser. |
 | `DATABASE_URL` | Drizzle Kit | PostgreSQL connection string used by schema and migration tooling. |
 
 The two `VITE_*` values are embedded in the browser bundle at build time. Configure them before running a production build. If they change, rebuild the application.
 
-Never put a service-role key, database password or other administrative credential in a `VITE_*` variable. The application uses authenticated user context and database policies for normal application access; a service-role key is not required for browser access.
+Never put a service-role key, database password or other administrative credential in a `VITE_*` variable. Normal application reads and writes use the signed-in user's session and database policies. The service-role key is needed only on the server, for invitation emails: set it as a Worker secret (for example `wrangler secret put SUPABASE_SERVICE_ROLE_KEY`), not as a plain variable.
 
 Environment files such as `.env` and `.dev.vars` are excluded from version control. Do not commit credentials.
 
