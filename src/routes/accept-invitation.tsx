@@ -3,39 +3,52 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Brand } from "@/components/bati/primitives";
-import { acceptOrganisationInvitation } from "@/features/bati/access.functions";
-import { batiHead } from "@/features/bati/routing";
+import {
+  acceptOrganisationInvitation,
+  acceptPlatformInvitation,
+} from "@/features/bati/access.functions";
+import {
+  batiHead,
+  dashboardRoleForPlatformRole,
+  parseInvitationLink,
+} from "@/features/bati/routing";
 
 export const Route = createFileRoute("/accept-invitation")({
-  head: () =>
-    batiHead(
-      "Accept organisation invitation",
-      "Join your organisation workspace on Backspace AI Trust.",
-    ),
+  head: () => batiHead("Accept invitation", "Join your workspace on Backspace AI Trust."),
   component: AcceptInvitation,
 });
 
 function AcceptInvitation() {
-  const accept = useServerFn(acceptOrganisationInvitation),
+  const acceptOrganisation = useServerFn(acceptOrganisationInvitation),
+    acceptPlatform = useServerFn(acceptPlatformInvitation),
     navigate = useNavigate();
   const [status, setStatus] = useState("Checking your invitation…"),
     [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    const invitationId = new URLSearchParams(window.location.search).get("invitation");
-    if (!invitationId) {
+    const link = parseInvitationLink(window.location.search);
+    if (link.kind === "invalid") {
       setError(
-        "This invitation link is incomplete. Ask your organisation administrator to send a new invitation.",
+        "This invitation link is incomplete. Ask your administrator to send a new invitation.",
       );
+      setStatus("");
       return;
     }
-    accept({ data: { invitationId } })
-      .then(async (result) => {
+    const accepted =
+      link.kind === "platform"
+        ? acceptPlatform({ data: { invitationId: link.invitationId } }).then((result) =>
+            dashboardRoleForPlatformRole(result.role),
+          )
+        : acceptOrganisation({ data: { invitationId: link.invitationId } }).then(
+            () => "client" as const,
+          );
+    accepted
+      .then(async (role) => {
         if (!active) return;
-        setStatus("Invitation accepted. Opening your organisation workspace…");
+        setStatus("Invitation accepted. Opening your workspace…");
         await navigate({
           to: "/$role/$section",
-          params: { role: "client", section: "dashboard" },
+          params: { role, section: "dashboard" },
           replace: true,
         });
       })
@@ -47,14 +60,14 @@ function AcceptInvitation() {
     return () => {
       active = false;
     };
-  }, [accept, navigate]);
+  }, [acceptOrganisation, acceptPlatform, navigate]);
   return (
     <main className="auth-page">
       <section className="auth-card w-full max-w-[440px]">
         <Link to="/">
           <Brand />
         </Link>
-        <h1 className="mt-8">Organisation invitation</h1>
+        <h1 className="mt-8">Accept invitation</h1>
         {status && <p role="status">{status}</p>}
         {error && (
           <div>

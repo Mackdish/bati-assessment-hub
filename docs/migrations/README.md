@@ -54,3 +54,11 @@ The migration's OAS save RPC independently recalculates the three live recommend
 ## Formal release gate and sign-offs
 
 Apply `0016_release_gate_and_signoffs.sql` after Phase 2. It adds the four ordered sign-off stages, signer permissions, result-snapshot hashes, a seven-condition release gate, invalidation/audit history, and read-only verification at `verify_0016_release_gate_and_signoffs.sql`. See `docs/phase-3-release-gate.md` for the stage permissions, release conditions and test instructions.
+
+## Platform invitation acceptance
+
+Apply `0017_platform_invitation_acceptance.sql` after `0012_platform_administration.sql` (and after `0010`). It adds `accept_platform_invitation`, which lets people invited from the platform administration screen (super administrator, assessor or client) accept their invitation. Before this migration, those invitations had no working acceptance path: `/accept-invitation` only handled organisation invitations, which require an organisation role.
+
+The function applies the same safeguards as `accept_organisation_invitation`: a signed-in caller with a verified email, a matching unaccepted and unexpired invitation that is locked and used once, and privileges taken only from the invitation row. For assessor and client invitations that name an organisation, it adds a membership using that organisation's system role (assessor → Assessor, client → Viewer, the same mapping as the `0010` backfill) and never changes an existing membership. Super-administrator invitations grant the platform role only.
+
+Run `verify_0017_platform_invitation_acceptance.sql` afterwards. It checks the function's security settings and grants, confirms the unique constraints the function relies on, and lists pending platform invitations that can now be accepted. Invitation emails sent before this change link to `/accept-invitation` without an invitation ID, so resend any that are still pending.
