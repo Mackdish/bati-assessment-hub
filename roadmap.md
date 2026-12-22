@@ -1,4 +1,5 @@
 # Phase 1 BATI roadmap
+- [x] Verify publishing output: production build emits the Worker and public assets under `dist`; generated asset paths and retained Cloudflare variables checked.
 - [x] Shared enterprise layout and three demonstration dashboards
 - [ ] Cloud schema, organisation isolation and role-based access
 - [ ] Sign-in, password recovery and invitation acceptance
