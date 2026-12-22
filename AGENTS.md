@@ -41,3 +41,5 @@ use the editor.
 
 - Self-service onboarding uses a verified-user database transaction with fixed client privileges and caller-only membership; request IDs make retries idempotent without using editable metadata for access.
 - Supply browser-public backend settings through the Vite configuration with a checked-in public-only fallback and environment overrides, so missing deployment injection cannot crash authentication; never include private credentials in this fallback.
+- AI incident-to-control suggestions run in an assessor/admin-checked server function, and only codes present in the methodology fixture are shown, so model output can never invent controls.
+- Keep Nitro's production output root at `dist` so Lovable can deploy the Worker bundle and public assets together.
