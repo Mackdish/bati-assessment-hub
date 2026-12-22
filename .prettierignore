@@ -18,3 +18,5 @@ src/features/bati/__fixtures__/
 scripts/bati-parity/
 # Docs and the Lovable-managed AGENTS.md block are left as written.
 *.md
+# Lovable-generated AI gateway types.
+src/generated/

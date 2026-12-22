@@ -14,6 +14,7 @@ export default tseslint.config(
       ".oj-cache",
       "src/routeTree.gen.ts",
       "src/integrations/supabase/**",
+      "src/generated/**",
       "drizzle/**",
     ],
   },
