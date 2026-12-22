@@ -1,6 +1,6 @@
-import methodology from '../assessments/methodology.json';
-import { SERVICE_CODES, type RiskClass, type ServiceCode } from './scoring-config';
-import type { ScoringControl } from './scoring';
+import methodology from "../assessments/methodology.json";
+import { SERVICE_CODES, type RiskClass, type ServiceCode } from "./scoring-config";
+import type { ScoringControl } from "./scoring";
 
 /**
  * Builds the scoring roster from the immutable methodology fixture

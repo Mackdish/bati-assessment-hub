@@ -18,7 +18,7 @@ These depend on `0000_bati_operational_access_functions.sql` and the organisatio
 
 Apply `0011_bati_reports_certification.sql` after the organisation-scoped RBAC migration. It creates the report snapshot and certification register tables with organisation-scoped RLS, audit triggers, revision protection and same-organisation report linking.
 
-The application uses the authenticated Supabase client and existing JWT/RLS policies. No service-role key is required. Evidence files remain in the private `bati-evidence` bucket and are opened with short-lived signed URLs.
+The application uses the authenticated Supabase client and existing JWT/RLS policies for reports and certification. (The server-side `SUPABASE_SERVICE_ROLE_KEY` is still required for sending user invitations; see the main README.) Evidence files remain in the private `bati-evidence` bucket and are opened with short-lived signed URLs.
 
 Apply the repository's existing Drizzle migrations using the project's established migration workflow. Apply the documentation migration `0011` through the Supabase SQL migration process used for this project, and record it in the deployment's migration history. Do not re-run migrations already applied to the database.
 

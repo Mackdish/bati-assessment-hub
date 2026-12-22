@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Type check
+        run: bun run typecheck
+      - name: Lint
+        run: bun run lint
+      - name: Format check
+        run: bun run format:check
+      - name: Unit tests
+        run: bun run test
+      - name: Build
+        run: bun run build
+        env:
+          # Placeholder public values so the browser bundle builds in CI.
+          VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
+  # Runs the authenticated RLS, scoring and release-gate suites against a
+  # dedicated staging Supabase project. Skips automatically until the
+  # SUPABASE_STAGING_URL secret is configured; see docs/phase-0-rls-tests.md.
+  integration:
+    runs-on: ubuntu-latest
+    needs: checks
+    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_STAGING_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_STAGING_SERVICE_ROLE_KEY }}
+      BATI_RLS_ORG_A_ID: ${{ secrets.BATI_RLS_ORG_A_ID }}
+      BATI_RLS_ORG_B_ID: ${{ secrets.BATI_RLS_ORG_B_ID }}
+      BATI_RLS_ORG_B_RESOURCE_IDS: ${{ secrets.BATI_RLS_ORG_B_RESOURCE_IDS }}
+      BATI_RLS_CLIENT_EMAIL: ${{ secrets.BATI_RLS_CLIENT_EMAIL }}
+      BATI_RLS_CLIENT_PASSWORD: ${{ secrets.BATI_RLS_CLIENT_PASSWORD }}
+      BATI_RLS_OTHER_USER_ID: ${{ secrets.BATI_RLS_OTHER_USER_ID }}
+      BATI_RLS_SOLE_ADMIN_EMAIL: ${{ secrets.BATI_RLS_SOLE_ADMIN_EMAIL }}
+      BATI_RLS_SOLE_ADMIN_PASSWORD: ${{ secrets.BATI_RLS_SOLE_ADMIN_PASSWORD }}
+      BATI_RLS_VIEWER_ROLE_ID: ${{ secrets.BATI_RLS_VIEWER_ROLE_ID }}
+      BATI_SCORING_ASSESSOR_EMAIL: ${{ secrets.BATI_SCORING_ASSESSOR_EMAIL }}
+      BATI_SCORING_ASSESSOR_PASSWORD: ${{ secrets.BATI_SCORING_ASSESSOR_PASSWORD }}
+      BATI_SCORING_GOLDEN_ASSESSMENT_ID: ${{ secrets.BATI_SCORING_GOLDEN_ASSESSMENT_ID }}
+      BATI_SCORING_UNSCORED_ASSESSMENT_ID: ${{ secrets.BATI_SCORING_UNSCORED_ASSESSMENT_ID }}
+      BATI_RELEASE_TEST_ASSESSMENT_ID: ${{ secrets.BATI_RELEASE_TEST_ASSESSMENT_ID }}
+      BATI_RELEASE_ASSESSOR_EMAIL: ${{ secrets.BATI_RELEASE_ASSESSOR_EMAIL }}
+      BATI_RELEASE_ASSESSOR_PASSWORD: ${{ secrets.BATI_RELEASE_ASSESSOR_PASSWORD }}
+      BATI_RELEASE_REVIEWER_EMAIL: ${{ secrets.BATI_RELEASE_REVIEWER_EMAIL }}
+      BATI_RELEASE_REVIEWER_PASSWORD: ${{ secrets.BATI_RELEASE_REVIEWER_PASSWORD }}
+      BATI_RELEASE_MANAGEMENT_EMAIL: ${{ secrets.BATI_RELEASE_MANAGEMENT_EMAIL }}
+      BATI_RELEASE_MANAGEMENT_PASSWORD: ${{ secrets.BATI_RELEASE_MANAGEMENT_PASSWORD }}
+      BATI_RELEASE_BOARD_EMAIL: ${{ secrets.BATI_RELEASE_BOARD_EMAIL }}
+      BATI_RELEASE_BOARD_PASSWORD: ${{ secrets.BATI_RELEASE_BOARD_PASSWORD }}
+    steps:
+      - name: Check staging configuration
+        id: staging
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "::notice::Staging Supabase secrets are not configured; integration suites not run."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.staging.outputs.configured == 'true'
+      - uses: oven-sh/setup-bun@v2
+        if: steps.staging.outputs.configured == 'true'
+        with:
+          bun-version: 1.4.4
+      - name: Install dependencies
+        if: steps.staging.outputs.configured == 'true'
+        run: bun install --frozen-lockfile
+      - name: Integration tests
+        if: steps.staging.outputs.configured == 'true'
+        run: bunx vitest run src/test/*.integration.test.ts

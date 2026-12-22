@@ -6,3 +6,15 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+
+# Lovable-managed or generated files: do not reformat by hand.
+drizzle/
+supabase/
+src/integrations/supabase/
+docs/migrations/
+# Source-of-truth fixtures (methodology is checksum-attributed): keep byte-for-byte.
+src/features/assessments/methodology.json
+src/features/bati/__fixtures__/
+scripts/bati-parity/
+# Docs and the Lovable-managed AGENTS.md block are left as written.
+*.md
