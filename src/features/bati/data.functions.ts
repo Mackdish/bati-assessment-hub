@@ -49,17 +49,3 @@ export const inviteUser = createServerFn({method:'POST'}).middleware([requireSup
   await supabaseAdmin.from('audit_logs').insert({actor_id:context.userId,action:`Invited ${data.role}`,organization_id:data.organizationId ?? null});
   return {success:true};
 });
-export const acceptInvitation = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
-  const user=await context.supabase.auth.getUser();
-  if(user.error || !user.data.user?.email) throw new Error('Sign in through your invitation link');
-  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const result=await supabaseAdmin.from('user_invitations').select('*').eq('email',user.data.user.email.toLowerCase()).is('accepted_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1).maybeSingle();
-  if(result.error || !result.data) throw new Error('No active invitation was found. Contact your administrator.');
-  const invitation=result.data;
-  const roleResult=await supabaseAdmin.from('user_roles').upsert({user_id:context.userId,role:invitation.role},{onConflict:'user_id,role'});
-  if(roleResult.error) throw new Error(roleResult.error.message);
-  if(invitation.organization_id){const member=await supabaseAdmin.from('organization_members').upsert({user_id:context.userId,organization_id:invitation.organization_id},{onConflict:'organization_id,user_id'});if(member.error) throw new Error(member.error.message);}
-  const accepted=await supabaseAdmin.from('user_invitations').update({accepted_at:new Date().toISOString()}).eq('id',invitation.id);
-  if(accepted.error) throw new Error(accepted.error.message);
-  return {role:invitation.role};
-});

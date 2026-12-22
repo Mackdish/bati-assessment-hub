@@ -6,3 +6,9 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+
+# Lovable-managed or generated files: do not reformat by hand.
+drizzle/
+supabase/
+src/integrations/supabase/
+docs/migrations/
