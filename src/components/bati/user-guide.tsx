@@ -611,12 +611,12 @@ export function UserGuideContent() {
             [
               "Board Report",
               "The board",
-              "Score, trust level, confidence, dimension scores, the main risks and the sign-offs.",
+              "Executive interpretation, score composition, board attention indicators, the five dimensions and ten services, the top 10 priorities by Priority Index (with linked AI systems, open remediation and incidents), recommended board decisions and the sign-offs.",
             ],
             [
               "Assessment Report",
               "Management and auditors",
-              "Full results: scope, score composition, every service and dimension, open items, the attested sign-off chain and integrity hashes.",
+              "Full results: client profile, assessment type and team, scope and scope check, score composition, every service and dimension, open items, the attested sign-off chain and integrity hashes.",
             ],
             [
               "Trust Passport",

@@ -131,3 +131,12 @@ Apply `0026_client_profile_and_assessment_governance.sql` after `0025`. It adds 
 - Issued reports freeze the profile and these details (`report_data.client_profile` and `report_data.governance`); the report hash covers them.
 
 The sign-off form is pre-filled with the workbook's standard attestation for each stage (editable).
+
+## Board Report insights
+
+Apply `0027_board_report_insights.sql` after `0026`. `bati_board_insights(assessment)` (not callable by users; used when a report is issued) returns, from the assessment's live records:
+
+- the top 10 board priorities: applicable, scored controls ranked by Priority Index = (4 − control score) × risk weight × sector multiplier + finding severity (Critical 4, High 2, Medium 1) + highest linked AI system risk (Critical 4, High 3, Moderate 2, Low 1) × 1.5 + linked incidents, the same formula as the workbook's Control Engine and the Linkage Monitor, with evidence score, linked AI systems, open remediation and incidents;
+- board attention indicators: critical findings, critical gate flags, open remediation, evidence coverage, controls assessed and overdue critical controls (critical controls past their due date at the reference date and not scored 4).
+
+Issued Board Reports freeze it as `report_data.board`. The Board Report PDF adds the executive interpretation (with movement from the prior score), score composition with contributions, the attention indicators, the ten services, the top priorities and the workbook's recommended board decisions.

@@ -5,6 +5,8 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB }
 import QRCode from "qrcode";
 import {
   assuranceOf,
+  boardDecisions,
+  boardIndicators,
   REPORT_LABELS,
   verificationUrl,
   type IssuedReport,
@@ -337,41 +339,101 @@ function signoffTable(w: Writer, data: ReportData, withAttestation: boolean) {
 
 function boardReport(w: Writer, data: ReportData) {
   const r = data.result;
+  const board = data.board;
   header(w, data, "Board Report");
   w.metrics([
     ["Final BATI score", `${num(r.final_score)} / 100`],
     ["Trust level", r.trust_level],
     ["Assurance confidence", `${r.confidence_level} (${num(r.confidence, 0)})`],
+    ["Trust gap", num(r.trust_gap)],
   ]);
+  w.heading("Board executive interpretation");
+  const prior = data.governance?.prior_bati_score;
   w.text(
-    `The organisation was assessed against ${data.methodology.name} across ${r.completeness.applicable} applicable controls (${r.completeness.percent}% scored). ` +
-      `The final score combines control effectiveness (CES ${num(r.ces)}, 70%), evidence assurance (EAS ${num(r.eas)}, 20%) and operational assurance (OAS ${num(r.oas)}, 10%).` +
+    `${displayName(data)} was assessed against ${data.methodology.name} across ${r.completeness.applicable} applicable controls (${r.completeness.percent}% scored) and reached the ${r.trust_level} trust level with a final BATI score of ${num(r.final_score)}.` +
+      (prior != null && prior !== ""
+        ? ` This is a movement of ${Number(r.final_score) - Number(prior) >= 0 ? "+" : ""}${num(Number(r.final_score) - Number(prior))} from the prior assessment (${num(Number(prior))}).`
+        : "") +
       (Number(r.gate_cap) < 100
         ? ` A gate cap of ${num(r.gate_cap, 0)} applies: ${r.gate_reason ?? "critical control condition"}.`
-        : " No critical gate cap applies."),
+        : " No critical gate cap applies.") +
+      ` Assurance confidence is ${r.confidence_level.toLowerCase()} and the trust gap between control effectiveness and evidence is ${num(r.trust_gap)} points.`,
     { gap: 6 },
   );
-  w.heading("Trust dimensions");
+  w.heading("BATI score composition");
+  w.table(
+    ["Component", "Weight", "Score", "Contribution"],
+    [
+      ["Control Effectiveness (CES)", "70%", num(r.ces), num(0.7 * Number(r.ces))],
+      ["Evidence Assurance (EAS)", "20%", num(r.eas), num(0.2 * Number(r.eas))],
+      ["Operational Assurance (OAS)", "10%", num(r.oas), num(0.1 * Number(r.oas))],
+      ["Raw BATI score", "", "", num(r.raw_score)],
+      ["Final BATI score (after any gate cap)", "", "", num(r.final_score)],
+    ],
+    [0.46, 0.14, 0.18, 0.22],
+  );
+  if (board) {
+    w.heading("Board attention indicators");
+    w.table(
+      ["Indicator", "Value", "Board interpretation"],
+      boardIndicators(board),
+      [0.25, 0.15, 0.6],
+    );
+  }
+  w.heading("Five trust dimensions");
   w.table(
     ["Dimension", "Weight", "CES", "EAS", "Combined"],
     scoreRows(r.dimension_scores),
     [0.44, 0.12, 0.14, 0.14, 0.16],
   );
-  w.heading("Matters for the board");
-  const weakest = [...r.service_scores].sort((a, b) => a.combined - b.combined).slice(0, 3);
-  weakest.forEach((s) =>
-    w.text(
-      `• ${s.name ?? s.code}: combined ${num(s.combined)} (CES ${num(s.ces)}, EAS ${num(s.eas)})`,
-      {
-        indent: 6,
-      },
-    ),
+  w.heading("Ten AI trust services");
+  w.table(
+    ["Service", "Weight", "CES", "EAS", "Combined"],
+    scoreRows(r.service_scores),
+    [0.44, 0.12, 0.14, 0.14, 0.16],
   );
-  (r.blockers ?? []).slice(0, 5).forEach((b) => w.text(`• ${b}`, { indent: 6 }));
-  if (Array.isArray(r.critical_incidents) && r.critical_incidents.length)
-    w.text(`• ${r.critical_incidents.length} critical incident(s) affect the result.`, {
-      indent: 6,
-    });
+  if (board) {
+    w.heading("Top board priorities");
+    if (board.top_priorities.length) {
+      w.table(
+        ["#", "Control", "Risk", "Score", "Evidence", "Linked AI", "Open rem.", "Index"],
+        board.top_priorities.map((p) => [
+          String(p.rank),
+          `${p.control_id} ${p.control}`,
+          p.risk_class,
+          String(p.score),
+          p.evidence_score == null ? "-" : String(p.evidence_score),
+          p.linked_ai.length ? p.linked_ai.map((a) => a.reference || a.title).join(", ") : "-",
+          String(p.open_remediation),
+          num(Number(p.priority_index), 2),
+        ]),
+        [0.05, 0.4, 0.09, 0.07, 0.09, 0.14, 0.08, 0.08],
+      );
+      w.text(
+        "Priority Index = (4 - control score) x risk weight x sector multiplier + finding severity + linked AI risk x 1.5 + linked incidents.",
+        { size: 8, color: MUTED },
+      );
+    } else w.text("No scored control has a positive Priority Index.");
+  } else {
+    w.heading("Matters for the board");
+    const weakest = [...r.service_scores].sort((a, b) => a.combined - b.combined).slice(0, 3);
+    weakest.forEach((s) =>
+      w.text(
+        `• ${s.name ?? s.code}: combined ${num(s.combined)} (CES ${num(s.ces)}, EAS ${num(s.eas)})`,
+        {
+          indent: 6,
+        },
+      ),
+    );
+  }
+  const incidents = Array.isArray(r.critical_incidents) ? r.critical_incidents.length : 0;
+  if ((r.blockers ?? []).length || incidents) {
+    w.heading("Other matters for the board");
+    (r.blockers ?? []).slice(0, 5).forEach((b) => w.text(`• ${b}`, { indent: 6 }));
+    if (incidents) w.text(`• ${incidents} critical incident(s) affect the result.`, { indent: 6 });
+  }
+  w.heading("Recommended board decisions");
+  boardDecisions(data).forEach((d, i) => w.text(`${i + 1}. ${d}`, { indent: 6 }));
   w.heading("Formal sign-off");
   signoffTable(w, data, false);
 }

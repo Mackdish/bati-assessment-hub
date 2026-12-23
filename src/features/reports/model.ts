@@ -11,7 +11,8 @@ export const REPORT_LABELS: Record<ReportType, string> = {
 };
 
 export const REPORT_DESCRIPTIONS: Record<ReportType, string> = {
-  board_report: "Two-page summary for the board: score, trust level, key risks and sign-offs.",
+  board_report:
+    "Board summary: score composition, attention indicators, the ten services, top 10 priorities, recommended decisions and sign-offs.",
   assessment_report:
     "Full results: every service, dimension, gate, blocker and the attested sign-off chain.",
   trust_passport: "One-page public attestation with a QR code to the verification page.",
@@ -90,9 +91,99 @@ export type ReportData = {
     assessment_team: Record<string, string>;
     scope_checklist: { element: string; included: boolean | null; notes: string }[];
   };
+  /** Board Reports issued after migration 0027. */
+  board?: BoardInsights;
   /** Added at issue time (migration 0025). Reports issued before that were independent. */
   assurance?: { type: "self" | "independent"; label: string; description: string };
 };
+
+export type BoardPriority = {
+  rank: number;
+  control_id: string;
+  control: string;
+  risk_class: string;
+  score: number;
+  evidence_score: number | null;
+  linked_ai: { reference: string; title: string; risk_level: string | null }[];
+  open_remediation: number;
+  incidents: number;
+  priority_index: number | string;
+};
+
+export type BoardInsights = {
+  as_of: string;
+  top_priorities: BoardPriority[];
+  indicators: {
+    critical_findings: number;
+    critical_gate_flags: number;
+    open_remediation: number;
+    applicable_controls: number;
+    controls_assessed: number;
+    evidence_coverage: number | string;
+    overdue_critical: number;
+  };
+};
+
+/** Board attention indicators with the workbook's interpretation guidance. */
+export function boardIndicators(board: BoardInsights) {
+  const i = board.indicators;
+  return [
+    [
+      "Critical findings",
+      String(i.critical_findings),
+      "Review all critical findings and management actions.",
+    ],
+    [
+      "Critical gate flags",
+      String(i.critical_gate_flags),
+      "Target = 0; any flag should have an explicit owner and resolution.",
+    ],
+    [
+      "Open remediation",
+      String(i.open_remediation),
+      "Review material overdue and high-priority actions.",
+    ],
+    [
+      "Evidence coverage",
+      `${Number(i.evidence_coverage).toFixed(1)}%`,
+      "Should normally be 75% or more for high-confidence reporting.",
+    ],
+    [
+      "Controls assessed",
+      `${i.controls_assessed} of ${i.applicable_controls}`,
+      "Complete the assessment population before formal sign-off.",
+    ],
+    ["Overdue critical", String(i.overdue_critical), "Target = 0."],
+  ] as [string, string, string][];
+}
+
+/** The workbook's recommended board decisions, chosen from the frozen result. */
+export function boardDecisions(data: Pick<ReportData, "result" | "board">): string[] {
+  const r = data.result;
+  const gates = Math.max(
+    r.gate_controls?.length ?? 0,
+    data.board?.indicators.critical_gate_flags ?? 0,
+  );
+  if (r.final_score === null || r.final_score === undefined || Number.isNaN(Number(r.final_score)))
+    return ["Authorise completion of the AI governance assessment and evidence collection."];
+  if (gates > 0)
+    return [
+      "Require immediate management action on critical-control gate failures.",
+      "Require a time-bound remediation plan and validation evidence.",
+      "Review whether interim risk treatment is adequate.",
+    ];
+  if (Number(r.trust_gap) > 15)
+    return [
+      "Prioritise evidence remediation because the Trust Gap is material.",
+      "Require management to demonstrate operating effectiveness for key controls.",
+      "Review assurance coverage at the next governance committee meeting.",
+    ];
+  return [
+    "Note the BATI assessment result.",
+    "Approve continued remediation and monitoring of material findings.",
+    "Require periodic management reporting on BATI movement and critical controls.",
+  ];
+}
 
 export function assuranceOf(data: Pick<ReportData, "assurance">) {
   return (

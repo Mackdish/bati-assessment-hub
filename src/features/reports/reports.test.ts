@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { buildReportPdf } from "./pdf";
-import { reportFileName, verificationUrl, type IssuedReport, type ReportType } from "./model";
+import {
+  boardDecisions,
+  reportFileName,
+  verificationUrl,
+  type IssuedReport,
+  type ReportType,
+} from "./model";
 import { normaliseVerificationCode } from "./verification";
 
 function report(type: ReportType, overrides: Partial<IssuedReport> = {}): IssuedReport {
@@ -179,5 +185,53 @@ describe("report PDFs", () => {
     expect(withProfile.length).toBeGreaterThan(base.length);
     const doc = await PDFDocument.load(withProfile);
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
+  });
+  it("adds the workbook board sections when board insights are frozen", async () => {
+    const r = report("board_report");
+    r.report_data.board = {
+      as_of: "2026-03-31",
+      indicators: {
+        critical_findings: 1,
+        critical_gate_flags: 0,
+        open_remediation: 4,
+        applicable_controls: 113,
+        controls_assessed: 113,
+        evidence_coverage: 79.6,
+        overdue_critical: 0,
+      },
+      top_priorities: [
+        {
+          rank: 1,
+          control_id: "AI-CYB-02",
+          control: "Security by design",
+          risk_class: "Critical",
+          score: 1,
+          evidence_score: null,
+          linked_ai: [{ reference: "AI-001", title: "Credit scoring", risk_level: "High" }],
+          open_remediation: 1,
+          incidents: 2,
+          priority_index: 14.5,
+        },
+      ],
+    };
+    const base = await buildReportPdf(report("board_report"), "https://bati.example");
+    const withBoard = await buildReportPdf(r, "https://bati.example");
+    expect(withBoard.length).toBeGreaterThan(base.length);
+  });
+
+  it("recommends board decisions as the workbook does", () => {
+    const data = report("board_report").report_data;
+    expect(
+      boardDecisions({ ...data, result: { ...data.result, gate_controls: ["AI-REG-01"] } })[0],
+    ).toMatch(/gate failures/);
+    expect(
+      boardDecisions({
+        ...data,
+        result: { ...data.result, gate_controls: [], trust_gap: 21.9 },
+      })[0],
+    ).toMatch(/Trust Gap is material/);
+    expect(
+      boardDecisions({ ...data, result: { ...data.result, gate_controls: [], trust_gap: 5 } })[0],
+    ).toMatch(/Note the BATI/);
   });
 });
