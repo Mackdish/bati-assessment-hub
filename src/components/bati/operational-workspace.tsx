@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Empty, Panel } from "./primitives";
 import { IncidentControlMapper } from "./incident-control-mapper";
 import { IssuedReportsList } from "./formal-reports";
+import { BATI_REGULATORY_LIBRARY } from "@/features/governance/regulatory-library";
 
 type Org = { id: string; name: string };
 type Field = {
@@ -369,8 +370,15 @@ const configs: Record<string, Config> = {
     ],
     risk: true,
     fields: [
-      { key: "reference", label: "Obligation reference", required: true },
-      { key: "title", label: "Regulation / requirement", required: true },
+      { key: "reference", label: "Mapping ID", required: true },
+      { key: "title", label: "Requirement / topic", required: true },
+      {
+        key: "regulatory_domain",
+        label: "Regulatory domain",
+        suggestions: ["CBK — Banking", "CBK — PSP", "CBK — DCP", "ODPC", "ISO"],
+      },
+      { key: "source_instrument", label: "Source / instrument" },
+      { key: "control_id", label: "Control", type: "select", source: "controls" },
       { key: "jurisdiction", label: "Jurisdiction" },
       { key: "obligation", label: "Obligation", type: "textarea" },
       { key: "owner", label: "Responsible owner" },
@@ -395,11 +403,22 @@ const configs: Record<string, Config> = {
       },
       { key: "due_date", label: "Due date", type: "date" },
       { key: "notes", label: "Notes", type: "textarea" },
+      { key: "applicability", label: "Applicability", group: WB },
+      { key: "obligation_type", label: "Obligation type", group: WB },
+      { key: "effective_status", label: "Effective / status", group: WB },
+      { key: "gap", label: "Gap?", type: "select", options: ["Yes", "No", "Pending"], group: WB },
+      { key: "evidence_required", label: "Evidence required", type: "textarea", group: WB },
     ],
   },
 };
+// New records start with the first status and risk option, which the database requires.
 const emptyForm = (fields: Field[]) =>
-  Object.fromEntries(fields.map((f) => [f.key, ""])) as Record<string, string>;
+  Object.fromEntries(
+    fields.map((f) => [
+      f.key,
+      (f.key === "status" || f.key === "risk_level") && f.options?.length ? f.options[0]! : "",
+    ]),
+  ) as Record<string, string>;
 const dateToday = () => new Date().toISOString().slice(0, 10);
 
 export function OperationalWorkspace({
@@ -605,8 +624,20 @@ export function OperationalWorkspace({
         payload.review_date = payload.review_date || null;
       }
       if (!editing?.id) payload.created_by = u.user.id;
+      // Empty values become null only where the column is optional (dates, links, scores
+      // and the workbook fields); required text columns store an empty string.
       Object.keys(payload).forEach((k) => {
-        if (payload[k] === "") payload[k] = null;
+        if (payload[k] !== "") return;
+        const field = cfg.fields.find((f) => f.key === k);
+        const optional =
+          section === "reports"
+            ? k.endsWith("_date")
+            : !!field &&
+              (field.type === "date" ||
+                field.key.endsWith("_id") ||
+                field.key === "evidence_score" ||
+                !!field.group);
+        if (optional) payload[k] = null;
       });
       payload.organization_id = orgId;
       const result: any = editing?.id
@@ -661,6 +692,61 @@ export function OperationalWorkspace({
       }
     } catch (e: any) {
       setError(e.message ?? "Unable to save record");
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Adds the workbook's pre-loaded Kenyan and ISO mappings; existing references are kept.
+  const loadLibrary = async () => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const { data: u, error: authError } = await supabase.auth.getUser();
+      if (authError || !u.user) throw new Error("Your session has expired. Sign in again.");
+      const version = await supabase
+        .from("methodology_versions" as any)
+        .select("id")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const versionId = (version.data as { id?: string } | null)?.id;
+      const controls = versionId
+        ? await supabase
+            .from("controls" as any)
+            .select("id,control_id")
+            .eq("methodology_version_id", versionId)
+        : { data: [] as any[] };
+      const byCode = new Map((controls.data ?? []).map((c: any) => [c.control_id, c.id]));
+      const existing = new Set(rows.map((r) => r.reference));
+      const payload = BATI_REGULATORY_LIBRARY.filter((e) => !existing.has(e.reference)).map(
+        ({ control_code, ...entry }) => ({
+          ...entry,
+          control_id: byCode.get(control_code) ?? null,
+          obligation: "",
+          notes: "",
+          status: "Not Assessed",
+          risk_level: "Not assessed",
+          gap: "Pending",
+          organization_id: orgId,
+          created_by: u.user.id,
+          updated_by: u.user.id,
+        }),
+      );
+      if (!payload.length) {
+        setMessage("The BATI regulatory library is already loaded for this organisation.");
+        return;
+      }
+      const result = await supabase
+        .from("regulatory_mappings" as any)
+        .upsert(payload, { onConflict: "organization_id,reference", ignoreDuplicates: true });
+      if (result.error) throw result.error;
+      setMessage(
+        `Added ${payload.length} BATI regulatory mapping${payload.length === 1 ? "" : "s"}. Check each instrument against its current published version.`,
+      );
+      await load();
+    } catch (e: any) {
+      setError(e.message ?? "Unable to load the regulatory library");
     } finally {
       setBusy(false);
     }
@@ -928,10 +1014,18 @@ export function OperationalWorkspace({
           <h1>{cfg.title}</h1>
           <p>{cfg.description}</p>
         </div>
-        <Button onClick={newRecord}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add record
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {section === "regulations" && (
+            <Button variant="outline" disabled={busy || !orgId} onClick={loadLibrary}>
+              <Download className="mr-2 h-4 w-4" />
+              Load BATI regulatory library
+            </Button>
+          )}
+          <Button onClick={newRecord}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add record
+          </Button>
+        </div>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <OrgPicker organizations={organizations} orgId={orgId} onChange={setOrgId} />

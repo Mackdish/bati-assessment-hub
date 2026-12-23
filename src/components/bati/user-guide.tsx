@@ -397,6 +397,15 @@ export function UserGuideContent() {
           link, period, version, tester and test date for evidence. Evidence and remediation records
           can be linked to a control. These fields are optional.
         </p>
+        <p>
+          On <strong>Regulatory mapping</strong>, choose{" "}
+          <strong>Load BATI regulatory library</strong> to add the workbook&apos;s eleven pre-loaded
+          mappings (CBK banking, PSP and digital credit instruments, ODPC data protection
+          requirements and ISO/IEC 42001, 42005 and 27001), each linked to its BATI control with the
+          evidence required. Existing mapping IDs are left unchanged. Several entries say
+          &quot;verify current version&quot;: check each instrument against the regulator&apos;s
+          current publication before relying on it, then set its coverage status and gap.
+        </p>
         <H3>Manage issued reports</H3>
         <p>
           Issued reports appear under Reports &amp; Certification. If a report should no longer be

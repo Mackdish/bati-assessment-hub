@@ -144,3 +144,9 @@ Issued Board Reports freeze it as `report_data.board`. The Board Report PDF adds
 ## Register fields from the workbook
 
 Apply `0028_register_workbook_fields.sql` after `0027`. It adds the remaining BATI workbook register columns as optional, length-checked fields: AI inventory (purpose, decision impact, data sensitivity, autonomy, regulatory relevance, customer impact, vendor/model, approval date, notes), model register (purpose, developer, validation owner, training data, performance metric, fairness tested, explainability, last validation), vendors (AI service, data type, subprocessors, security assurance, contract, audit rights, incident SLA, exit plan, concentration risk, notes), incidents (category, customer/financial/regulatory impact, containment, regulatory assessment, notification, root cause analysis, lessons learned), remediation (finding, severity, root cause, notes) and evidence (document link, period, version, tested by, test date, notes). Enumerated fields use the workbook lists; document links must be http(s) addresses.
+
+## Regulatory mapping fields and library
+
+Apply `0029_regulatory_mapping_fields.sql` after `0028`. It adds the workbook's regulatory mapping columns (regulatory domain, source/instrument, applicability, obligation type, effective/status, evidence required, gap Yes/No/Pending). The Regulatory mapping page's "Load BATI regulatory library" button adds the workbook's eleven mappings (RM-001 to RM-011, `src/features/governance/regulatory-library.ts`) for the selected organisation under its row-level security, linked to their controls; existing references are not changed.
+
+The register forms also no longer send null for required text columns left empty (description, owner and similar), which made such saves fail.
