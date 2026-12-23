@@ -161,6 +161,13 @@ export function AssessmentManagement({
                             </Link>
                           </Button>
                         }
+                        {!demo && (role !== "client" || a.lifecycle_status === "Completed") && (
+                          <Button variant="outline" size="sm" asChild>
+                            <Link to="/$role/assessments/$id/results" params={{ role, id: a.id }}>
+                              Results
+                            </Link>
+                          </Button>
+                        )}
                         {role === "admin" && !demo && a.lifecycle_status !== "Closed" && (
                           <Button
                             variant="ghost"

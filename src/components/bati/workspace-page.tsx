@@ -16,6 +16,7 @@ import { PlatformAdminWorkspace } from "./platform-admin-workspace";
 import { AssessorManagement } from "./assessor-management";
 import { Phase5Workspace } from "./phase5-workspace";
 import { AccountSettings } from "./account-settings";
+import { ClientAssessments } from "./client-assessments";
 
 const operationalSections = [
   "evidence",
@@ -94,7 +95,14 @@ export function WorkspacePage({
           services={sourceMethodology.services}
         />
       ) : section === "dashboard" ? (
-        <Dashboard role={role} rows={organizations} />
+        <>
+          {!demo && role === "client" && assessmentData && (
+            <div className="mb-6">
+              <ClientAssessments data={assessmentData} role={role} />
+            </div>
+          )}
+          <Dashboard role={role} rows={organizations} />
+        </>
       ) : !demo && operationalSections.includes(section) ? (
         <OperationalWorkspace
           section={section}

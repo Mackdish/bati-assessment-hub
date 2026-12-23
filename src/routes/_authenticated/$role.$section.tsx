@@ -30,7 +30,10 @@ export const Route = createFileRoute("/_authenticated/$role/$section")({
         to: "/$role/$section",
         params: { role: dashboardForRole(roles), section: "dashboard" },
       });
-    if (context.section === "assessments")
+    if (
+      context.section === "assessments" ||
+      (context.section === "dashboard" && context.role === "client")
+    )
       await context.queryClient.ensureQueryData(assessmentWorkspaceQuery);
     if (["history", "simulator"].includes(context.section))
       await context.queryClient.ensureQueryData(phase5WorkspaceQuery);
@@ -70,7 +73,8 @@ function LiveWorkspace() {
   const name = data.profile?.display_name || "My account";
   if (section === "history" || section === "simulator")
     return <LivePhase5 role={role} rows={rows} name={name} section={section} />;
-  if (section === "assessments") return <LiveAssessments role={role} rows={rows} name={name} />;
+  if (section === "assessments" || (section === "dashboard" && role === "client"))
+    return <LiveAssessments role={role} rows={rows} name={name} section={section} />;
   return <WorkspacePage role={role} section={section} demo={false} rows={rows} name={name} />;
 }
 
@@ -78,16 +82,18 @@ function LiveAssessments({
   role,
   rows,
   name,
+  section,
 }: {
   role: DashboardRole;
   rows: OrganizationRow[];
   name: string;
+  section: string;
 }) {
   const { data } = useSuspenseQuery(assessmentWorkspaceQuery);
   return (
     <WorkspacePage
       role={role}
-      section="assessments"
+      section={section}
       demo={false}
       rows={rows}
       name={name}
