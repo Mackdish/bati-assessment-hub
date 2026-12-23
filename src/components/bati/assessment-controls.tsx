@@ -64,16 +64,19 @@ export function AssessmentControls({
   );
   const control = controls.find((c) => c.id === selected);
   const ownRoles = data.roles.filter((r) => r.user_id === data.userId).map((r) => r.role);
+  // Any assigned assessor can score: a Backspace assessor or, for self-assessments,
+  // the organisation's own member. The database applies the same rule.
   const editable =
     !demo &&
-    role !== "client" &&
     assessment.lifecycle_status === "In Progress" &&
     !assessment.paused &&
     (ownRoles.includes("super_admin") ||
-      (ownRoles.includes("assessor") &&
-        data.assignments.some(
-          (a) => a.assessment_id === assessment.id && a.assessor_id === data.userId,
-        )));
+      data.assignments.some(
+        (a) => a.assessment_id === assessment.id && a.assessor_id === data.userId,
+      ));
+  const canUpdate = ((data as any).myOrganizations ?? []).some(
+    (o: { id: string; canUpdate: boolean }) => o.id === assessment.organization_id && o.canUpdate,
+  );
   const name = data.profiles.find((p) => p.id === data.userId)?.display_name;
   const organization = data.organizations.find((o) => o.id === assessment.organization_id);
   const directEvidenceLinks = evaluations
@@ -135,13 +138,14 @@ export function AssessmentControls({
             {assessment.paused ? " · Paused" : ""}
           </p>
         </div>
-        {!demo && (role !== "client" || assessment.lifecycle_status === "Completed") && (
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/$role/assessments/$id/results" params={{ role, id: assessment.id }}>
-              View results
-            </Link>
-          </Button>
-        )}
+        {!demo &&
+          (role !== "client" || assessment.lifecycle_status === "Completed" || canUpdate) && (
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/$role/assessments/$id/results" params={{ role, id: assessment.id }}>
+                View results
+              </Link>
+            </Button>
+          )}
         <span className="badge">{editable ? "Assessment input" : "Read only"}</span>
       </div>
       {(demo || assessment.is_demo) && <DemoBanner />}

@@ -54,10 +54,14 @@ export function AssessmentScoringPanel({
   role: DashboardRole;
   canEdit: boolean;
 }) {
+  // Organisation members who run their own assessment see the score while working on it.
+  const canUpdateHere = ((data as any).myOrganizations ?? []).some(
+    (o: { id: string; canUpdate: boolean }) => o.id === assessment.organization_id && o.canUpdate,
+  );
   const visible =
-    role === "client"
+    role === "client" && !canUpdateHere
       ? assessment.lifecycle_status === "Completed"
-      : ["In Progress", "Completed"].includes(assessment.lifecycle_status);
+      : ["In Progress", "Pending Review", "Completed"].includes(assessment.lifecycle_status);
   const rows = useMemo(
     () => data.oasInputs.filter((row: any) => row.assessment_id === assessment.id),
     [data.oasInputs, assessment.id],

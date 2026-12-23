@@ -1,19 +1,15 @@
 import type { Sector } from "@/features/bati/scoring-config";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import type { DashboardRole } from "@/features/bati/model";
 import { useServerFn } from "@tanstack/react-start";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, ArrowUpRight, Pencil, History, Save, X, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, Progress, Empty } from "./primitives";
-import {
-  deleteAssessment,
-  manageAssessment,
-  requestAssessment,
-} from "@/features/assessments/data.functions";
-import { useReportPermissions } from "./formal-reports";
+import { deleteAssessment, manageAssessment } from "@/features/assessments/data.functions";
 import { assessmentWorkspaceQuery, type WorkspaceData } from "@/features/assessments/queries";
+import { getOrganisationAdminData } from "@/features/bati/access.functions";
 import {
   assessmentSchema,
   completion,
@@ -35,9 +31,26 @@ export function AssessmentManagement({
     [history, setHistory] = useState(""),
     [deleting, setDeleting] = useState<Assessment | null>(null),
     [deletedMessage, setDeletedMessage] = useState(""),
-    [requesting, setRequesting] = useState(false),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState("");
+  const isSuperAdmin = data.roles.some(
+    (r) => r.user_id === data.userId && r.role === "super_admin",
+  );
+  const adminOrgIds = new Set(
+    ((data as any).myOrganizations ?? [])
+      .filter((o: { isAdmin: boolean }) => o.isAdmin)
+      .map((o: { id: string }) => o.id),
+  );
+  const canManage = (a: Assessment) =>
+    isSuperAdmin || (adminOrgIds.has(a.organization_id) && a.assurance_type !== "independent");
+  const canUpdateIn = (orgId: string) =>
+    ((data as any).myOrganizations ?? []).some(
+      (o: { id: string; canUpdate: boolean }) => o.id === orgId && o.canUpdate,
+    );
+  const canCreate = !demo && (isSuperAdmin || adminOrgIds.size > 0);
+  const formOrganizations = isSuperAdmin
+    ? data.organizations
+    : data.organizations.filter((o) => adminOrgIds.has(o.id));
   const rows = data.assessments.filter(
     (a) =>
       (!search ||
@@ -59,31 +72,19 @@ export function AssessmentManagement({
           </h1>
           <p>{demo ? "Demonstration records" : "Your authorised assessments"} · BATI v1.2</p>
         </div>
-        {role === "client" && !demo && data.organizations.length > 0 && (
-          <Button
-            onClick={() => {
-              setDeletedMessage("");
-              setRequesting(true);
-            }}
-          >
-            <Plus />
-            Request an assessment
-          </Button>
-        )}
-        {role === "admin" &&
-          (demo ? (
-            <Button asChild>
-              <Link to="/auth">
-                <Plus />
-                Sign in to create
-              </Link>
-            </Button>
-          ) : (
-            <Button onClick={() => setEditing(null)}>
+        {demo && role === "admin" ? (
+          <Button asChild>
+            <Link to="/auth">
               <Plus />
-              New assessment
-            </Button>
-          ))}
+              Sign in to create
+            </Link>
+          </Button>
+        ) : canCreate ? (
+          <Button onClick={() => setEditing(null)}>
+            <Plus />
+            New assessment
+          </Button>
+        ) : null}
       </div>
       <div className="assessment-filters">
         <label className="field grow">
@@ -144,6 +145,13 @@ export function AssessmentManagement({
                     </td>
                     <td>
                       <span className="badge">{a.lifecycle_status}</span>
+                      <small className="block text-muted-foreground mt-1">
+                        {(a as Assessment).assurance_type === "independent"
+                          ? "Independent"
+                          : (a as Assessment).independent_requested
+                            ? "Self · independent requested"
+                            : "Self-assessment"}
+                      </small>
                       {a.paused && <small className="block text-warning mt-1">Paused</small>}
                     </td>
                     <td>
@@ -178,14 +186,17 @@ export function AssessmentManagement({
                             </Link>
                           </Button>
                         }
-                        {!demo && (role !== "client" || a.lifecycle_status === "Completed") && (
-                          <Button variant="outline" size="sm" asChild>
-                            <Link to="/$role/assessments/$id/results" params={{ role, id: a.id }}>
-                              Results
-                            </Link>
-                          </Button>
-                        )}
-                        {role === "admin" && !demo && a.lifecycle_status !== "Closed" && (
+                        {!demo &&
+                          (role !== "client" ||
+                            a.lifecycle_status === "Completed" ||
+                            canUpdateIn(a.organization_id)) && (
+                            <Button variant="outline" size="sm" asChild>
+                              <Link to="/$role/assessments/$id/results" params={{ role, id: a.id }}>
+                                Results
+                              </Link>
+                            </Button>
+                          )}
+                        {!demo && canManage(a) && a.lifecycle_status !== "Closed" && (
                           <Button
                             variant="ghost"
                             size="icon"
@@ -203,7 +214,7 @@ export function AssessmentManagement({
                         >
                           <History />
                         </Button>
-                        {role === "admin" && !demo && (
+                        {!demo && canManage(a) && (
                           <Button
                             variant="ghost"
                             size="icon"
@@ -237,16 +248,6 @@ export function AssessmentManagement({
           {deletedMessage}
         </p>
       )}
-      {requesting && (
-        <RequestAssessmentPanel
-          organizations={data.organizations}
-          onClose={() => setRequesting(false)}
-          onRequested={(message) => {
-            setRequesting(false);
-            setDeletedMessage(message);
-          }}
-        />
-      )}
       {deleting && (
         <DeleteAssessmentPanel
           assessment={deleting}
@@ -279,7 +280,13 @@ export function AssessmentManagement({
         </Panel>
       )}
       {editing !== undefined && (
-        <AssessmentForm assessment={editing} data={data} close={() => setEditing(undefined)} />
+        <AssessmentForm
+          assessment={editing}
+          data={data}
+          organizations={formOrganizations}
+          isSuperAdmin={isSuperAdmin}
+          close={() => setEditing(undefined)}
+        />
       )}
     </>
   );
@@ -287,20 +294,24 @@ export function AssessmentManagement({
 function AssessmentForm({
   assessment,
   data,
+  organizations,
+  isSuperAdmin,
   close,
 }: {
   assessment: Assessment | null;
   data: WorkspaceData;
+  organizations: WorkspaceData["organizations"];
+  isSuperAdmin: boolean;
   close: () => void;
 }) {
   const assignments = data.assignments.filter((a) => a.assessment_id === assessment?.id);
   const today = new Date().toISOString().slice(0, 10);
   const [form, setForm] = useState<AssessmentInput>({
     ...(assessment ? { id: assessment.id } : {}),
-    organization_id: assessment?.organization_id ?? data.organizations[0]?.id ?? "",
+    organization_id: assessment?.organization_id ?? organizations[0]?.id ?? "",
     period: assessment?.period ?? "2026",
     reference_date: assessment?.reference_date ?? today,
-    sector: (assessment?.sector || data.organizations[0]?.sector || "") as Sector,
+    sector: (assessment?.sector || organizations[0]?.sector || "") as Sector,
     start_date: assessment?.start_date ?? today,
     end_date: assessment?.end_date ?? today,
     scope: assessment?.scope ?? "",
@@ -318,14 +329,50 @@ function AssessmentForm({
     paused: assessment?.paused ?? false,
     duplicate_authorized: assessment?.duplicate_authorized ?? false,
     duplicate_reason: assessment?.duplicate_reason ?? "",
+    independent_requested: assessment?.independent_requested ?? false,
   });
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const save = useServerFn(manageAssessment),
     queryClient = useQueryClient();
-  const assessors = data.profiles.filter((p) =>
-    data.roles.some((r) => r.user_id === p.id && r.role === "assessor"),
-  );
+  // Members of the chosen organisation whose role allows assessment updates; super
+  // administrators can also assign independent Backspace AI Trust assessors.
+  const loadTeam = useServerFn(getOrganisationAdminData);
+  const team = useQuery({
+    queryKey: ["bati-assessment-team", form.organization_id],
+    queryFn: () => loadTeam({ data: { organizationId: form.organization_id } }),
+    enabled: !!form.organization_id,
+    staleTime: 60_000,
+  });
+  const assessors = useMemo(() => {
+    const roles = new Map((team.data?.roles ?? []).map((r) => [r.id, r]));
+    const platformIds = new Set(
+      data.roles.filter((r) => r.role === "assessor").map((r) => r.user_id),
+    );
+    const members = (team.data?.members ?? [])
+      .filter((m) => {
+        const role = roles.get(m.role_id);
+        if (!role || !role.is_active) return false;
+        // Backspace assessors added for an earlier assignment are listed separately.
+        if (role.slug === "assessor" && role.is_system && platformIds.has(m.user_id)) return false;
+        return (
+          role.permissions.includes("assessment.update") || role.permissions.includes("manage_all")
+        );
+      })
+      .map((m) => ({
+        id: m.user_id,
+        display_name: `${m.display_name || m.user_id.slice(0, 8)} (${m.role_name})`,
+      }));
+    const platform = isSuperAdmin
+      ? data.profiles
+          .filter((p) => platformIds.has(p.id) && !members.some((m) => m.id === p.id))
+          .map((p) => ({
+            id: p.id,
+            display_name: `${p.display_name || p.id.slice(0, 8)} (Backspace assessor)`,
+          }))
+      : [];
+    return [...members, ...platform];
+  }, [team.data, data.roles, data.profiles, isSuperAdmin]);
   const update = (values: Partial<AssessmentInput>) => setForm((f) => ({ ...f, ...values }));
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -378,12 +425,14 @@ function AssessmentForm({
                 onChange={(e) =>
                   update({
                     organization_id: e.target.value,
-                    sector: (data.organizations.find((o) => o.id === e.target.value)?.sector ??
+                    sector: (organizations.find((o) => o.id === e.target.value)?.sector ??
                       "") as Sector,
+                    lead_id: "",
+                    additional_assessors: [],
                   })
                 }
               >
-                {data.organizations.map((o) => (
+                {organizations.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.name}
                   </option>
@@ -524,10 +573,32 @@ function AssessmentForm({
                   </label>
                 ))}
               {!assessors.length && (
-                <p className="text-xs text-muted-foreground">No assessor accounts are available.</p>
+                <p className="text-xs text-muted-foreground">
+                  {team.isLoading
+                    ? "Loading your team…"
+                    : "No one in this organisation can be assigned yet. Invite members with the Assessor role under User management."}
+                </p>
               )}
             </div>
           </fieldset>
+          <p className="text-xs text-muted-foreground">
+            Assign your own team to run a self-assessment. Its reports are labelled
+            &ldquo;Self-assessment&rdquo;.
+            {isSuperAdmin
+              ? " Assigning only Backspace assessors makes it an independent assessment."
+              : ""}
+          </p>
+          {!isSuperAdmin && (
+            <label className="check-field">
+              <input
+                type="checkbox"
+                checked={!!form.independent_requested}
+                onChange={(e) => update({ independent_requested: e.target.checked })}
+              />
+              Request an independent Backspace AI Trust assessor instead (reports will be labelled
+              &ldquo;Independent assessment&rdquo;)
+            </label>
+          )}
           <label className="check-field">
             <input
               type="checkbox"
@@ -648,181 +719,6 @@ function DeleteAssessmentPanel({
           <Button type="submit" variant="destructive" disabled={!matches || busy}>
             <Trash2 />
             {busy ? "Deleting…" : "Delete assessment"}
-          </Button>
-        </div>
-      </form>
-    </Panel>
-  );
-}
-
-function RequestAssessmentPanel({
-  organizations,
-  onClose,
-  onRequested,
-}: {
-  organizations: { id: string; name: string; sector?: string | null }[];
-  onClose: () => void;
-  onRequested: (message: string) => void;
-}) {
-  const request = useServerFn(requestAssessment);
-  const queryClient = useQueryClient();
-  const year = new Date().getFullYear();
-  const [form, setForm] = useState({
-    organization_id: organizations[0]?.id ?? "",
-    period: String(year),
-    scope: "",
-    sector: ((organizations[0]?.sector as Sector) || "") as Sector | "",
-    reference_date: `${year}-12-31`,
-    start_date: new Date().toISOString().slice(0, 10),
-    end_date: `${year}-12-31`,
-    priority: "Normal" as "Low" | "Normal" | "High" | "Critical",
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const { canRevoke: isOrgAdmin } = useReportPermissions(form.organization_id || undefined);
-  const update = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!form.sector) {
-      setError("Choose a sector.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      await request({ data: { ...form, sector: form.sector } });
-      await queryClient.invalidateQueries({ queryKey: assessmentWorkspaceQuery.queryKey });
-      const org =
-        organizations.find((o) => o.id === form.organization_id)?.name ?? "your organisation";
-      onRequested(
-        `Assessment requested for ${org} (${form.period}). It appears below as a Draft; Backspace AI Trust will assign an assessor and schedule it. You will be notified when the results are available.`,
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "The assessment could not be requested.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Panel title="Request an assessment">
-      <form className="panel-body form-grid md:grid-cols-2" onSubmit={submit}>
-        <p className="col-span-full text-sm text-muted-foreground">
-          Your request is created as a Draft. A Backspace AI Trust administrator then assigns an
-          independent assessor and schedules it. Only organisation administrators can request
-          assessments.
-        </p>
-        <label className="field">
-          Organisation
-          <select
-            value={form.organization_id}
-            onChange={(e) =>
-              update({
-                organization_id: e.target.value,
-                sector: ((organizations.find((o) => o.id === e.target.value)?.sector as Sector) ||
-                  "") as Sector | "",
-              })
-            }
-          >
-            {organizations.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {form.organization_id && !isOrgAdmin && (
-          <p className="form-error col-span-full">
-            You are not an administrator of this organisation, so you cannot request an assessment
-            for it. Ask your organisation administrator.
-          </p>
-        )}
-        <label className="field">
-          Period
-          <input
-            required
-            maxLength={80}
-            value={form.period}
-            onChange={(e) => update({ period: e.target.value })}
-            placeholder="e.g. 2027 or 2027 H1"
-          />
-        </label>
-        <label className="field">
-          Sector
-          <select
-            required
-            value={form.sector}
-            onChange={(e) => update({ sector: e.target.value as Sector })}
-          >
-            <option value="">Choose a sector</option>
-            {SECTORS.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Priority
-          <select
-            value={form.priority}
-            onChange={(e) => update({ priority: e.target.value as typeof form.priority })}
-          >
-            {["Low", "Normal", "High", "Critical"].map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Preferred start
-          <input
-            type="date"
-            required
-            value={form.start_date}
-            onChange={(e) => update({ start_date: e.target.value })}
-          />
-        </label>
-        <label className="field">
-          Preferred end
-          <input
-            type="date"
-            required
-            value={form.end_date}
-            onChange={(e) => update({ end_date: e.target.value })}
-          />
-        </label>
-        <label className="field">
-          Reference date (the date the result describes)
-          <input
-            type="date"
-            required
-            value={form.reference_date}
-            onChange={(e) => update({ reference_date: e.target.value })}
-          />
-        </label>
-        <label className="field col-span-full">
-          Scope
-          <textarea
-            required
-            rows={3}
-            maxLength={10000}
-            value={form.scope}
-            onChange={(e) => update({ scope: e.target.value })}
-            placeholder="Which AI systems, business units and services should be assessed?"
-          />
-        </label>
-        {error && (
-          <p role="alert" className="form-error col-span-full">
-            {error}
-          </p>
-        )}
-        <div className="col-span-full flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={busy || !isOrgAdmin}>
-            {busy ? "Sending…" : "Request assessment"}
           </Button>
         </div>
       </form>

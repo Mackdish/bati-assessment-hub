@@ -113,3 +113,11 @@ Apply `0023_import_evaluations.sql` after `0022`. It adds `import_bati_evaluatio
 ## Assessment requests
 
 Apply `0024_request_assessment.sql` after `0023`. It adds `request_bati_assessment`, used by **Request an assessment** on the Assessments page. Organisation administrators can create a Draft assessment for their own organisation (one per period), and every super administrator is notified. Only super administrators assign assessors and schedule the work, so scoring stays independent.
+
+## Self-service organisations
+
+Apply `0025_self_service_assessments.sql` after `0024`. Every organisation can now run its own assessments without a platform super administrator. Organisation administrators create, edit, complete, close and delete their organisation's assessments and assign their own members as assessors (anyone whose role allows assessment updates). Assigned members score controls; scoring, sign-off and report issuing already use organisation permissions.
+
+`assessments.assurance_type` is `self` (scored by the organisation's own members) or `independent` (every assessor is a Backspace AI Trust assessor with no other role in the organisation, assigned by a platform super administrator). Organisations can tick "Request an independent assessor", which notifies the super administrators; once a Backspace assessor is assigned, the organisation can no longer change or delete that assessment. The label is stamped into every issued report (`report_data.assurance`, with the report hash recomputed) and returned by `verify_bati_report` as `assurance_type`. Reports issued before this migration are treated as independent, which they were.
+
+`request_bati_assessment` (0024) is no longer used by the app; organisation administrators create assessments directly.

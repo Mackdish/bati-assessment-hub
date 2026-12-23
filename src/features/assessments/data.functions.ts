@@ -172,6 +172,25 @@ async function computeBatiForContext(context: any, assessmentId: string) {
   if (persisted.error) throw new Error(persisted.error.message);
   return { status: "scored" as const, score, runId: persisted.data };
 }
+/** The caller's organisations with what they may do there (self-service tenants). */
+async function loadMyOrganizations(db: any, userId: string) {
+  const result = await db
+    .from("organization_members")
+    .select("organization_id,organization_roles(permissions,is_active)")
+    .eq("user_id", userId);
+  if (result.error) return [] as { id: string; isAdmin: boolean; canUpdate: boolean }[];
+  return (result.data ?? []).map((m: any) => {
+    const perms: string[] =
+      m.organization_roles?.is_active === false ? [] : (m.organization_roles?.permissions ?? []);
+    const isAdmin = perms.includes("manage_all");
+    return {
+      id: m.organization_id as string,
+      isAdmin,
+      canUpdate: isAdmin || perms.includes("assessment.update"),
+    };
+  });
+}
+
 /** Full rows (with service and dimension breakdowns) for each assessment's current score run. */
 async function loadCurrentScoreRuns(db: any, assessments: any[]): Promise<any[]> {
   const ids = [
@@ -385,6 +404,7 @@ export const getAssessmentWorkspace = createServerFn({ method: "GET" })
       oasSuggestions,
       releaseGates,
       releaseEvents,
+      myOrganizations: await loadMyOrganizations(context.supabase, context.userId),
       userId: context.userId,
     };
   });
@@ -392,21 +412,13 @@ export const manageAssessment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(assessmentSchema)
   .handler(async ({ data, context }) => {
-    const { data: allowed, error } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "super_admin",
-    });
-    if (error || !allowed) throw new Error("Administrator access required");
-    const result = await context.supabase.rpc("manage_bati_assessment", { payload: data });
+    // The database decides: platform super administrators, or administrators of
+    // the assessment's own organisation (self-service tenants).
+    const result = await context.supabase.rpc("manage_bati_assessment", { payload: data as any });
     if (result.error) throw new Error(result.error.message);
-    const reference = await (context.supabase as any)
-      .from("assessments")
-      .update({ reference_date: data.reference_date })
-      .eq("id", result.data);
-    if (reference.error) throw new Error(reference.error.message);
     return { id: result.data };
   });
-/** Permanently deletes an assessment. Super administrators only; the database re-checks everything. */
+/** Permanently deletes an assessment. Organisation administrators (own, self-run) or super administrators; the database checks. */
 export const deleteAssessment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(

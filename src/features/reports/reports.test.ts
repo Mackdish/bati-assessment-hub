@@ -144,4 +144,17 @@ describe("report PDFs", () => {
     );
     expect(bytes.length).toBeGreaterThan(1000);
   });
+  it("labels self-assessments and treats older reports as independent", async () => {
+    const { assuranceOf } = await import("./model");
+    expect(assuranceOf({}).type).toBe("independent");
+    const self = report("trust_passport");
+    self.report_data.assurance = {
+      type: "self",
+      label: "Self-assessment",
+      description: "Scored by the organisation's own assessors.",
+    };
+    const bytes = await buildReportPdf(self, "https://bati.example");
+    expect(bytes.length).toBeGreaterThan(1000);
+    expect(assuranceOf(self.report_data).label).toBe("Self-assessment");
+  });
 });

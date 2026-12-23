@@ -9,6 +9,9 @@ export type Assessment = Database["public"]["Tables"]["assessments"]["Row"] & {
   reference_date?: string;
   testing_reliability?: number;
   latest_score_run_id?: string | null;
+  /** 'self' when scored by the organisation's own members, 'independent' for Backspace assessors. */
+  assurance_type?: "self" | "independent";
+  independent_requested?: boolean;
 };
 export const statuses = [
   "Draft",
@@ -49,6 +52,7 @@ export const assessmentSchema = z
     paused: z.boolean(),
     duplicate_authorized: z.boolean(),
     duplicate_reason: z.string().max(500),
+    independent_requested: z.boolean().optional(),
   })
   .refine((v) => v.end_date >= v.start_date, {
     message: "End date must be on or after start date",

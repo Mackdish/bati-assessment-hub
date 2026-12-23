@@ -224,19 +224,25 @@ export function UserGuideContent() {
               "Super administrator",
               "Platform",
               "Administrator",
-              "Creates assessments, assigns assessors, manages platform users, settings and audit logs. Sees every organisation.",
+              "Supports all organisations: assigns independent Backspace assessors when one is requested, manages platform users, settings and audit logs.",
             ],
             [
-              "Assessor",
+              "Backspace assessor",
               "Platform",
               "Assessor",
-              "Scores controls, records evidence and operational inputs for assigned assessments, gives the first sign-off and issues reports.",
+              "Runs independent assessments for organisations that request one: scores controls, records evidence and operational inputs, gives the first sign-off and issues reports.",
             ],
             [
               "Organisation administrator",
               "Organisation",
               "Client",
-              "Runs the organisation: members, roles, registers and evidence. Can revoke issued reports.",
+              "Runs the organisation: members, roles, registers and evidence. Creates and manages its assessments, assigns its own assessors, and can revoke issued reports.",
+            ],
+            [
+              "Assessor",
+              "Organisation",
+              "Client",
+              "Scores controls, records evidence and operational inputs for the organisation's assessments they are assigned to, gives the first sign-off and issues reports.",
             ],
             [
               "Independent reviewer",
@@ -328,12 +334,36 @@ export function UserGuideContent() {
           must always keep at least one administrator: hand over administrator access before
           removing or demoting yourself.
         </p>
-        <H3>Request an assessment</H3>
+        <H3>Run an assessment yourself</H3>
         <p>
-          On <strong>Assessments</strong> choose <strong>Request an assessment</strong>, then give
-          the period, sector, preferred dates, the reference date and the scope. The assessment is
-          created as a Draft and Backspace AI Trust administrators are notified. They assign an
-          independent assessor and schedule it, and you are notified when the results are available.
+          Every organisation can run its own assessments without waiting for Backspace AI Trust.
+        </p>
+        <Steps
+          items={[
+            <>
+              Invite the people who will score controls with the <strong>Assessor</strong> role
+              under User management (administrators can also be assessors).
+            </>,
+            <>
+              Open <strong>Assessments</strong> and choose <strong>New assessment</strong>. Give the
+              period, reference date, dates, scope, sector and priority.
+            </>,
+            "Choose a lead assessor and any additional assessors from your team, set the status to In Progress and save. Your assessors are notified.",
+            "Your assessors score the controls (one by one or by importing a spreadsheet), link evidence and enter operational inputs. The score updates as they go.",
+            "When every applicable control is scored, edit the assessment and set it to Pending Review, then Completed.",
+            "Collect the four sign-offs on the results page, then issue the formal reports.",
+          ]}
+        />
+        <Note>
+          Reports from an assessment your own team scored are labelled{" "}
+          <strong>Self-assessment</strong> on the PDFs and on the public verification page. For an{" "}
+          <strong>Independent assessment</strong>, tick &ldquo;Request an independent Backspace AI
+          Trust assessor&rdquo; when creating the assessment. Backspace AI Trust then assigns an
+          assessor, and from that point only Backspace AI Trust can change or delete the assessment.
+        </Note>
+        <p>
+          You can edit or delete your organisation&apos;s self-assessments from their row in
+          Assessments (the pencil and bin icons).
         </p>
         <H3>Create a custom role</H3>
         <p>
@@ -357,12 +387,17 @@ export function UserGuideContent() {
       </Section>
 
       <Section id="platform-admins" title="Guide for platform administrators">
-        <H3>Create and run an assessment</H3>
+        <p>
+          Organisations run their own assessments. Platform administrators step in when an
+          organisation asks for an independent assessor: the request arrives as a notification and
+          the assessment shows &ldquo;Self · independent requested&rdquo; in Assessments.
+        </p>
+        <H3>Assign an independent assessor</H3>
         <Steps
           items={[
-            "Open Assessments and choose New assessment.",
-            "Choose the organisation, period, dates, scope, sector and priority.",
-            "Assign a lead assessor (required before Scheduled or In Progress) and any additional assessors. Assigned assessors are automatically given the Assessor role in that organisation.",
+            "Open Assessments and choose the pencil on the requested assessment (or New assessment to create one for an organisation).",
+            "Check the organisation, period, dates, scope, sector and priority.",
+            "Choose Backspace assessors only as lead and additional assessors (required before Scheduled or In Progress). The assessment becomes an Independent assessment and the organisation can no longer change or delete it. Assigned assessors are automatically given the Assessor role in that organisation.",
             "Set the status to In Progress when work starts.",
             "When progress reaches 100%, move it to Pending Review, then Completed.",
             "Close the assessment when it should become read-only.",

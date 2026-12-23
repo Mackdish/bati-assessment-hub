@@ -74,7 +74,19 @@ export type ReportData = {
   result: ReportResult;
   snapshot_hash: string;
   signoffs: ReportSignoff[];
+  /** Added at issue time (migration 0025). Reports issued before that were independent. */
+  assurance?: { type: "self" | "independent"; label: string; description: string };
 };
+
+export function assuranceOf(data: Pick<ReportData, "assurance">) {
+  return (
+    data.assurance ?? {
+      type: "independent" as const,
+      label: "Independent assessment",
+      description: "Scored by an independent Backspace AI Trust assessor.",
+    }
+  );
+}
 
 export type IssuedReport = {
   id: string;
@@ -96,6 +108,7 @@ export type VerificationResult = {
   verification_code: string;
   report_type: ReportType;
   status: "VALID" | "EXPIRED" | "REVOKED";
+  assurance_type?: "self" | "independent";
   organization_name: string;
   assessment_reference: string;
   assessment_period: string;

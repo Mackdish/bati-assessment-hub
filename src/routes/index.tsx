@@ -180,7 +180,7 @@ function LandingPage() {
               {
                 icon: ClipboardCheck,
                 title: "Assess",
-                text: "Independent assessors score all 120 BATI controls and link the evidence behind each one.",
+                text: "Your own assessors — or an independent Backspace AI Trust assessor — score all 120 BATI controls and link the evidence behind each one.",
               },
               {
                 icon: Gauge,
@@ -320,7 +320,7 @@ function LandingPage() {
               ],
               [
                 "Who carries out the assessment?",
-                "Assessments are carried out by Backspace AI Trust assessors working with your team. Your organisation provides evidence and keeps its AI registers up to date; the assessor scores the controls.",
+                "Your organisation can run the assessment itself: your administrator assigns team members as assessors and the whole process runs in your workspace. If you need independent assurance, request a Backspace AI Trust assessor. Reports say whether they are a self-assessment or an independent assessment, and so does the public verification page.",
               ],
               [
                 "How is the score calculated?",

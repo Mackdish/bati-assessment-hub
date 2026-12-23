@@ -8,7 +8,11 @@ export const Route = createFileRoute("/_authenticated/$role/assessments/$id/resu
   beforeLoad: ({ params }) => workspaceParams(params.role, "assessments"),
   loader: async ({ params, context }) => {
     const data: WorkspaceData = await context.queryClient.ensureQueryData(assessmentWorkspaceQuery);
-    const roles = data.roles.filter((r) => r.user_id === data.userId).map((r) => r.role);
+    // Platform roles plus organisation membership: institution users usually have only the latter.
+    const roles = [
+      ...data.roles.filter((r) => r.user_id === data.userId).map((r) => r.role),
+      ...((data as any).myOrganizations?.length ? ["org_member"] : []),
+    ];
     if (!roleCanAccess(roles, context.role))
       throw redirect({
         to: "/$role/$section",
@@ -16,7 +20,11 @@ export const Route = createFileRoute("/_authenticated/$role/assessments/$id/resu
       });
     const assessment = data.assessments.find((a) => a.id === params.id);
     if (!assessment) throw notFound();
-    if (context.role === "client" && assessment.lifecycle_status !== "Completed") throw notFound();
+    const canUpdate = ((data as any).myOrganizations ?? []).some(
+      (o: { id: string; canUpdate: boolean }) => o.id === assessment.organization_id && o.canUpdate,
+    );
+    if (context.role === "client" && assessment.lifecycle_status !== "Completed" && !canUpdate)
+      throw notFound();
     return { reference: assessment.reference };
   },
   head: ({ loaderData, params }) =>

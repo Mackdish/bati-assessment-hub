@@ -3,6 +3,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import QRCode from "qrcode";
 import {
+  assuranceOf,
   REPORT_LABELS,
   verificationUrl,
   type IssuedReport,
@@ -208,8 +209,15 @@ function header(w: Writer, data: ReportData, title: string) {
   w.text(data.organization.name, { size: 14, gap: 2 });
   w.text(
     `${data.assessment.reference} · ${data.assessment.period} · Reference date ${date(data.assessment.reference_date)} · ${data.methodology.name}`,
-    { size: 9, color: MUTED, gap: 8 },
+    { size: 9, color: MUTED, gap: 4 },
   );
+  const assurance = assuranceOf(data);
+  w.text(`${assurance.label}: ${assurance.description}`, {
+    size: 9,
+    bold: true,
+    color: assurance.type === "self" ? INK : BRAND,
+    gap: 8,
+  });
 }
 
 function footers(w: Writer, report: IssuedReport, url: string) {
@@ -389,8 +397,11 @@ function trustPassport(w: Writer, data: ReportData, report: IssuedReport, url: s
     color: MUTED,
     gap: 14,
   });
+  const assurance = assuranceOf(data);
   w.text(
-    `was independently assessed against ${data.methodology.name} and achieved the trust level`,
+    assurance.type === "self"
+      ? `completed a self-assessment against ${data.methodology.name} and reported the trust level`
+      : `was independently assessed against ${data.methodology.name} and achieved the trust level`,
     { size: 11, color: MUTED, gap: 4 },
   );
   w.text(r.trust_level, { size: 34, bold: true, color: BRAND, gap: 2 });
@@ -457,7 +468,7 @@ function trustPassport(w: Writer, data: ReportData, report: IssuedReport, url: s
   );
   wrap(
     regular,
-    "Scan the code or open the link to confirm this passport is genuine and still valid. This passport reports an assessment result; it is not a regulatory licence or a certification.",
+    `${assurance.type === "self" ? "Self-assessment: scored by the organisation's own assessors, not independently assessed by Backspace AI Trust. " : ""}Scan the code or open the link to confirm this passport is genuine and still valid. This passport reports an assessment result; it is not a regulatory licence or a certification.`,
     8,
     A4[0] - MARGIN - tx,
   ).forEach((line, i) =>

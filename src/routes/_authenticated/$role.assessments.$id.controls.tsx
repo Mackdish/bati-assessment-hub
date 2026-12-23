@@ -8,7 +8,11 @@ export const Route = createFileRoute("/_authenticated/$role/assessments/$id/cont
   beforeLoad: ({ params }) => workspaceParams(params.role, "assessments"),
   loader: async ({ params, context }) => {
     const data = await context.queryClient.ensureQueryData(assessmentWorkspaceQuery);
-    const roles = data.roles.filter((r) => r.user_id === data.userId).map((r) => r.role);
+    // Platform roles plus organisation membership: institution users usually have only the latter.
+    const roles = [
+      ...data.roles.filter((r) => r.user_id === data.userId).map((r) => r.role),
+      ...((data as any).myOrganizations?.length ? ["org_member"] : []),
+    ];
     if (!roleCanAccess(roles, context.role))
       throw redirect({
         to: "/$role/$section",

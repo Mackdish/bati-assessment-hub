@@ -72,6 +72,7 @@ export const demoAssessmentWorkspace: WorkspaceData = {
   oasSuggestions: [],
   releaseGates: [],
   releaseEvents: [],
+  myOrganizations: [],
 };
 
 export function demoWorkspaceForRole(role: string): WorkspaceData {

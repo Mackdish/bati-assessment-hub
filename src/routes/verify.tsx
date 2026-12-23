@@ -144,6 +144,12 @@ function Result({ report }: { report: VerificationResult }) {
   const status = STATUS_TEXT[report.status];
   const rows: [string, string][] = [
     ["Report", REPORT_LABELS[report.report_type] ?? report.report_type],
+    [
+      "Assessment type",
+      report.assurance_type === "self"
+        ? "Self-assessment (scored by the organisation's own assessors)"
+        : "Independent assessment (scored by a Backspace AI Trust assessor)",
+    ],
     ["Organisation", report.organization_name],
     ["Assessment", `${report.assessment_reference} · ${report.assessment_period}`],
     ["Reference date", day(report.reference_date)],
