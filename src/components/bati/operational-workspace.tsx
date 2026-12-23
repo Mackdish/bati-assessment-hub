@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { assessmentWorkspaceQuery } from "@/features/assessments/queries";
@@ -16,10 +16,19 @@ type Org = { id: string; name: string };
 type Field = {
   key: string;
   label: string;
-  type?: "date" | "email" | "textarea" | "select";
+  type?: "date" | "email" | "url" | "textarea" | "select";
+  /** Fixed choices for a select. Without them a select lists linked records. */
   options?: string[];
+  /** A select of the methodology's controls instead of the linked records. */
+  source?: "controls";
+  /** Suggested values for a free-text field (from the BATI workbook lists). */
+  suggestions?: string[];
   required?: boolean;
+  /** Fields from the BATI workbook register are grouped under this heading. */
+  group?: string;
 };
+const WB = "BATI workbook register details";
+const YES_NO = ["Yes", "No", "Partial", "N/A"];
 type Config = {
   table: string;
   title: string;
@@ -38,6 +47,7 @@ const configs: Record<string, Config> = {
       { key: "reference", label: "Evidence reference", required: true },
       { key: "title", label: "Evidence title", required: true },
       { key: "assessment_id", label: "Linked assessment", type: "select" },
+      { key: "control_id", label: "Control", type: "select", source: "controls" },
       { key: "description", label: "Description", type: "textarea" },
       { key: "owner", label: "Owner" },
       {
@@ -54,6 +64,12 @@ const configs: Record<string, Config> = {
       },
       { key: "review_date", label: "Expiry / review date", type: "date" },
       { key: "due_date", label: "Due date", type: "date" },
+      { key: "document_link", label: "Document / link", type: "url", group: WB },
+      { key: "period", label: "Period covered", group: WB },
+      { key: "version", label: "Version", group: WB },
+      { key: "tested_by", label: "Tested by", group: WB },
+      { key: "test_date", label: "Test date", type: "date", group: WB },
+      { key: "notes", label: "Notes", type: "textarea", group: WB },
     ],
   },
   "ai-inventory": {
@@ -69,7 +85,11 @@ const configs: Record<string, Config> = {
       { key: "description", label: "Description", type: "textarea" },
       { key: "owner", label: "Business owner" },
       { key: "business_unit", label: "Business unit" },
-      { key: "ai_type", label: "AI type" },
+      {
+        key: "ai_type",
+        label: "AI type",
+        suggestions: ["ML", "GenAI", "Agentic AI", "Rules + AI", "Other"],
+      },
       {
         key: "lifecycle_stage",
         label: "Lifecycle stage",
@@ -88,7 +108,42 @@ const configs: Record<string, Config> = {
         type: "select",
         options: ["Not assessed", "Low", "Medium", "High", "Critical"],
       },
-      { key: "due_date", label: "Review due date", type: "date" },
+      { key: "due_date", label: "Next review date", type: "date" },
+      { key: "purpose", label: "Purpose", type: "textarea", group: WB },
+      {
+        key: "decision_impact",
+        label: "Decision impact",
+        suggestions: [
+          "Advisory",
+          "Human-in-the-loop decision",
+          "Automated decision",
+          "Customer-facing",
+        ],
+        group: WB,
+      },
+      {
+        key: "data_sensitivity",
+        label: "Data sensitivity",
+        suggestions: [
+          "Public",
+          "Internal",
+          "Confidential",
+          "Personal data",
+          "Sensitive personal data",
+        ],
+        group: WB,
+      },
+      {
+        key: "autonomy",
+        label: "Autonomy",
+        suggestions: ["Assistive", "Human-in-the-loop", "Human-on-the-loop", "Fully autonomous"],
+        group: WB,
+      },
+      { key: "vendor_model", label: "Vendor / model", group: WB },
+      { key: "approval_date", label: "Approval date", type: "date", group: WB },
+      { key: "regulatory_relevance", label: "Regulatory relevance", type: "textarea", group: WB },
+      { key: "customer_impact", label: "Customer impact", type: "textarea", group: WB },
+      { key: "notes", label: "Notes", type: "textarea", group: WB },
     ],
   },
   "model-register": {
@@ -104,7 +159,7 @@ const configs: Record<string, Config> = {
       { key: "version", label: "Version" },
       { key: "model_type", label: "Model type" },
       { key: "owner", label: "Owner" },
-      { key: "ai_system_id", label: "Linked AI system", type: "select" },
+      { key: "ai_system_id", label: "Linked AI system (AI ID)", type: "select" },
       {
         key: "status",
         label: "Status",
@@ -125,6 +180,26 @@ const configs: Record<string, Config> = {
         options: ["Effective", "Partial", "Not Monitored", "Overdue", "Not Applicable"],
       },
       { key: "validation_notes", label: "Validation notes", type: "textarea" },
+      { key: "purpose", label: "Purpose", type: "textarea", group: WB },
+      { key: "developer", label: "Developer", group: WB },
+      { key: "validation_owner", label: "Validation owner", group: WB },
+      { key: "last_validation_date", label: "Last validation", type: "date", group: WB },
+      {
+        key: "fairness_tested",
+        label: "Fairness tested?",
+        type: "select",
+        options: YES_NO,
+        group: WB,
+      },
+      {
+        key: "explainability",
+        label: "Explainability?",
+        type: "select",
+        options: YES_NO,
+        group: WB,
+      },
+      { key: "training_data", label: "Training data", type: "textarea", group: WB },
+      { key: "performance_metric", label: "Performance metric", type: "textarea", group: WB },
     ],
   },
   vendors: {
@@ -153,6 +228,26 @@ const configs: Record<string, Config> = {
       },
       { key: "due_date", label: "Review due date", type: "date" },
       { key: "contract_end_date", label: "Contract end date", type: "date" },
+      { key: "ai_service", label: "AI service", group: WB },
+      { key: "data_type", label: "Data type", group: WB },
+      { key: "contract_status", label: "Contract", group: WB },
+      {
+        key: "audit_rights",
+        label: "Audit rights",
+        suggestions: ["Yes", "No", "Partial"],
+        group: WB,
+      },
+      { key: "incident_sla", label: "Incident notification SLA", group: WB },
+      {
+        key: "concentration_risk",
+        label: "Concentration risk",
+        suggestions: ["Low", "Medium", "High"],
+        group: WB,
+      },
+      { key: "subprocessors", label: "Subprocessors", type: "textarea", group: WB },
+      { key: "security_assurance", label: "Security assurance", type: "textarea", group: WB },
+      { key: "exit_plan", label: "Exit plan", type: "textarea", group: WB },
+      { key: "notes", label: "Notes", type: "textarea", group: WB },
     ],
   },
   incidents: {
@@ -175,7 +270,7 @@ const configs: Record<string, Config> = {
       },
       {
         key: "risk_level",
-        label: "Severity",
+        label: "Severity (P1 Critical · P2 High · P3 Medium · P4 Low)",
         type: "select",
         options: ["Low", "Medium", "High", "Critical"],
       },
@@ -184,6 +279,39 @@ const configs: Record<string, Config> = {
       { key: "containment_deadline", label: "Approved containment deadline", type: "date" },
       { key: "closed_at", label: "Closure date", type: "date" },
       { key: "resolution", label: "Resolution", type: "textarea" },
+      {
+        key: "category",
+        label: "Category",
+        suggestions: [
+          "Model performance",
+          "Bias / fairness",
+          "Data protection",
+          "Security",
+          "GenAI output",
+          "Agentic action",
+          "Third-party",
+          "Other",
+        ],
+        group: WB,
+      },
+      { key: "customer_impact", label: "Customer impact", type: "textarea", group: WB },
+      { key: "financial_impact", label: "Financial impact", type: "textarea", group: WB },
+      { key: "regulatory_impact", label: "Regulatory impact", type: "textarea", group: WB },
+      { key: "containment", label: "Containment", type: "textarea", group: WB },
+      { key: "regulatory_assessment", label: "Regulatory assessment", type: "textarea", group: WB },
+      {
+        key: "notification",
+        label: "Notification (regulators, customers)",
+        type: "textarea",
+        group: WB,
+      },
+      {
+        key: "root_cause_analysis",
+        label: "Root cause analysis (RCA)",
+        type: "textarea",
+        group: WB,
+      },
+      { key: "lessons_learned", label: "Lessons learned", type: "textarea", group: WB },
     ],
   },
   remediation: {
@@ -197,6 +325,7 @@ const configs: Record<string, Config> = {
       { key: "title", label: "Action title", required: true },
       { key: "description", label: "Description", type: "textarea" },
       { key: "owner", label: "Action owner" },
+      { key: "control_id", label: "Control", type: "select", source: "controls" },
       { key: "incident_id", label: "Related incident", type: "select" },
       {
         key: "status",
@@ -214,6 +343,16 @@ const configs: Record<string, Config> = {
       { key: "closed_at", label: "Closure date", type: "date" },
       { key: "closure_evidence", label: "Closure evidence", type: "textarea" },
       { key: "resolution_notes", label: "Progress and resolution notes", type: "textarea" },
+      { key: "finding", label: "Finding", type: "textarea", group: WB },
+      {
+        key: "severity",
+        label: "Finding severity",
+        type: "select",
+        options: ["Critical", "High", "Medium", "Low"],
+        group: WB,
+      },
+      { key: "root_cause", label: "Root cause", type: "textarea", group: WB },
+      { key: "notes", label: "Notes", type: "textarea", group: WB },
     ],
   },
   regulations: {
@@ -276,6 +415,7 @@ export function OperationalWorkspace({
     [orgId, setOrgId] = useState(organizations[0]?.id ?? ""),
     [rows, setRows] = useState<any[]>([]),
     [links, setLinks] = useState<any[]>([]),
+    [controlOptions, setControlOptions] = useState<{ id: string; label: string }[]>([]),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState("All statuses"),
     [editing, setEditing] = useState<any | null>(null),
@@ -331,6 +471,32 @@ export function OperationalWorkspace({
         );
     }
   }, [orgId, cfg?.table, section]);
+  const needsControls = cfg.fields.some((f) => f.source === "controls");
+  useEffect(() => {
+    if (!needsControls || controlOptions.length) return;
+    void (async () => {
+      const version = await supabase
+        .from("methodology_versions" as any)
+        .select("id")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const versionId = (version.data as { id?: string } | null)?.id;
+      if (!versionId) return;
+      const q = await supabase
+        .from("controls" as any)
+        .select("id,control_id,requirement")
+        .eq("methodology_version_id", versionId)
+        .order("position");
+      if (!q.error)
+        setControlOptions(
+          (q.data ?? []).map((c: any) => ({
+            id: c.id,
+            label: `${c.control_id} · ${String(c.requirement ?? "").slice(0, 70)}`,
+          })),
+        );
+    })();
+  }, [needsControls, controlOptions.length]);
   const loadReports = useCallback(async () => {
     if (!orgId) return;
     const [r, c] = await Promise.all([
@@ -415,6 +581,13 @@ export function OperationalWorkspace({
         : cfg.fields;
     if (fields.some((f) => f.required && !form[f.key]?.trim())) {
       setError("Complete all required fields.");
+      return;
+    }
+    const badLink = cfg.fields.find(
+      (f) => f.type === "url" && form[f.key] && !/^https?:\/\/\S+$/i.test(form[f.key]!.trim()),
+    );
+    if (section !== "reports" && badLink) {
+      setError(`${badLink.label} must be a web address starting with http:// or https://.`);
       return;
     }
     setBusy(true);
@@ -869,49 +1042,73 @@ export function OperationalWorkspace({
       {editing !== null && (
         <Panel title={editing.id ? "Edit record" : `New ${cfg.title.toLowerCase()} record`}>
           <div className="grid gap-3 md:grid-cols-2">
-            {cfg.fields.map((f) => (
-              <label
-                key={f.key}
-                className={`block text-sm ${f.type === "textarea" ? "md:col-span-2" : ""}`}
-              >
-                {f.label}
-                {f.type === "textarea" ? (
-                  <Textarea
-                    className="mt-1"
-                    value={form[f.key] ?? ""}
-                    onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
-                  />
-                ) : f.type === "select" ? (
-                  <select
-                    className="mt-1 block w-full rounded-md border bg-background p-2"
-                    value={form[f.key] ?? ""}
-                    onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
+            {cfg.fields.map((f, index) => {
+              const previous = cfg.fields[index - 1];
+              const heading = f.group && f.group !== previous?.group ? f.group : null;
+              const options: { value: string; label: string }[] = f.options
+                ? f.options.map((o) => ({ value: o, label: o }))
+                : f.source === "controls"
+                  ? controlOptions.map((c) => ({ value: c.id, label: c.label }))
+                  : links.map((x) => ({ value: x.id, label: `${x.reference} · ${x.title}` }));
+              const current = form[f.key] ?? "";
+              if (f.type === "select" && current && !options.some((o) => o.value === current))
+                options.push({ value: current, label: current });
+              return (
+                <Fragment key={f.key}>
+                  {heading && (
+                    <h3 className="mt-3 text-sm font-semibold md:col-span-2">
+                      {heading}
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        Optional fields matching the BATI workbook registers.
+                      </span>
+                    </h3>
+                  )}
+                  <label
+                    className={`block text-sm ${f.type === "textarea" ? "md:col-span-2" : ""}`}
                   >
-                    <option value="">Select…</option>
-                    {(f.options ?? links.map((x) => x.id)).map((o: any) => (
-                      <option
-                        key={typeof o === "string" ? o : o.value}
-                        value={typeof o === "string" ? o : o.value}
+                    {f.label}
+                    {f.type === "textarea" ? (
+                      <Textarea
+                        className="mt-1"
+                        value={current}
+                        onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
+                      />
+                    ) : f.type === "select" ? (
+                      <select
+                        className="mt-1 block w-full rounded-md border bg-background p-2"
+                        value={current}
+                        onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
                       >
-                        {typeof o === "string"
-                          ? links.find((x) => x.id === o)?.reference +
-                            " · " +
-                            links.find((x) => x.id === o)?.title
-                          : o.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <Input
-                    className="mt-1"
-                    type={f.type ?? "text"}
-                    required={f.required}
-                    value={form[f.key] ?? ""}
-                    onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
-                  />
-                )}
-              </label>
-            ))}
+                        <option value="">Select…</option>
+                        {options.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <>
+                        <Input
+                          className="mt-1"
+                          type={f.type ?? "text"}
+                          required={f.required}
+                          value={current}
+                          list={f.suggestions ? `${section}-${f.key}-options` : undefined}
+                          onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
+                        />
+                        {f.suggestions && (
+                          <datalist id={`${section}-${f.key}-options`}>
+                            {f.suggestions.map((o) => (
+                              <option key={o} value={o} />
+                            ))}
+                          </datalist>
+                        )}
+                      </>
+                    )}
+                  </label>
+                </Fragment>
+              );
+            })}
           </div>
           {section === "evidence" && (
             <label className="mt-4 block text-sm">

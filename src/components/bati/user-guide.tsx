@@ -387,6 +387,16 @@ export function UserGuideContent() {
           assessment. Changes to registers recalculate open assessments automatically; they do not
           affect assessments that are already completed.
         </p>
+        <p>
+          Each register form also has a <strong>BATI workbook register details</strong> section with
+          the remaining columns of the workbook&apos;s registers, for example purpose, decision
+          impact, data sensitivity and autonomy for AI systems; developer, validation owner,
+          fairness and explainability testing for models; audit rights, incident SLA and exit plan
+          for vendors; customer, financial and regulatory impact, notification and root cause
+          analysis for incidents; finding, severity and root cause for remediation; and document
+          link, period, version, tester and test date for evidence. Evidence and remediation records
+          can be linked to a control. These fields are optional.
+        </p>
         <H3>Manage issued reports</H3>
         <p>
           Issued reports appear under Reports &amp; Certification. If a report should no longer be
