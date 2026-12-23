@@ -150,3 +150,7 @@ Apply `0028_register_workbook_fields.sql` after `0027`. It adds the remaining BA
 Apply `0029_regulatory_mapping_fields.sql` after `0028`. It adds the workbook's regulatory mapping columns (regulatory domain, source/instrument, applicability, obligation type, effective/status, evidence required, gap Yes/No/Pending). The Regulatory mapping page's "Load BATI regulatory library" button adds the workbook's eleven mappings (RM-001 to RM-011, `src/features/governance/regulatory-library.ts`) for the selected organisation under its row-level security, linked to their controls; existing references are not changed.
 
 The register forms also no longer send null for required text columns left empty (description, owner and similar), which made such saves fail.
+
+## Spreadsheet import: Primary AI ID and Primary Model ID
+
+Apply `0030_import_primary_ai_and_model.sql` after `0029`. The import template has two more columns, Primary AI ID and Primary Model ID (references from the AI inventory and model register). `import_bati_evaluations(assessment, rows, links)` saves the evaluation rows and adds the control links in one transaction, refusing records from another organisation's registers. Links are only added, never removed.

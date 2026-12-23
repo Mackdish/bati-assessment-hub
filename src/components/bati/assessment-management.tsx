@@ -471,8 +471,20 @@ function AssessmentForm({
           .filter((r) => r.assessment_id === assessment.id && r.reference)
           .map((r) => ({ id: r.id, reference: r.reference }))
       : [];
-    return { controls, evaluations, evidence };
-  }, [data, assessment]);
+    const orgId = form.organization_id;
+    const registers = {
+      aiSystems: ((data as any).aiSystems ?? [])
+        .filter((r: any) => r.organization_id === orgId && r.reference)
+        .map((r: any) => ({ id: r.id, reference: r.reference })),
+      models: ((data as any).models ?? [])
+        .filter((r: any) => r.organization_id === orgId && r.reference)
+        .map((r: any) => ({ id: r.id, reference: r.reference, ai_system_id: r.ai_system_id })),
+      links: assessment
+        ? ((data as any).registerLinks ?? []).filter((l: any) => l.assessment_id === assessment.id)
+        : [],
+    };
+    return { controls, evaluations, evidence, registers };
+  }, [data, assessment, form.organization_id]);
   const assignedSelf =
     form.lead_id === data.userId || form.additional_assessors.includes(data.userId);
   const canImportNow =
@@ -487,7 +499,13 @@ function AssessmentForm({
       const rows = readImportTable(await readImportFile(file));
       if (!rows.length) throw new Error("The file has a header row but no control rows.");
       setImportPlan(
-        planImport(rows, importInputs.controls, importInputs.evaluations, importInputs.evidence),
+        planImport(
+          rows,
+          importInputs.controls,
+          importInputs.evaluations,
+          importInputs.evidence,
+          importInputs.registers,
+        ),
       );
     } catch (e) {
       setImportError(e instanceof Error ? e.message : "The file could not be read.");
@@ -507,11 +525,12 @@ function AssessmentForm({
       return;
     }
     const toImport = importPlan?.changes ?? [];
+    const toLink = importPlan?.links ?? [];
     if (importPlan?.errors.length) {
       setError("Fix the errors in the score spreadsheet, or remove it, before saving.");
       return;
     }
-    if (toImport.length && !canImportNow) {
+    if ((toImport.length || toLink.length) && !canImportNow) {
       setError(
         "To import the scores now, set the status to In Progress and assign yourself as an assessor. Or remove the file and import later from the assessment's controls page.",
       );
@@ -521,15 +540,18 @@ function AssessmentForm({
     try {
       const saved = await save({ data: valid.data });
       let message = "";
-      if (toImport.length) {
+      if (toImport.length || toLink.length) {
         try {
           const result = await importRun({
             data: {
               assessment_id: saved.id,
               rows: toImport.map(({ previous: _previous, ...row }) => row),
+              links: toLink.map(({ reference: _reference, ...link }) => link),
             },
           });
-          message = `Assessment saved and ${result.saved} control scores imported. The score has been calculated.`;
+          message = `Assessment saved and ${result.saved} control scores imported${
+            result.linked ? `, with ${result.linked} AI system/model links` : ""
+          }. The score has been calculated.`;
         } catch (importFailure) {
           message = `Assessment saved, but the scores were not imported: ${
             importFailure instanceof Error ? importFailure.message : "unknown error"
@@ -904,6 +926,7 @@ function AssessmentForm({
                       importInputs.controls,
                       importInputs.evaluations,
                       importInputs.evidence,
+                      importInputs.registers,
                     ),
                     `BATI-${assessment?.reference ?? "new-assessment"}-controls`,
                     "xlsx",
@@ -952,7 +975,11 @@ function AssessmentForm({
                 <p>
                   <strong>{importFileName}</strong>: {importPlan.changes.length} controls to import,{" "}
                   {importPlan.skipped} skipped (no applicability)
-                  {importPlan.unchanged ? `, ${importPlan.unchanged} unchanged` : ""}.
+                  {importPlan.unchanged ? `, ${importPlan.unchanged} unchanged` : ""}
+                  {importPlan.links.length
+                    ? `, ${importPlan.links.length} AI system/model links to add`
+                    : ""}
+                  .
                 </p>
                 {importPlan.errors.length > 0 && (
                   <ul className="form-error max-h-32 list-disc overflow-y-auto pl-5">

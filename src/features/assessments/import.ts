@@ -15,6 +15,8 @@ export const IMPORT_COLUMNS = [
   "Due date (YYYY-MM-DD)",
   "Evidence reference",
   "Assessor notes",
+  "Primary AI ID",
+  "Primary Model ID",
 ] as const;
 
 export const MAX_IMPORT_ROWS = 500;
@@ -63,6 +65,19 @@ export type ImportChange = {
   assessor_notes: string;
   previous: { applicability: string; score: number | null } | null;
 };
+/** AI system and model registers of the organisation, and the assessment's existing links. */
+export type ImportRegisters = {
+  aiSystems: { id: string; reference: string }[];
+  models: { id: string; reference: string; ai_system_id?: string | null }[];
+  links: { control_id: string; entity_type: string; entity_id: string }[];
+};
+export type ImportLink = {
+  code: string;
+  control_id: string;
+  entity_type: "ai_system" | "model";
+  entity_id: string;
+  reference: string;
+};
 export type ImportIssue = { row: number; code: string; message: string };
 export type ImportPlan = {
   changes: ImportChange[];
@@ -70,6 +85,8 @@ export type ImportPlan = {
   skipped: number;
   errors: ImportIssue[];
   warnings: ImportIssue[];
+  /** Primary AI system / model links to add (existing links are never removed). */
+  links: ImportLink[];
 };
 
 const norm = (value: unknown) =>
@@ -94,6 +111,8 @@ const HEADER_ALIASES: Record<string, string[]> = {
   due_date: ["duedateyyyymmdd", "duedate", "due"],
   evidence: ["evidencereference", "evidenceref", "evidence"],
   notes: ["assessornotes", "notes", "comments"],
+  ai: ["primaryaiid", "aiid", "aisystemid", "primaryai"],
+  model: ["primarymodelid", "modelid", "primarymodel"],
 };
 
 function mapHeader(header: Cell[]): Record<string, number> | null {
@@ -167,8 +186,16 @@ export function planImport(
   controls: ImportControl[],
   evaluations: CurrentEvaluation[],
   evidence: ImportEvidence[],
+  registers: ImportRegisters = { aiSystems: [], models: [], links: [] },
 ): ImportPlan {
-  const plan: ImportPlan = { changes: [], unchanged: 0, skipped: 0, errors: [], warnings: [] };
+  const plan: ImportPlan = {
+    changes: [],
+    unchanged: 0,
+    skipped: 0,
+    errors: [],
+    warnings: [],
+    links: [],
+  };
   if (rows.length > MAX_IMPORT_ROWS) {
     plan.errors.push({
       row: 0,
@@ -181,6 +208,11 @@ export function planImport(
   const current = new Map(evaluations.map((e) => [e.control_id, e]));
   const evidenceByRef = new Map(evidence.map((e) => [e.reference.trim().toUpperCase(), e]));
   const seen = new Map<string, number>();
+  const aiByRef = new Map(registers.aiSystems.map((r) => [r.reference.trim().toUpperCase(), r]));
+  const modelByRef = new Map(registers.models.map((r) => [r.reference.trim().toUpperCase(), r]));
+  const linked = new Set(
+    registers.links.map((l) => `${l.control_id}:${l.entity_type}:${l.entity_id}`),
+  );
 
   for (const { row, values } of rows) {
     const code = text(values["code"]).toUpperCase();
@@ -200,6 +232,34 @@ export function planImport(
       continue;
     }
     seen.set(code, row);
+
+    // Primary AI system and model: checked on every row, even one with no applicability.
+    const aiRef = text(values["ai"]);
+    const modelRef = text(values["model"]);
+    const ai = aiRef ? aiByRef.get(aiRef.toUpperCase()) : undefined;
+    const model = modelRef ? modelByRef.get(modelRef.toUpperCase()) : undefined;
+    if (aiRef && !ai) {
+      fail(`Primary AI ID "${aiRef}" is not in the organisation's AI inventory.`);
+      continue;
+    }
+    if (modelRef && !model) {
+      fail(`Primary Model ID "${modelRef}" is not in the organisation's model register.`);
+      continue;
+    }
+    if (ai && model && model.ai_system_id && model.ai_system_id !== ai.id)
+      warn(`Model ${modelRef} is registered against a different AI system than ${aiRef}.`);
+    for (const [kind, record, ref] of [
+      ["ai_system", ai, aiRef],
+      ["model", model, modelRef],
+    ] as const)
+      if (record && !linked.has(`${control.id}:${kind}:${record.id}`))
+        plan.links.push({
+          code: control.code,
+          control_id: control.id,
+          entity_type: kind,
+          entity_id: record.id,
+          reference: ref,
+        });
 
     if (text(values["applicability"]) === "") {
       plan.skipped++;
@@ -320,9 +380,18 @@ export function templateRows(
   controls: ImportControl[],
   evaluations: CurrentEvaluation[],
   evidence: ImportEvidence[],
+  registers: ImportRegisters = { aiSystems: [], models: [], links: [] },
 ): string[][] {
   const current = new Map(evaluations.map((e) => [e.control_id, e]));
   const refById = new Map(evidence.map((e) => [e.id, e.reference]));
+  const aiRef = new Map(registers.aiSystems.map((r) => [r.id, r.reference]));
+  const modelRef = new Map(registers.models.map((r) => [r.id, r.reference]));
+  const firstLink = (controlId: string, kind: string, refs: Map<string, string>) => {
+    const link = registers.links.find(
+      (l) => l.control_id === controlId && l.entity_type === kind && refs.has(l.entity_id),
+    );
+    return link ? (refs.get(link.entity_id) ?? "") : "";
+  };
   return [
     [...IMPORT_COLUMNS],
     ...controls.map((c) => {
@@ -340,6 +409,8 @@ export function templateRows(
         e?.due_date ?? "",
         e?.evidence_id ? (refById.get(e.evidence_id) ?? "") : "",
         e?.assessor_notes ?? "",
+        firstLink(c.id, "ai_system", aiRef),
+        firstLink(c.id, "model", modelRef),
       ];
     }),
   ];
@@ -362,6 +433,7 @@ export const IMPORT_INSTRUCTIONS = [
   `3. Finding severity: ${SEVERITIES.join(", ")} (empty means None).`,
   `4. Test result: ${TEST_RESULTS.join(", ")} (empty means Not Tested).`,
   "5. Due date as YYYY-MM-DD. Evidence reference must match an evidence record of this assessment (for example EV-001).",
-  "6. Do not change the Control code column. Control, Service and Risk class are for reference only and are not imported.",
-  "7. Upload the file on the assessment's controls page and choose Check file. Nothing is saved until you confirm the import.",
+  "6. Primary AI ID and Primary Model ID (optional) must match a reference in the AI inventory and model register (for example AI-001, MOD-001). They link the control to that AI system and model; existing links are kept.",
+  "7. Do not change the Control code column. Control, Service and Risk class are for reference only and are not imported.",
+  "8. Upload the file on the assessment's controls page and choose Check file. Nothing is saved until you confirm the import.",
 ];

@@ -141,6 +141,8 @@ describe("template", () => {
       "",
       "EV-001",
       "ok",
+      "",
+      "",
     ]);
     const result = planImport(readImportTable(rows), controls, evaluations, evidence);
     expect(result).toMatchObject({ changes: [], unchanged: 1, skipped: 2, errors: [] });
@@ -149,5 +151,55 @@ describe("template", () => {
     const csv = toCsv([["a", '=HYPERLINK("x")', 'say "hi"']]);
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
     expect(csv).toContain(`"say ""hi"""`);
+  });
+});
+
+describe("primary AI system and model", () => {
+  const registers = {
+    aiSystems: [{ id: "a1", reference: "AI-001" }],
+    models: [
+      { id: "m1", reference: "MOD-001", ai_system_id: "a1" },
+      { id: "m2", reference: "MOD-002", ai_system_id: "other" },
+    ],
+    links: [{ control_id: "c1", entity_type: "ai_system", entity_id: "a1" }],
+  };
+  const row = (code: string, ai: string, model: string, applicability = "") => [
+    code,
+    "",
+    "",
+    "",
+    applicability,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ai,
+    model,
+  ];
+  const run = (rows: string[][]) =>
+    planImport(readImportTable([header, ...rows]), controls, evaluations, evidence, registers);
+
+  it("adds only new links, even on rows without applicability", () => {
+    const result = run([row("AI-REG-01", "ai-001", "MOD-001"), row("AI-REG-02", "AI-001", "")]);
+    expect(result.errors).toEqual([]);
+    expect(result.links.map((l) => `${l.code}:${l.entity_type}:${l.entity_id}`)).toEqual([
+      "AI-REG-01:model:m1",
+      "AI-REG-02:ai_system:a1",
+    ]);
+    expect(result.changes).toEqual([]);
+  });
+
+  it("rejects unknown references and warns about a model of another AI system", () => {
+    const result = run([row("AI-REG-01", "AI-999", ""), row("AI-REG-02", "AI-001", "MOD-002")]);
+    expect(result.errors[0]!.message).toMatch(/AI-999/);
+    expect(result.warnings.some((w) => /different AI system/.test(w.message))).toBe(true);
+  });
+
+  it("writes existing links into the template", () => {
+    const rows = templateRows(controls, evaluations, evidence, registers);
+    expect(rows[1]!.slice(-2)).toEqual(["AI-001", ""]);
   });
 });

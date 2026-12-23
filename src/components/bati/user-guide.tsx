@@ -489,6 +489,7 @@ export function UserGuideContent() {
               filled with the current scores.
             </>,
             "Fill in Applicability, Score (0–4), Finding severity, Test result, Control owner, Due date (YYYY-MM-DD), Evidence reference and Assessor notes. Rows with an empty Applicability are skipped and not changed. The Instructions sheet lists the allowed values.",
+            "Optionally fill in Primary AI ID and Primary Model ID with references from your AI inventory and model register (for example AI-001 and MOD-001). Each links the control to that AI system or model, which feeds the Linkage Monitor and the Board Report priorities. Existing links are kept.",
             "Upload the file (.xlsx or .csv), or copy the rows from Excel, including the header row, and paste them into the box.",
             "Check the preview: how many controls will change, what changes, and any rows with errors and why. Fix errors in the file and check it again.",
             "Choose Import. All rows are saved together, or none are, and the score is recalculated straight away.",

@@ -66,7 +66,19 @@ export function EvaluationImport({
     const evidence = (data as any).evidenceRecords
       .filter((r: any) => r.assessment_id === assessment.id && r.reference)
       .map((r: any) => ({ id: r.id, reference: r.reference }));
-    return { controls, evaluations, evidence };
+    const orgId = (data.assessments as any[]).find((a) => a.id === assessment.id)?.organization_id;
+    const registers = {
+      aiSystems: ((data as any).aiSystems ?? [])
+        .filter((r: any) => r.organization_id === orgId && r.reference)
+        .map((r: any) => ({ id: r.id, reference: r.reference })),
+      models: ((data as any).models ?? [])
+        .filter((r: any) => r.organization_id === orgId && r.reference)
+        .map((r: any) => ({ id: r.id, reference: r.reference, ai_system_id: r.ai_system_id })),
+      links: ((data as any).registerLinks ?? []).filter(
+        (l: any) => l.assessment_id === assessment.id,
+      ),
+    };
+    return { controls, evaluations, evidence, registers };
   }, [data, assessment.id, assessment.methodology_version_id]);
 
   const baseName = `BATI-${assessment.reference}-controls`;
@@ -76,7 +88,7 @@ export function EvaluationImport({
     setError("");
     try {
       await downloadImportTemplate(
-        templateRows(inputs.controls, inputs.evaluations, inputs.evidence),
+        templateRows(inputs.controls, inputs.evaluations, inputs.evidence, inputs.registers),
         baseName,
         kind,
       );
@@ -98,7 +110,9 @@ export function EvaluationImport({
         : await parseImportText(source.text ?? "");
       const rows = readImportTable(table);
       if (!rows.length) throw new Error("The file has a header row but no control rows.");
-      setPlan(planImport(rows, inputs.controls, inputs.evaluations, inputs.evidence));
+      setPlan(
+        planImport(rows, inputs.controls, inputs.evaluations, inputs.evidence, inputs.registers),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "The file could not be read.");
     } finally {
@@ -107,7 +121,7 @@ export function EvaluationImport({
   }
 
   async function runImport() {
-    if (!plan?.changes.length || plan.errors.length) return;
+    if ((!plan?.changes.length && !plan?.links.length) || plan.errors.length) return;
     setBusy("import");
     setError("");
     try {
@@ -115,13 +129,18 @@ export function EvaluationImport({
         data: {
           assessment_id: assessment.id,
           rows: plan.changes.map(({ previous: _previous, ...row }) => row),
+          links: plan.links.map(({ reference: _reference, ...link }) => link),
         },
       });
       await queryClient.invalidateQueries({ queryKey: assessmentWorkspaceQuery.queryKey });
       setPlan(null);
       setPasted("");
       setFileName("");
-      setMessage(`Imported ${result.saved} controls. The score has been recalculated.`);
+      setMessage(
+        `Imported ${result.saved} controls${
+          result.linked ? ` and ${result.linked} AI system/model links` : ""
+        }. The score has been recalculated.`,
+      );
     } catch (e) {
       setError(
         `${e instanceof Error ? e.message : "The import failed."} Nothing was saved; check the file again and retry.`,
@@ -237,6 +256,9 @@ export function EvaluationImport({
               <div className="flex flex-wrap gap-2 text-sm">
                 <span className="badge">{plan.changes.length} to update</span>
                 <span className="badge">{plan.unchanged} unchanged</span>
+                {plan.links.length > 0 && (
+                  <span className="badge">{plan.links.length} AI system/model links to add</span>
+                )}
                 <span className="badge">{plan.skipped} skipped (no applicability)</span>
                 {plan.errors.length > 0 && (
                   <span className="badge bg-destructive text-destructive-foreground">
@@ -311,13 +333,19 @@ export function EvaluationImport({
               )}
               <div className="flex flex-wrap items-center gap-3">
                 <Button
-                  disabled={!plan.changes.length || plan.errors.length > 0 || busy !== null}
+                  disabled={
+                    (!plan.changes.length && !plan.links.length) ||
+                    plan.errors.length > 0 ||
+                    busy !== null
+                  }
                   onClick={() => void runImport()}
                 >
                   <Upload />
                   {busy === "import"
                     ? "Importing…"
-                    : `Import ${plan.changes.length} ${plan.changes.length === 1 ? "control" : "controls"}`}
+                    : plan.changes.length
+                      ? `Import ${plan.changes.length} ${plan.changes.length === 1 ? "control" : "controls"}${plan.links.length ? ` and ${plan.links.length} links` : ""}`
+                      : `Add ${plan.links.length} AI system/model ${plan.links.length === 1 ? "link" : "links"}`}
                 </Button>
                 <span className="text-xs text-muted-foreground">
                   All rows are saved together, or none are. Save or discard any open edit on this
