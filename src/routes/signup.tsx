@@ -123,12 +123,12 @@ function SignUp() {
                     required
                     type="password"
                     autoComplete="new-password"
-                    minLength={8}
+                    minLength={10}
                     maxLength={128}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
-                  <small className="text-muted-foreground">At least 8 characters</small>
+                  <small className="text-muted-foreground">At least 10 characters</small>
                 </label>
                 <label className="field">
                   Confirm password

@@ -2111,3 +2111,402 @@ h1 {
     font-size: 24px;
   }
 }
+
+/* Landing: navigation, how it works, reports, FAQ, footer links */
+.landing-nav-link {
+  font-size: 14px;
+  color: var(--foreground);
+  text-decoration: none;
+  padding: 6px 2px;
+}
+.landing-nav-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.landing-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.landing-hero-actions .landing-primary {
+  margin-top: 0;
+}
+.landing-hero-actions {
+  margin-top: 28px;
+}
+.landing-secondary {
+  height: 44px;
+  color: var(--landing-on-image);
+  border: 1px solid color-mix(in oklch, var(--landing-on-image) 45%, transparent);
+}
+.landing-secondary:hover {
+  background: color-mix(in oklch, var(--landing-on-image) 12%, transparent);
+  color: var(--landing-on-image);
+}
+.landing-how {
+  max-width: 1440px;
+  margin: auto;
+  padding: 72px 5% 78px;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 16px;
+}
+.landing-steps {
+  list-style: none;
+  padding: 0;
+  margin: 42px 0 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 28px;
+  counter-reset: none;
+}
+.landing-steps li {
+  border-top: 2px solid var(--primary);
+  padding-top: 20px;
+}
+.landing-step-top {
+  display: flex;
+  justify-content: space-between;
+  color: var(--primary);
+}
+.landing-step-top span {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.landing-steps h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 18px 0 8px;
+}
+.landing-steps p {
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted-foreground);
+}
+.landing-levels {
+  margin-top: 48px;
+  padding: 22px 24px;
+  background: var(--landing-band);
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 18px 28px;
+  align-items: center;
+}
+.landing-levels > p {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.landing-levels ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.landing-levels li {
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+}
+.landing-levels li:nth-child(4),
+.landing-levels li:nth-child(5) {
+  border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
+}
+.landing-levels strong {
+  display: block;
+  font-size: 13px;
+  color: var(--primary);
+}
+.landing-levels span {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.landing-reports {
+  max-width: 1440px;
+  margin: auto;
+  padding: 72px 5% 78px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 56px;
+  align-items: center;
+}
+.landing-reports-copy .landing-eyebrow {
+  color: var(--primary);
+}
+.landing-reports-copy h2,
+.landing-faq h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1.2;
+  font-weight: 600;
+  margin: 16px 0 16px;
+}
+.landing-reports-copy > p {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--muted-foreground);
+  max-width: 560px;
+}
+.landing-reports-copy ul {
+  margin: 22px 0 26px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.landing-reports-copy li {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  padding-left: 18px;
+  position: relative;
+}
+.landing-reports-copy li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  background: var(--landing-highlight);
+}
+.landing-reports-copy li strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.landing-passport {
+  position: relative;
+  margin: 0;
+  justify-self: center;
+  width: 100%;
+  max-width: 380px;
+  background: var(--card);
+  border: 2px solid var(--primary);
+  padding: 30px 28px 18px;
+  box-shadow: var(--shadow-soft);
+}
+.landing-passport-example {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  border: 1px dashed var(--border);
+  padding: 2px 6px;
+}
+.landing-passport-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--primary);
+}
+.landing-passport-org {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  margin: 10px 0 18px;
+}
+.landing-passport-label {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.landing-passport-level {
+  font-family: var(--font-display);
+  font-size: 38px;
+  font-weight: 600;
+  color: var(--primary);
+  line-height: 1.1;
+}
+.landing-passport dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--border);
+}
+.landing-passport dt {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.landing-passport dd {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 2px 0 0;
+}
+.landing-passport-code {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--foreground);
+}
+.landing-passport-code span {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.landing-passport-code strong {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--foreground);
+  margin-top: 2px;
+}
+.landing-passport figcaption {
+  margin-top: 16px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.landing-faq {
+  max-width: 1440px;
+  margin: auto;
+  padding: 64px 5% 72px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 28px 70px;
+}
+.landing-faq .landing-eyebrow {
+  color: var(--primary);
+}
+.landing-faq-list details {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+}
+.landing-faq-list details:first-child {
+  border-top: 1px solid var(--border);
+}
+.landing-faq-list summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.landing-faq-list summary::-webkit-details-marker {
+  display: none;
+}
+.landing-faq-list summary::after {
+  content: "+";
+  color: var(--primary);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1;
+}
+.landing-faq-list details[open] summary::after {
+  content: "–";
+}
+.landing-faq-list details p {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--muted-foreground);
+  max-width: 640px;
+}
+.landing-faq-more {
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.landing-faq-more a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.landing-footer {
+  flex-wrap: wrap;
+}
+.landing-footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.landing-footer-brand > span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.landing-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.landing-footer-links a {
+  font-size: 13px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.landing-footer-links a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+:focus-visible.landing-nav-link,
+.landing-footer-links a:focus-visible,
+.landing-faq-list summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+  .landing-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .landing-levels {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .landing-header-right {
+    gap: 18px;
+  }
+  .landing-reports,
+  .landing-faq {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .landing-header-right .landing-nav-link {
+    display: none;
+  }
+  .landing-hero-actions {
+    margin-top: 20px;
+  }
+  .landing-hero-actions .landing-secondary {
+    padding-inline: 12px;
+  }
+  .landing-how,
+  .landing-reports,
+  .landing-faq {
+    padding: 44px 6%;
+  }
+  .landing-steps {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin-top: 28px;
+  }
+  .landing-levels {
+    margin-top: 32px;
+    padding: 18px;
+  }
+  .landing-levels ol {
+    grid-template-columns: 1fr;
+  }
+  .landing-levels li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .landing-reports-copy h2,
+  .landing-faq h2 {
+    font-size: 28px;
+  }
+  .landing-footer-links {
+    flex-direction: column;
+  }
+}
