@@ -17,6 +17,7 @@ export const guideSections = [
   { id: "release", title: "Release gate, sign-offs and formal reports" },
   { id: "troubleshooting", title: "Troubleshooting" },
   { id: "glossary", title: "Glossary" },
+  { id: "references", title: "Reference sources" },
 ] as const;
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -769,6 +770,77 @@ export function UserGuideContent() {
           licence or certification.
         </p>
       </Section>
+      <Section id="references" title="Reference sources">
+        <p>
+          The regulatory library and the workbook draw on these sources. Instruments change: check
+          the publisher&apos;s current version before relying on any of them. Links were checked in
+          December 2026.
+        </p>
+        <Table
+          head={["Source", "What it is"]}
+          rows={REFERENCE_SOURCES.map((r) => [
+            <a
+              key={r.url}
+              href={r.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              {r.title}
+            </a>,
+            r.note,
+          ])}
+        />
+      </Section>
     </div>
   );
 }
+
+/** Reference sources from the BATI workbook ("Reference & Instructions"), checked December 2026. */
+const REFERENCE_SOURCES = [
+  {
+    title: "CBK: Survey on Artificial Intelligence in the Banking Sector (2025)",
+    url: "https://www.centralbank.go.ke/2025/07/03/11449/",
+    note: "CBK's March 2025 survey of AI adoption, risks and emerging trends in Kenyan banking (RM-001).",
+  },
+  {
+    title: "CBK: Legislation and Guidelines",
+    url: "https://www.centralbank.go.ke/policy-procedures/legislation-and-guidelines/",
+    note: "Index of current CBK Acts, regulations, prudential guidelines and drafts (RM-002).",
+  },
+  {
+    title: "CBK: Guideline on Cybersecurity for Payment Service Providers (2019)",
+    url: "https://www.centralbank.go.ke/wp-content/uploads/2019/07/GuidelinesonCybersecurityforPSPs.pdf",
+    note: "Applies to PSPs under the National Payment System Act (RM-003). CBK has announced it is harmonising this guideline with the Computer Misuse and Cybercrimes (Critical Information Infrastructure and Cybersecurity) Regulations, 2024.",
+  },
+  {
+    title: "CBK (Digital Credit Providers) Regulations 2022",
+    url: "https://www.centralbank.go.ke/2022/03/21/central-bank-of-kenya-digital-credit-providers-regulations-2022/",
+    note: "Licensing and oversight of digital credit providers (RM-004, RM-005). Check the CBK index for later amendments and draft regulations.",
+  },
+  {
+    title: "ODPC: Data protection compliance",
+    url: "https://www.odpc.go.ke/data-protection-compliance/index.html",
+    note: "Registration of data controllers and processors. The ODPC publishes its guidance notes, including the Guidance Note on Data Protection Impact Assessment, on www.odpc.go.ke (RM-006, RM-007).",
+  },
+  {
+    title: "ODPC: Guidance Note on Artificial Intelligence (2026)",
+    url: "https://odpc.go.ke/wp-content/uploads/2026/11/GUIDANCE-NOTE-ON-ARTIFICIAL-INTELLIGENCE-.pdf",
+    note: "ODPC's guidance on personal data in AI systems, including DPIAs for high-risk AI. Newer than the 2024 communication cited by RM-008.",
+  },
+  {
+    title: "ISO/IEC 42001:2023",
+    url: "https://www.iso.org/standard/42001",
+    note: "AI management systems (RM-009).",
+  },
+  {
+    title: "ISO/IEC 42005:2025",
+    url: "https://www.iso.org/standard/42005",
+    note: "AI system impact assessment (RM-010).",
+  },
+  {
+    title: "ISO/IEC 27001:2022",
+    url: "https://www.iso.org/standard/27001",
+    note: "Information security management systems (RM-011).",
+  },
+];
