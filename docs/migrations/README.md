@@ -105,3 +105,7 @@ Each notification is also emailed through Resend using `pg_net`, unless the user
 2. The platform setting **Notification email sender** (`notification_email_from`), e.g. `BATI <notifications@mail.yourdomain.com>`, on a domain verified in Resend.
 
 `notifications.email_status` shows what happened: `queued` (handed to Resend), `disabled` (user opted out), `not_configured` (key or sender missing). Resend's response for a queued email is in `net._http_response` under `email_request_id` for a short time.
+
+## Spreadsheet import of control scores
+
+Apply `0023_import_evaluations.sql` after `0022`. It adds `import_bati_evaluations(assessment, rows)`, used by **Import from spreadsheet** on an assessment's controls page. It saves every row through `save_bati_evaluation` in a single transaction (all rows or none), with the caller's own permissions, and checks each row's revision so an import never overwrites a control someone changed after the file was checked. The browser reads the Excel or CSV file and validates every row before anything is sent.

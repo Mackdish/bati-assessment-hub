@@ -441,6 +441,30 @@ export const saveEvaluation = createServerFn({ method: "POST" })
     return result.data;
   });
 
+const importRowSchema = evaluationSchema
+  .omit({ assessment_id: true })
+  .extend({ code: z.string().trim().min(1).max(40) });
+
+/** Saves spreadsheet rows in one transaction, then recalculates the score. */
+export const importEvaluations = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({ assessment_id: z.uuid(), rows: z.array(importRowSchema).min(1).max(500) }),
+  )
+  .handler(async ({ data, context }) => {
+    const result = await (context.supabase as any).rpc("import_bati_evaluations", {
+      _assessment_id: data.assessment_id,
+      _rows: data.rows,
+    });
+    if (result.error) throw new Error(result.error.message);
+    try {
+      await computeBatiForContext(context, data.assessment_id);
+    } catch {
+      /* The recompute queue keeps the recalculation if scoring is temporarily unavailable. */
+    }
+    return result.data as { saved: number };
+  });
+
 export const computeBatiAssessment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ assessment_id: z.uuid() }))

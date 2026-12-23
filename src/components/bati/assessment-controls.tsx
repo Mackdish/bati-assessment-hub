@@ -30,6 +30,7 @@ import type { DashboardRole } from "@/features/bati/model";
 import { AppLayout } from "./layout";
 import { DemoBanner, Empty, Panel, Progress } from "./primitives";
 import { AssessmentScoringPanel } from "./scoring-panel";
+import { EvaluationImport } from "./evaluation-import";
 
 export function AssessmentControls({
   data,
@@ -151,6 +152,7 @@ export function AssessmentControls({
         role={role}
         canEdit={editable}
       />
+      {editable && <EvaluationImport data={data} assessment={assessment} />}
       <ControlLinkageMonitor rows={linkageRows} />
       <div className="assessment-context">
         <div>

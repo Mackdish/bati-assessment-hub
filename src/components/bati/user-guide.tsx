@@ -410,6 +410,24 @@ export function UserGuideContent() {
             "Changes save automatically; the page shows 'All changes saved'. If someone else edited the same control, reload it before saving again.",
           ]}
         />
+        <H3>Import scores from a spreadsheet</H3>
+        <Steps
+          items={[
+            <>
+              On the assessment's controls page choose <strong>Import from spreadsheet</strong>,
+              then <strong>Download Excel template</strong>. It lists all 120 controls, already
+              filled with the current scores.
+            </>,
+            "Fill in Applicability, Score (0–4), Finding severity, Test result, Control owner, Due date (YYYY-MM-DD), Evidence reference and Assessor notes. Rows with an empty Applicability are skipped and not changed. The Instructions sheet lists the allowed values.",
+            "Upload the file (.xlsx or .csv), or copy the rows from Excel, including the header row, and paste them into the box.",
+            "Check the preview: how many controls will change, what changes, and any rows with errors and why. Fix errors in the file and check it again.",
+            "Choose Import. All rows are saved together, or none are, and the score is recalculated straight away.",
+          ]}
+        />
+        <Note>
+          If someone changes a control after you checked the file, the import stops without saving
+          anything. Download a fresh template and try again.
+        </Note>
         <H3>Record evidence</H3>
         <p>
           In <strong>Evidence management</strong>, add each evidence record with its linked
