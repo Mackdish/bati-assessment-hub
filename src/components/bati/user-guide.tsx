@@ -209,6 +209,15 @@ export function UserGuideContent() {
           breaks the score down by service and by trust dimension, and lists the blockers that hold
           it back.
         </p>
+        <p>
+          Below it, the <strong>service readiness heatmap</strong> (the workbook&apos;s Service
+          Maturity Heatmap) shows each service&apos;s readiness: the sum of its applicable control
+          scores divided by 4 × its applicable controls, coloured from red through amber to green,
+          with its maturity band (Initial below 40%, Developing 40–59%, Controlled 60–74%, Managed
+          75–89%, Advanced 90% and above), controls assessed, critical findings, open remediation
+          and evidence coverage. It is a management view: unlike the BATI score it is not weighted
+          by risk or sector.
+        </p>
       </Section>
 
       <Section id="roles" title="Roles and workspaces">

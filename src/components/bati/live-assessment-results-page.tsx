@@ -5,6 +5,7 @@ import { AppLayout } from "./layout";
 import { AssessmentScoringPanel } from "./scoring-panel";
 import { Empty } from "./primitives";
 import { FormalReportsPanel } from "./formal-reports";
+import { ServiceReadinessHeatmap } from "./service-heatmap";
 
 export function LiveAssessmentResultsPage({ role, id }: { role: DashboardRole; id: string }) {
   const { data } = useSuspenseQuery(assessmentWorkspaceQuery);
@@ -30,6 +31,9 @@ export function LiveAssessmentResultsPage({ role, id }: { role: DashboardRole; i
         </div>
       </div>
       <AssessmentScoringPanel data={data} assessment={assessment} role={role} canEdit={false} />
+      <div className="mt-6">
+        <ServiceReadinessHeatmap data={data} assessment={assessment as any} />
+      </div>
       <div className="mt-6">
         <FormalReportsPanel
           assessmentId={assessment.id}
