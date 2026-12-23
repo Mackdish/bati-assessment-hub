@@ -39,6 +39,19 @@ const settingDefaults = [
     value: "false",
   },
   {
+    key: "notification_email_from",
+    label: "Notification email sender",
+    description:
+      "Sender for notification emails, e.g. BATI <notifications@mail.yourdomain.com>. The domain must be verified in Resend. Leave empty for in-app notifications only.",
+    value: "",
+  },
+  {
+    key: "app_base_url",
+    label: "Platform address",
+    description: "Public address of the platform, used for links in notification emails.",
+    value: "https://bati.macknonvulimu.workers.dev",
+  },
+  {
     key: "allow_self_service_organisations",
     label: "Self-service organisation creation",
     description: "Allow new customers to create their own organisation.",

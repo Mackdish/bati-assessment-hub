@@ -17,6 +17,8 @@ export function AccountSettings() {
   const [confirm, setConfirm] = useState("");
   const [passwordStatus, setPasswordStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<"name" | "password" | null>(null);
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [prefStatus, setPrefStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -25,17 +27,37 @@ export function AccountSettings() {
       if (!active || !data.user) return;
       setUserId(data.user.id);
       setEmail(data.user.email ?? "");
-      const profile = await supabase
+      const profile = await (supabase as any)
         .from("profiles")
-        .select("display_name")
+        .select("display_name,email_notifications")
         .eq("id", data.user.id)
         .maybeSingle();
-      if (active) setDisplayName(profile.data?.display_name ?? "");
+      if (!active) return;
+      setDisplayName(profile.data?.display_name ?? "");
+      setEmailNotifications(profile.data?.email_notifications !== false);
     })();
     return () => {
       active = false;
     };
   }, []);
+
+  async function saveEmailPreference(enabled: boolean) {
+    if (!userId) return;
+    setEmailNotifications(enabled);
+    setPrefStatus(null);
+    const result = await (supabase as any)
+      .from("profiles")
+      .update({ email_notifications: enabled })
+      .eq("id", userId);
+    if (result.error) {
+      setEmailNotifications(!enabled);
+      setPrefStatus({ ok: false, text: result.error.message });
+    } else
+      setPrefStatus({
+        ok: true,
+        text: enabled ? "Email notifications turned on." : "Email notifications turned off.",
+      });
+  }
 
   async function saveName(event: React.FormEvent) {
     event.preventDefault();
@@ -86,6 +108,34 @@ export function AccountSettings() {
           </p>
         </div>
       </div>
+      <Panel title="Notifications">
+        <div className="grid max-w-md gap-2">
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={emailNotifications}
+              disabled={!userId}
+              onChange={(event) => void saveEmailPreference(event.target.checked)}
+            />
+            <span>
+              <span className="block font-medium">Email me about my notifications</span>
+              <span className="block text-muted-foreground">
+                Assignments, sign-offs due, completed assessments and issued reports. Notifications
+                always appear under the bell in the platform.
+              </span>
+            </span>
+          </label>
+          {prefStatus && (
+            <p
+              role={prefStatus.ok ? "status" : "alert"}
+              className={prefStatus.ok ? "text-sm text-emerald-700" : "form-error"}
+            >
+              {prefStatus.text}
+            </p>
+          )}
+        </div>
+      </Panel>
       <Panel title="Profile">
         <form className="grid max-w-md gap-3" onSubmit={saveName}>
           <div className="grid gap-1">

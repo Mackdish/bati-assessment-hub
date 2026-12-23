@@ -20,7 +20,6 @@ import {
   History,
   Settings,
   Search,
-  Bell,
   ChevronDown,
   ChevronRight,
   Menu,
@@ -31,6 +30,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Brand } from "./primitives";
+import { NotificationBell } from "./notification-bell";
 import type { DashboardRole } from "@/features/bati/model";
 const groups = [
   {
@@ -81,7 +81,6 @@ export function AppLayout({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false),
-    [notifications, setNotifications] = useState(false),
     [search, setSearch] = useState("");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -213,14 +212,7 @@ export function AppLayout({
                 <CircleHelp size={17} />
               </Link>
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Notifications"
-              onClick={() => setNotifications(!notifications)}
-            >
-              <Bell size={17} />
-            </Button>
+            <NotificationBell demo={demo} />
             <span className="topbar-divider" />
             {demo ? (
               <Link to="/auth" className="account">
@@ -244,16 +236,6 @@ export function AppLayout({
               </div>
             )}
           </div>
-          {notifications && (
-            <div className="notice-popover">
-              <strong>Notifications</strong>
-              <p>
-                {demo
-                  ? "Demonstration: Nexus Payments is awaiting assessment review."
-                  : "You have no new notifications."}
-              </p>
-            </div>
-          )}
         </header>
         <main className="content">
           {children}

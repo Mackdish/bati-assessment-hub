@@ -297,10 +297,19 @@ export function UserGuideContent() {
           On the sign-in page choose <strong>Forgot password?</strong>, enter your email and open
           the link we send you to choose a new password.
         </p>
+        <H3>Notifications</H3>
+        <p>
+          The bell at the top of every page shows your notifications, with the number of unread
+          ones. You are notified when you are assigned to an assessment, when an assessment you
+          belong to is completed, when it is your turn to sign off, when all sign-offs are done,
+          when your sign-off is cleared because the result changed, and when reports are issued or
+          revoked. Select a notification to open the page it refers to. The same notifications are
+          emailed to you; turn the emails off under <strong>Settings</strong>.
+        </p>
         <H3>Your account settings</H3>
         <p>
-          Open <strong>Settings</strong> in the left menu to change your display name or your
-          password (at least 10 characters).
+          Open <strong>Settings</strong> in the left menu to change your display name, your password
+          (at least 10 characters) or whether notifications are emailed to you.
         </p>
       </Section>
 

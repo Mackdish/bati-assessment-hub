@@ -93,3 +93,15 @@ The application side of this change bounds the workspace loaders: score history 
 ## Deleting assessments
 
 Apply `0021_delete_assessment.sql` after `0020`. It adds `delete_bati_assessment(assessment, confirmation)`, used by the delete button on the Assessments page. Only super administrators can call it, and the confirmation must match the assessment reference. It is refused while the assessment has issued reports that have not been revoked. It removes the assessment with its evaluations, the evidence records attached to it, score runs, sign-offs, release records, operational inputs, register links, assignments and history, and writes an audit entry. Organisations, members, registers and control-only evidence are kept. Score runs remain immutable otherwise: the guard allows a delete only while this function is deleting that run's assessment.
+
+## Notifications
+
+Apply `0022_notifications.sql` after `0021`. It adds `public.notifications`, filled automatically by database triggers when an assessor is assigned, an assessment is completed, a sign-off is recorded (the next stage's signers are told), all four sign-offs are complete, a sign-off is cleared because the result changed, reports are issued and a report is revoked. Users can read and mark as read only their own notifications. The person who caused an event is not notified, and repeats of the same kind for the same person and assessment within an hour are collapsed.
+
+Each notification is also emailed through Resend using `pg_net`, unless the user turned email off under Settings. Emails are skipped (in-app only) until both are set:
+
+1. A Vault secret named `resend_api_key`. Create it in the Supabase SQL editor (do not commit or share the key):
+   `select vault.create_secret('re_your_key', 'resend_api_key');`
+2. The platform setting **Notification email sender** (`notification_email_from`), e.g. `BATI <notifications@mail.yourdomain.com>`, on a domain verified in Resend.
+
+`notifications.email_status` shows what happened: `queued` (handed to Resend), `disabled` (user opted out), `not_configured` (key or sender missing). Resend's response for a queued email is in `net._http_response` under `email_request_id` for a short time.
