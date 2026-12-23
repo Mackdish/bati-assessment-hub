@@ -158,3 +158,7 @@ Apply `0030_import_primary_ai_and_model.sql` after `0029`. The import template h
 ## Prior results (History)
 
 Apply `0031_prior_results.sql` after `0030`. Table `bati_prior_results` holds BATI results issued before the platform (the workbook's BATI History columns). Members with `assessment.read` can read them; organisation administrators add, edit and delete them. The History page plots them with issued results, marked "entered", and the assessment form suggests the latest one as the prior assessment when no completed platform assessment exists.
+
+## AI governance RACI
+
+Apply `0032_organisation_raci.sql` after `0031`. `organizations.raci` holds the organisation's RACI (empty means the workbook defaults in `src/features/governance/raci.ts`). Administrators save it with `update_organisation_raci`, which accepts only the workbook's 13 activities, 9 roles and the values R, A, C, I or R/A. The Organisations page shows and edits it.

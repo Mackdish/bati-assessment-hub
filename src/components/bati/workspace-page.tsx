@@ -18,6 +18,7 @@ import { Phase5Workspace } from "./phase5-workspace";
 import { AccountSettings } from "./account-settings";
 import { ClientAssessments } from "./client-assessments";
 import { OrganisationProfilePanel } from "./organisation-profile";
+import { OrganisationRaciPanel } from "./organisation-raci";
 
 const operationalSections = [
   "evidence",
@@ -139,6 +140,13 @@ export function WorkspacePage({
               {!demo && organizations.length > 0 && (
                 <div className="mt-6">
                   <OrganisationProfilePanel
+                    organizations={organizations.map((o) => ({ id: o.id, name: o.name }))}
+                  />
+                </div>
+              )}
+              {!demo && organizations.length > 0 && (
+                <div className="mt-6">
+                  <OrganisationRaciPanel
                     organizations={organizations.map((o) => ({ id: o.id, name: o.name }))}
                   />
                 </div>

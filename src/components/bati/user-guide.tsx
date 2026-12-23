@@ -350,6 +350,16 @@ export function UserGuideContent() {
           bodies, and head office. It appears on the Assessment Report and Trust Passport issued
           after you save it.
         </p>
+        <H3>Set your AI governance RACI</H3>
+        <p>
+          Also on <strong>Organisations</strong>, the <strong>AI governance RACI</strong> shows who
+          is responsible (R), accountable (A), consulted (C) and informed (I) for 13 activities,
+          from approving the AI strategy to independent assurance, across the board, executive AI
+          committee, business owner, risk and compliance, model risk, CISO, DPO, procurement and
+          internal audit. It starts from the BATI workbook defaults; administrators can change any
+          cell and save. A warning shows if an activity has no single accountable role or no
+          responsible role.
+        </p>
         <H3>Run an assessment yourself</H3>
         <p>
           Every organisation can run its own assessments without waiting for Backspace AI Trust.

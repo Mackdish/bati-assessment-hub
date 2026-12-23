@@ -24,3 +24,24 @@ export const updateOrganisationProfile = createServerFn({ method: "POST" })
     if (result.error) throw new Error(result.error.message);
     return { success: true };
   });
+
+/** Organisation administrators save the AI governance RACI (validated by the database). */
+export const updateOrganisationRaci = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      organization_id: z.uuid(),
+      raci: z.record(
+        z.string().max(80),
+        z.record(z.string().max(40), z.enum(["", "R", "A", "C", "I", "R/A"])),
+      ),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const result = await (context.supabase as any).rpc("update_organisation_raci", {
+      _organization_id: data.organization_id,
+      _raci: data.raci,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return { success: true };
+  });
