@@ -405,6 +405,26 @@ export const manageAssessment = createServerFn({ method: "POST" })
     if (reference.error) throw new Error(reference.error.message);
     return { id: result.data };
   });
+/** Permanently deletes an assessment. Super administrators only; the database re-checks everything. */
+export const deleteAssessment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({ assessment_id: z.uuid(), confirmation: z.string().trim().min(1).max(80) }),
+  )
+  .handler(async ({ data, context }) => {
+    const result = await (context.supabase as any).rpc("delete_bati_assessment", {
+      _assessment_id: data.assessment_id,
+      _confirmation: data.confirmation,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return result.data as {
+      reference: string;
+      evaluations: number;
+      evidence_records: number;
+      score_runs: number;
+      reports: number;
+    };
+  });
 export const saveEvaluation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(evaluationSchema)

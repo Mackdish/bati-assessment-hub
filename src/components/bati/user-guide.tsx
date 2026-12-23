@@ -346,6 +346,15 @@ export function UserGuideContent() {
             "Close the assessment when it should become read-only.",
           ]}
         />
+        <H3>Delete an assessment</H3>
+        <p>
+          To remove a test or mistaken assessment, choose the bin icon on its row in{" "}
+          <strong>Assessments</strong> and type its reference to confirm. This permanently deletes
+          the assessment with its evaluations, attached evidence, scores, sign-offs and history; the
+          organisation, its members and its registers are kept. If formal reports were issued for
+          it, revoke them under Reports &amp; Certification first. The deletion is recorded in the
+          audit log.
+        </p>
         <Note>
           Complete the assessment <em>before</em> collecting sign-offs. Changing the status after
           signing changes the scoring inputs, which clears all signatures.

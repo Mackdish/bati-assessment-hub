@@ -4,10 +4,10 @@ import { Link } from "@tanstack/react-router";
 import type { DashboardRole } from "@/features/bati/model";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, ArrowUpRight, Pencil, History, Save, X } from "lucide-react";
+import { Plus, ArrowUpRight, Pencil, History, Save, X, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, Progress, Empty } from "./primitives";
-import { manageAssessment } from "@/features/assessments/data.functions";
+import { deleteAssessment, manageAssessment } from "@/features/assessments/data.functions";
 import { assessmentWorkspaceQuery, type WorkspaceData } from "@/features/assessments/queries";
 import {
   assessmentSchema,
@@ -28,6 +28,8 @@ export function AssessmentManagement({
 }) {
   const [editing, setEditing] = useState<Assessment | null | undefined>(),
     [history, setHistory] = useState(""),
+    [deleting, setDeleting] = useState<Assessment | null>(null),
+    [deletedMessage, setDeletedMessage] = useState(""),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState("");
   const rows = data.assessments.filter(
@@ -177,6 +179,20 @@ export function AssessmentManagement({
                         >
                           <History />
                         </Button>
+                        {role === "admin" && !demo && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Delete ${a.reference}`}
+                            title="Delete assessment"
+                            onClick={() => {
+                              setDeletedMessage("");
+                              setDeleting(a);
+                            }}
+                          >
+                            <Trash2 />
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -192,6 +208,25 @@ export function AssessmentManagement({
           />
         )}
       </Panel>
+      {deletedMessage && (
+        <p role="status" className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm">
+          {deletedMessage}
+        </p>
+      )}
+      {deleting && (
+        <DeleteAssessmentPanel
+          assessment={deleting}
+          organizationName={
+            data.organizations.find((o) => o.id === deleting.organization_id)?.name ?? ""
+          }
+          onClose={() => setDeleting(null)}
+          onDeleted={(message) => {
+            setDeleting(null);
+            setHistory("");
+            setDeletedMessage(message);
+          }}
+        />
+      )}
       {history && (
         <Panel title="Assessment history">
           <div className="panel-body">
@@ -502,5 +537,86 @@ function AssessmentForm({
         </form>
       </section>
     </div>
+  );
+}
+
+function DeleteAssessmentPanel({
+  assessment,
+  organizationName,
+  onClose,
+  onDeleted,
+}: {
+  assessment: Assessment;
+  organizationName: string;
+  onClose: () => void;
+  onDeleted: (message: string) => void;
+}) {
+  const remove = useServerFn(deleteAssessment);
+  const queryClient = useQueryClient();
+  const [confirmation, setConfirmation] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const matches = confirmation.trim().toUpperCase() === assessment.reference.toUpperCase();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!matches) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await remove({
+        data: { assessment_id: assessment.id, confirmation: confirmation.trim() },
+      });
+      await queryClient.invalidateQueries({ queryKey: assessmentWorkspaceQuery.queryKey });
+      onDeleted(
+        `Deleted ${result.reference}: ${result.evaluations} evaluations, ${result.evidence_records} evidence records and ${result.score_runs} score runs removed.`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The assessment could not be deleted.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel title={`Delete ${assessment.reference}`}>
+      <form className="panel-body space-y-3" onSubmit={submit}>
+        <p className="text-sm">
+          This permanently deletes the assessment
+          {organizationName ? ` for ${organizationName}` : ""} ({assessment.period}), together with
+          its control evaluations, the evidence records attached to it, its score history,
+          sign-offs, operational inputs and history. This cannot be undone.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          The organisation, its members and its registers are kept. If formal reports were issued
+          for this assessment, revoke them under Reports &amp; Certification first.
+        </p>
+        <label className="block text-sm font-medium" htmlFor="delete-confirmation">
+          Type <span className="font-mono">{assessment.reference}</span> to confirm
+        </label>
+        <input
+          id="delete-confirmation"
+          className="w-full rounded-md border px-3 py-2 font-mono text-sm"
+          value={confirmation}
+          onChange={(e) => setConfirmation(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        {error && (
+          <p role="alert" className="form-error">
+            {error}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="destructive" disabled={!matches || busy}>
+            <Trash2 />
+            {busy ? "Deleting…" : "Delete assessment"}
+          </Button>
+        </div>
+      </form>
+    </Panel>
   );
 }

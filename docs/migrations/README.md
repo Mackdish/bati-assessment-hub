@@ -89,3 +89,7 @@ Apply `0020_database_performance_and_hardening.sql` after `0019`. It keeps every
 When adding a new `SECURITY DEFINER` function, add `REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC, anon;` and grant it only to the roles that need it. Postgres grants new functions to `PUBLIC` by default.
 
 The application side of this change bounds the workspace loaders: score history loads summary columns only (current runs in full), history and release events are capped, queued score recomputations are processed a few at a time per page load, and per-assessment release-gate checks run at most four at a time.
+
+## Deleting assessments
+
+Apply `0021_delete_assessment.sql` after `0020`. It adds `delete_bati_assessment(assessment, confirmation)`, used by the delete button on the Assessments page. Only super administrators can call it, and the confirmation must match the assessment reference. It is refused while the assessment has issued reports that have not been revoked. It removes the assessment with its evaluations, the evidence records attached to it, score runs, sign-offs, release records, operational inputs, register links, assignments and history, and writes an audit entry. Organisations, members, registers and control-only evidence are kept. Score runs remain immutable otherwise: the guard allows a delete only while this function is deleting that run's assessment.
