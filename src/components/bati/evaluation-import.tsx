@@ -5,54 +5,20 @@ import { FileSpreadsheet, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { importEvaluations } from "@/features/assessments/data.functions";
 import {
-  IMPORT_INSTRUCTIONS,
   planImport,
   readImportTable,
   templateRows,
-  toCsv,
-  type Cell,
   type ImportControl,
   type ImportPlan,
 } from "@/features/assessments/import";
+import {
+  IMPORT_FILE_ACCEPT,
+  downloadImportTemplate,
+  parseImportText,
+  readImportFile,
+} from "@/features/assessments/import-file";
 import { assessmentWorkspaceQuery, type WorkspaceData } from "@/features/assessments/queries";
 import { Panel } from "./primitives";
-
-function download(blob: Blob, name: string) {
-  const href = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = href;
-  link.download = name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 10_000);
-}
-
-async function readFile(file: File): Promise<Cell[][]> {
-  if (file.size > 5 * 1024 * 1024) throw new Error("The file is larger than 5 MB.");
-  if (/\.xlsx$/i.test(file.name)) {
-    const { default: readXlsxFile } = await import("read-excel-file/browser");
-    const sheets = await readXlsxFile(file);
-    // Use the sheet that has the template's header; fall back to the first sheet.
-    const withHeader = sheets.find((s) =>
-      s.data.slice(0, 20).some((row) => row.some((c) => /control\s*code/i.test(String(c ?? "")))),
-    );
-    return ((withHeader ?? sheets[0])?.data ?? []) as Cell[][];
-  }
-  if (/\.(csv|tsv|txt)$/i.test(file.name)) return parseText(await file.text());
-  throw new Error(
-    "Upload an Excel (.xlsx) or CSV file. Older .xls files must be saved as .xlsx first.",
-  );
-}
-
-async function parseText(content: string): Promise<Cell[][]> {
-  const { default: Papa } = await import("papaparse");
-  const result = Papa.parse<string[]>(content.replace(/^\uFEFF/, ""), {
-    skipEmptyLines: "greedy",
-    delimitersToGuess: ["\t", ",", ";", "|"],
-  });
-  return result.data as Cell[][];
-}
 
 /** Assessor tool: bulk-update control evaluations from Excel, CSV or pasted rows. */
 export function EvaluationImport({
@@ -109,39 +75,11 @@ export function EvaluationImport({
     setBusy("template");
     setError("");
     try {
-      const rows = templateRows(inputs.controls, inputs.evaluations, inputs.evidence);
-      if (kind === "csv") {
-        download(new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }), `${baseName}.csv`);
-      } else {
-        const { default: writeExcelFile } = await import("write-excel-file/browser");
-        const header = rows[0]!.map((value) => ({ value, fontWeight: "bold" as const }));
-        // Scores as numbers (column 6) so Excel does not flag them; everything else as text.
-        const body = rows
-          .slice(1)
-          .map((row) =>
-            row.map((value, i) =>
-              i === 5 && value !== ""
-                ? { value: Number(value), type: Number }
-                : { value, type: String },
-            ),
-          );
-        const blob = await writeExcelFile([
-          {
-            data: [header, ...body],
-            sheet: "Controls",
-            stickyRowsCount: 1,
-            columns: [14, 50, 30, 11, 16, 11, 16, 13, 22, 20, 18, 50].map((width) => ({ width })),
-          },
-          {
-            data: IMPORT_INSTRUCTIONS.map((line, i) => [
-              { value: line, ...(i === 0 ? { fontWeight: "bold" as const } : {}) },
-            ]),
-            sheet: "Instructions",
-            columns: [{ width: 120 }],
-          },
-        ] as any).toBlob();
-        download(blob, `${baseName}.xlsx`);
-      }
+      await downloadImportTemplate(
+        templateRows(inputs.controls, inputs.evaluations, inputs.evidence),
+        baseName,
+        kind,
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "The template could not be created.");
     } finally {
@@ -155,7 +93,9 @@ export function EvaluationImport({
     setMessage("");
     setPlan(null);
     try {
-      const table = source.file ? await readFile(source.file) : await parseText(source.text ?? "");
+      const table = source.file
+        ? await readImportFile(source.file)
+        : await parseImportText(source.text ?? "");
       const rows = readImportTable(table);
       if (!rows.length) throw new Error("The file has a header row but no control rows.");
       setPlan(planImport(rows, inputs.controls, inputs.evaluations, inputs.evidence));
@@ -242,7 +182,7 @@ export function EvaluationImport({
               <input
                 id="import-file"
                 type="file"
-                accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                accept={IMPORT_FILE_ACCEPT}
                 className="block w-full text-sm"
                 disabled={busy !== null}
                 onChange={(event) => {

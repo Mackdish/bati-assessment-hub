@@ -349,6 +349,7 @@ export function UserGuideContent() {
               period, reference date, dates, scope, sector and priority.
             </>,
             "Choose a lead assessor and any additional assessors from your team, set the status to In Progress and save. Your assessors are notified.",
+            "If you already have scores in Excel, use Import scores from a spreadsheet in the same form: download the template, fill it in and attach it. The scores are imported when you save, as long as the status is In Progress and you are one of the assessors.",
             "Your assessors score the controls (one by one or by importing a spreadsheet), link evidence and enter operational inputs. The score updates as they go.",
             "When every applicable control is scored, edit the assessment and set it to Pending Review, then Completed.",
             "Collect the four sign-offs on the results page, then issue the formal reports.",
