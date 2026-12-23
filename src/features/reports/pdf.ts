@@ -1,5 +1,6 @@
 // Generates BATI report PDFs from the immutable copy stored when a report is issued.
 // Pure and deterministic: the same issued report always produces the same document.
+import { TEAM_ROLES } from "@/features/assessments/governance";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import QRCode from "qrcode";
 import {
@@ -203,10 +204,72 @@ class Writer {
   }
 }
 
+/** Legal name (with trading name) when recorded, otherwise the platform name. */
+function displayName(data: ReportData) {
+  const p = data.client_profile;
+  const legal = p?.legal_name?.trim();
+  const trading = p?.trading_name?.trim();
+  if (!legal) return data.organization.name;
+  return trading && trading !== legal ? `${legal} (trading as ${trading})` : legal;
+}
+
+const yesNo = (v: boolean | null | undefined) => (v == null ? "Not stated" : v ? "Yes" : "No");
+
+function governanceSections(w: Writer, data: ReportData) {
+  const p = data.client_profile;
+  const g = data.governance;
+  if (!p && !g) return;
+  w.heading("Client profile and assessment governance");
+  const rows: string[][] = [];
+  if (p) {
+    rows.push(["Legal / registered name", p.legal_name || data.organization.name]);
+    if (p.trading_name) rows.push(["Trading name", p.trading_name]);
+    rows.push(["Country / jurisdiction", p.country || data.organization.country || "-"]);
+    rows.push(["Regulated entity", yesNo(p.regulated_entity)]);
+    if (p.regulators) rows.push(["Regulator(s) / licensing body", p.regulators]);
+    if (p.head_office) rows.push(["Head office", p.head_office]);
+  }
+  if (g) {
+    rows.push(["Assessment type", g.assessment_type || "Initial"]);
+    if (g.prior_assessment_reference || g.prior_bati_score != null) {
+      const prior = g.prior_bati_score != null ? Number(g.prior_bati_score) : null;
+      const now = Number(data.result.final_score);
+      rows.push([
+        "Prior assessment",
+        `${g.prior_assessment_reference || "-"}${prior != null ? ` · score ${prior.toFixed(1)}` : ""}${
+          prior != null && Number.isFinite(now)
+            ? ` · movement ${now - prior >= 0 ? "+" : ""}${(now - prior).toFixed(1)}`
+            : ""
+        }`,
+      ]);
+    }
+  }
+  w.table(["Item", "Detail"], rows, [0.35, 0.65]);
+  if (g) {
+    const team = TEAM_ROLES.filter((r) => g.assessment_team?.[r.key]).map((r) => [
+      r.label,
+      g.assessment_team[r.key]!,
+    ]);
+    if (team.length) {
+      w.heading("Assessment team");
+      w.table(["Role", "Name"], team, [0.45, 0.55]);
+    }
+    const scope = (g.scope_checklist ?? []).filter((s) => s.included != null || s.notes);
+    if (scope.length) {
+      w.heading("Scope check");
+      w.table(
+        ["Scope element", "Included", "Notes"],
+        scope.map((s) => [s.element, yesNo(s.included), s.notes || ""]),
+        [0.35, 0.15, 0.5],
+      );
+    }
+  }
+}
+
 function header(w: Writer, data: ReportData, title: string) {
   w.text("BACKSPACE AI TRUST INDEX (BATI)", { size: 8, bold: true, color: BRAND, gap: 0 });
   w.text(title, { size: 22, bold: true, gap: 0 });
-  w.text(data.organization.name, { size: 14, gap: 2 });
+  w.text(displayName(data), { size: 14, gap: 2 });
   w.text(
     `${data.assessment.reference} · ${data.assessment.period} · Reference date ${date(data.assessment.reference_date)} · ${data.methodology.name}`,
     { size: 9, color: MUTED, gap: 4 },
@@ -328,6 +391,7 @@ function assessmentReport(w: Writer, data: ReportData) {
     `Sector: ${r.sector}. Assessment window: ${date(data.assessment.start_date)} to ${date(data.assessment.end_date)}. Controls: ${r.completeness.scored} of ${r.completeness.applicable} applicable controls scored (${r.completeness.percent}%).`,
     { color: MUTED },
   );
+  governanceSections(w, data);
   w.heading("Score composition");
   w.table(
     ["Component", "Weight", "Score"],
@@ -391,7 +455,7 @@ function trustPassport(w: Writer, data: ReportData, report: IssuedReport, url: s
   w.text("BACKSPACE AI TRUST INDEX (BATI)", { size: 9, bold: true, color: BRAND, gap: 4 });
   w.text("Trust Passport", { size: 30, bold: true, gap: 16 });
   w.text("This passport attests that", { size: 11, color: MUTED, gap: 0 });
-  w.text(data.organization.name, { size: 20, bold: true, gap: 0 });
+  w.text(displayName(data), { size: 20, bold: true, gap: 0 });
   w.text(`${data.organization.sector} · ${data.organization.country}`, {
     size: 10,
     color: MUTED,
@@ -413,7 +477,7 @@ function trustPassport(w: Writer, data: ReportData, report: IssuedReport, url: s
     ["Assessment", "Reference date", "Issued", "Valid until"],
     [
       [
-        data.assessment.reference,
+        `${data.assessment.reference}${data.governance ? ` (${data.governance.assessment_type})` : ""}`,
         date(data.assessment.reference_date),
         date(report.issued_at),
         date(report.valid_until),

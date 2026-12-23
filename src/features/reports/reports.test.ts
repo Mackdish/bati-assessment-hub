@@ -157,4 +157,27 @@ describe("report PDFs", () => {
     expect(bytes.length).toBeGreaterThan(1000);
     expect(assuranceOf(self.report_data).label).toBe("Self-assessment");
   });
+  it("includes the client profile and governance details when recorded", async () => {
+    const r = report("assessment_report");
+    r.report_data.client_profile = {
+      legal_name: "Acme Fintech Limited",
+      trading_name: "Acme",
+      regulated_entity: true,
+      regulators: "Central Bank of Kenya",
+      head_office: "Nairobi",
+      country: "Kenya",
+    };
+    r.report_data.governance = {
+      assessment_type: "Reassessment",
+      prior_assessment_reference: "BATI-2025-OLD",
+      prior_bati_score: 70.1,
+      assessment_team: { assessment_lead: "Jane Doe", board_chair: "John Roe" },
+      scope_checklist: [{ element: "AI Models", included: true, notes: "Credit models" }],
+    };
+    const base = await buildReportPdf(report("assessment_report"), "https://bati.example");
+    const withProfile = await buildReportPdf(r, "https://bati.example");
+    expect(withProfile.length).toBeGreaterThan(base.length);
+    const doc = await PDFDocument.load(withProfile);
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
+  });
 });

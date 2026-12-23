@@ -121,3 +121,13 @@ Apply `0025_self_service_assessments.sql` after `0024`. Every organisation can n
 `assessments.assurance_type` is `self` (scored by the organisation's own members) or `independent` (every assessor is a Backspace AI Trust assessor with no other role in the organisation, assigned by a platform super administrator). Organisations can tick "Request an independent assessor", which notifies the super administrators; once a Backspace assessor is assigned, the organisation can no longer change or delete that assessment. The label is stamped into every issued report (`report_data.assurance`, with the report hash recomputed) and returned by `verify_bati_report` as `assurance_type`. Reports issued before this migration are treated as independent, which they were.
 
 `request_bati_assessment` (0024) is no longer used by the app; organisation administrators create assessments directly.
+
+## Client profile and assessment governance
+
+Apply `0026_client_profile_and_assessment_governance.sql` after `0025`. It adds the workbook's "Client Profile & Sign-Off" details:
+
+- Organisation profile: legal name, trading name, regulated entity, regulators / licensing body, head office (and country). Organisation administrators edit it on the Organisations page through `update_organisation_profile`.
+- Per assessment: assessment type (Initial, Periodic, Reassessment, Post-Remediation), prior assessment ID and prior BATI score, the eight-role assessment team, and the ten-element scope checklist. They are saved by `manage_bati_assessment`, which validates every value.
+- Issued reports freeze the profile and these details (`report_data.client_profile` and `report_data.governance`); the report hash covers them.
+
+The sign-off form is pre-filled with the workbook's standard attestation for each stage (editable).

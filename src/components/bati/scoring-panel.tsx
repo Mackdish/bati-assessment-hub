@@ -1,3 +1,4 @@
+import { STANDARD_ATTESTATIONS } from "@/features/assessments/governance";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -600,6 +601,10 @@ function ReleaseGatePanel({
       : target === "release-signoffs"
         ? "#release-signoffs"
         : "/" + role + "/assessments/" + assessment.id + "/results#results";
+  // Pre-fill the workbook's standard attestation for the stage that is due; signers can edit it.
+  useEffect(() => {
+    setAttestation(nextType ? (STANDARD_ATTESTATIONS[nextType] ?? "") : "");
+  }, [nextType]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
@@ -619,7 +624,6 @@ function ReleaseGatePanel({
           attestation_text: attestation.trim(),
         },
       });
-      setAttestation("");
       await queryClient.invalidateQueries({ queryKey: assessmentWorkspaceQuery.queryKey });
       setMessage("Sign-off recorded against the current result snapshot.");
     } catch (e) {
@@ -748,7 +752,11 @@ function ReleaseGatePanel({
             value={attestation}
             onChange={(e) => setAttestation(e.target.value)}
             placeholder="Enter the formal attestation for this result snapshot."
+            aria-describedby="attestation-help"
           />
+          <p id="attestation-help" className="text-xs text-muted-foreground">
+            Pre-filled with the BATI standard attestation for this stage. Edit it if needed.
+          </p>
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

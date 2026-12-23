@@ -17,6 +17,7 @@ import { AssessorManagement } from "./assessor-management";
 import { Phase5Workspace } from "./phase5-workspace";
 import { AccountSettings } from "./account-settings";
 import { ClientAssessments } from "./client-assessments";
+import { OrganisationProfilePanel } from "./organisation-profile";
 
 const operationalSections = [
   "evidence",
@@ -124,16 +125,25 @@ export function WorkspacePage({
           </div>
           {(demo || organizations.some((row) => row.is_demo)) && <DemoBanner />}
           {section === "organizations" ? (
-            <Panel title="Organisations">
-              {organizations.length ? (
-                <OrganizationTable rows={organizations} />
-              ) : (
-                <Empty
-                  title="No organisations yet"
-                  description="No organisation records are available to your account."
-                />
+            <>
+              <Panel title="Organisations">
+                {organizations.length ? (
+                  <OrganizationTable rows={organizations} />
+                ) : (
+                  <Empty
+                    title="No organisations yet"
+                    description="No organisation records are available to your account."
+                  />
+                )}
+              </Panel>
+              {!demo && organizations.length > 0 && (
+                <div className="mt-6">
+                  <OrganisationProfilePanel
+                    organizations={organizations.map((o) => ({ id: o.id, name: o.name }))}
+                  />
+                </div>
               )}
-            </Panel>
+            </>
           ) : (
             <Empty
               title={`${title} is coming soon`}

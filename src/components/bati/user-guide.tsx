@@ -334,6 +334,13 @@ export function UserGuideContent() {
           must always keep at least one administrator: hand over administrator access before
           removing or demoting yourself.
         </p>
+        <H3>Complete your client profile</H3>
+        <p>
+          On <strong>Organisations</strong>, fill in the <strong>Client profile</strong>: legal and
+          trading name, country, whether you are a regulated entity, your regulators or licensing
+          bodies, and head office. It appears on the Assessment Report and Trust Passport issued
+          after you save it.
+        </p>
         <H3>Run an assessment yourself</H3>
         <p>
           Every organisation can run its own assessments without waiting for Backspace AI Trust.
@@ -348,6 +355,7 @@ export function UserGuideContent() {
               Open <strong>Assessments</strong> and choose <strong>New assessment</strong>. Give the
               period, reference date, dates, scope, sector and priority.
             </>,
+            "Under Assessment governance, choose the assessment type (Initial, Periodic, Reassessment or Post-Remediation), the prior assessment and its score (the last completed one is suggested), name the assessment team and complete the scope check.",
             "Choose a lead assessor and any additional assessors from your team, set the status to In Progress and save. Your assessors are notified.",
             "If you already have scores in Excel, use Import scores from a spreadsheet in the same form: download the template, fill it in and attach it. The scores are imported when you save, as long as the status is In Progress and you are one of the assessors.",
             "Your assessors score the controls (one by one or by importing a spreadsheet), link evidence and enter operational inputs. The score updates as they go.",
@@ -505,7 +513,7 @@ export function UserGuideContent() {
             "Open Assessments and choose the completed assessment's results.",
             "Review the score, the service and dimension breakdowns, the blockers and the evidence.",
             "In the Formal issue release gate, check that it is your turn. Sign-offs must happen in order: Assessor, Independent reviewer, Management attestation, Board / committee.",
-            "Write your attestation (at least 20 characters) and choose Record sign-off.",
+            "Read the attestation (pre-filled with the BATI standard wording for your stage, which you can edit) and choose Record sign-off.",
           ]}
         />
         <p>

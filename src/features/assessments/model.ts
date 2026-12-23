@@ -2,6 +2,7 @@ import { z } from "zod";
 import methodology from "./methodology.json";
 import type { Database } from "@/integrations/supabase/types";
 import { sectorSchema } from "@/features/bati/scoring-config";
+import { ASSESSMENT_TYPES, SCOPE_ELEMENTS } from "./governance";
 export const sourceMethodology = methodology;
 export type Control = Database["public"]["Tables"]["controls"]["Row"];
 export type Evaluation = Database["public"]["Tables"]["control_assessments"]["Row"];
@@ -12,6 +13,11 @@ export type Assessment = Database["public"]["Tables"]["assessments"]["Row"] & {
   /** 'self' when scored by the organisation's own members, 'independent' for Backspace assessors. */
   assurance_type?: "self" | "independent";
   independent_requested?: boolean;
+  assessment_type?: string;
+  prior_assessment_reference?: string;
+  prior_bati_score?: number | string | null;
+  assessment_team?: unknown;
+  scope_checklist?: unknown;
 };
 export const statuses = [
   "Draft",
@@ -53,6 +59,20 @@ export const assessmentSchema = z
     duplicate_authorized: z.boolean(),
     duplicate_reason: z.string().max(500),
     independent_requested: z.boolean().optional(),
+    assessment_type: z.enum(ASSESSMENT_TYPES).optional(),
+    prior_assessment_reference: z.string().trim().max(80).optional(),
+    prior_bati_score: z.number().min(0).max(100).nullable().optional(),
+    assessment_team: z.record(z.string(), z.string().max(160)).optional(),
+    scope_checklist: z
+      .array(
+        z.object({
+          element: z.enum(SCOPE_ELEMENTS),
+          included: z.boolean().nullable(),
+          notes: z.string().max(500),
+        }),
+      )
+      .max(20)
+      .optional(),
   })
   .refine((v) => v.end_date >= v.start_date, {
     message: "End date must be on or after start date",

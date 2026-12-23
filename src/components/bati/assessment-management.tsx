@@ -22,6 +22,14 @@ import {
   manageAssessment,
 } from "@/features/assessments/data.functions";
 import {
+  ASSESSMENT_TYPES,
+  TEAM_ROLES,
+  normaliseScope,
+  normaliseTeam,
+  suggestPrior,
+  type ScopeItem,
+} from "@/features/assessments/governance";
+import {
   planImport,
   readImportTable,
   templateRows,
@@ -358,6 +366,18 @@ function AssessmentForm({
     duplicate_authorized: assessment?.duplicate_authorized ?? false,
     duplicate_reason: assessment?.duplicate_reason ?? "",
     independent_requested: assessment?.independent_requested ?? false,
+    assessment_type: ((ASSESSMENT_TYPES as readonly string[]).includes(
+      String(assessment?.assessment_type),
+    )
+      ? assessment?.assessment_type
+      : "Initial") as AssessmentInput["assessment_type"],
+    prior_assessment_reference: assessment?.prior_assessment_reference ?? "",
+    prior_bati_score:
+      assessment?.prior_bati_score != null && assessment.prior_bati_score !== ""
+        ? Number(assessment.prior_bati_score)
+        : null,
+    assessment_team: normaliseTeam(assessment?.assessment_team) as Record<string, string>,
+    scope_checklist: normaliseScope(assessment?.scope_checklist),
   });
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -402,6 +422,21 @@ function AssessmentForm({
     return [...members, ...platform];
   }, [team.data, data.roles, data.profiles, isSuperAdmin]);
   const update = (values: Partial<AssessmentInput>) => setForm((f) => ({ ...f, ...values }));
+  const priorSuggestion = suggestPrior(
+    data.assessments as any[],
+    data.scoreRuns as any[],
+    form.organization_id,
+    assessment?.id,
+  );
+  const setTeam = (key: string, value: string) =>
+    setForm((f) => ({ ...f, assessment_team: { ...(f.assessment_team ?? {}), [key]: value } }));
+  const setScope = (index: number, patch: Partial<ScopeItem>) =>
+    setForm((f) => ({
+      ...f,
+      scope_checklist: (f.scope_checklist ?? normaliseScope([])).map((item, i) =>
+        i === index ? { ...item, ...patch } : item,
+      ),
+    }));
 
   // Optional spreadsheet of control scores, imported straight after the assessment is saved.
   const importRun = useServerFn(importEvaluations);
@@ -463,7 +498,10 @@ function AssessmentForm({
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    const valid = assessmentSchema.safeParse(form);
+    const valid = assessmentSchema.safeParse({
+      ...form,
+      assessment_team: normaliseTeam(form.assessment_team),
+    });
     if (!valid.success) {
       setError(valid.error.issues[0]?.message ?? "Check the form");
       return;
@@ -713,6 +751,138 @@ function AssessmentForm({
               &ldquo;Independent assessment&rdquo;)
             </label>
           )}
+          <details className="rounded-md border p-3" open={!assessment}>
+            <summary className="cursor-pointer text-sm font-medium">
+              Assessment governance: type, prior assessment, team and scope checklist
+            </summary>
+            <div className="mt-3 space-y-4">
+              <div className="form-two-columns">
+                <label className="field">
+                  Assessment type
+                  <select
+                    value={form.assessment_type ?? "Initial"}
+                    onChange={(e) =>
+                      update({
+                        assessment_type: e.target.value as AssessmentInput["assessment_type"],
+                      })
+                    }
+                  >
+                    {ASSESSMENT_TYPES.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </label>
+                <div />
+                <label className="field">
+                  Prior assessment ID
+                  <input
+                    maxLength={80}
+                    value={form.prior_assessment_reference ?? ""}
+                    onChange={(e) => update({ prior_assessment_reference: e.target.value })}
+                    placeholder="e.g. BATI-2025-…"
+                  />
+                </label>
+                <label className="field">
+                  Prior BATI score
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.1"
+                    value={form.prior_bati_score ?? ""}
+                    onChange={(e) =>
+                      update({
+                        prior_bati_score: e.target.value === "" ? null : Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+              </div>
+              {priorSuggestion && priorSuggestion.reference !== form.prior_assessment_reference && (
+                <p className="text-xs text-muted-foreground">
+                  Last completed assessment for this organisation: {priorSuggestion.reference}
+                  {priorSuggestion.score != null
+                    ? ` (score ${priorSuggestion.score.toFixed(1)})`
+                    : ""}
+                  .{" "}
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() =>
+                      update({
+                        prior_assessment_reference: priorSuggestion.reference,
+                        prior_bati_score: priorSuggestion.score,
+                      })
+                    }
+                  >
+                    Use it as the prior assessment
+                  </button>
+                </p>
+              )}
+              <fieldset>
+                <legend className="mb-2 text-xs">
+                  Assessment team (names as they should appear on the reports)
+                </legend>
+                <div className="form-two-columns">
+                  {TEAM_ROLES.map((r) => (
+                    <label key={r.key} className="field">
+                      {r.label}
+                      <input
+                        maxLength={160}
+                        value={form.assessment_team?.[r.key] ?? ""}
+                        onChange={(e) => setTeam(r.key, e.target.value)}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-2 text-xs">Scope check: what this assessment covers</legend>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left">
+                        <th className="p-1.5">Scope element</th>
+                        <th className="p-1.5">Included?</th>
+                        <th className="p-1.5">Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(form.scope_checklist ?? normaliseScope([])).map((item, i) => (
+                        <tr key={item.element} className="border-b">
+                          <td className="p-1.5">{item.element}</td>
+                          <td className="p-1.5">
+                            <select
+                              aria-label={`${item.element} included`}
+                              value={item.included == null ? "" : item.included ? "yes" : "no"}
+                              onChange={(e) =>
+                                setScope(i, {
+                                  included: e.target.value === "" ? null : e.target.value === "yes",
+                                })
+                              }
+                            >
+                              <option value="">—</option>
+                              <option value="yes">Yes</option>
+                              <option value="no">No</option>
+                            </select>
+                          </td>
+                          <td className="p-1.5">
+                            <input
+                              aria-label={`${item.element} notes`}
+                              className="w-full rounded border px-2 py-1"
+                              maxLength={500}
+                              value={item.notes}
+                              onChange={(e) => setScope(i, { notes: e.target.value })}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </fieldset>
+            </div>
+          </details>
           <fieldset className="rounded-md border p-3">
             <legend className="px-1 text-sm font-medium">
               Import scores from a spreadsheet (optional)

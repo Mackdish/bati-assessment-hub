@@ -74,6 +74,22 @@ export type ReportData = {
   result: ReportResult;
   snapshot_hash: string;
   signoffs: ReportSignoff[];
+  /** Added at issue time (migration 0026). Absent on earlier reports. */
+  client_profile?: {
+    legal_name: string;
+    trading_name: string;
+    regulated_entity: boolean | null;
+    regulators: string;
+    head_office: string;
+    country: string;
+  };
+  governance?: {
+    assessment_type: string;
+    prior_assessment_reference: string;
+    prior_bati_score: number | string | null;
+    assessment_team: Record<string, string>;
+    scope_checklist: { element: string; included: boolean | null; notes: string }[];
+  };
   /** Added at issue time (migration 0025). Reports issued before that were independent. */
   assurance?: { type: "self" | "independent"; label: string; description: string };
 };
