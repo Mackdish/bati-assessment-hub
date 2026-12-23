@@ -96,6 +96,11 @@ function SignIn() {
                 onChange={(event) => setPassword(event.target.value)}
               />
             </label>
+            <div className="-mt-1 text-right text-sm">
+              <Link to="/forgot-password" className="underline">
+                Forgot password?
+              </Link>
+            </div>
             {error && (
               <p role="alert" className="form-error">
                 {error}

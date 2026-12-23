@@ -276,7 +276,8 @@ export function UserGuideContent() {
           items={[
             "Open the invitation email and click its link.",
             "Sign in (or create an account) with the same email address the invitation was sent to.",
-            "The invitation is accepted automatically and you are taken to your workspace with the role you were given.",
+            "The invitation is accepted automatically. If you are new to BATI, create a password when asked so you can sign in again later.",
+            "You are taken to your workspace with the role you were given.",
           ]}
         />
         <Note>
@@ -291,6 +292,11 @@ export function UserGuideContent() {
             "Submit. You become the organisation's first administrator, and the six standard roles are created for you.",
           ]}
         />
+        <H3>Forgotten password</H3>
+        <p>
+          On the sign-in page choose <strong>Forgot password?</strong>, enter your email and open
+          the link we send you to choose a new password.
+        </p>
         <H3>Your account settings</H3>
         <p>
           Open <strong>Settings</strong> in the left menu to change your display name or your

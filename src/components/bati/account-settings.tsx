@@ -66,7 +66,7 @@ export function AccountSettings() {
       return;
     }
     setBusy("password");
-    const result = await supabase.auth.updateUser({ password });
+    const result = await supabase.auth.updateUser({ password, data: { password_set: true } });
     setBusy(null);
     if (result.error) setPasswordStatus({ ok: false, text: result.error.message });
     else {

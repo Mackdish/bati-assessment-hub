@@ -3,6 +3,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Brand } from "@/components/bati/primitives";
+import { SetPasswordForm } from "@/components/bati/set-password-form";
+import { supabase } from "@/integrations/supabase/client";
+import type { DashboardRole } from "@/features/bati/model";
 import {
   acceptOrganisationInvitation,
   acceptPlatformInvitation,
@@ -23,7 +26,11 @@ function AcceptInvitation() {
     acceptPlatform = useServerFn(acceptPlatformInvitation),
     navigate = useNavigate();
   const [status, setStatus] = useState("Checking your invitation…"),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    // Set when an invited user has never chosen a password and must create one to sign in again.
+    [passwordFor, setPasswordFor] = useState<DashboardRole | null>(null);
+  const openWorkspace = (role: DashboardRole) =>
+    navigate({ to: "/$role/$section", params: { role, section: "dashboard" }, replace: true });
   useEffect(() => {
     let active = true;
     const link = parseInvitationLink(window.location.search);
@@ -45,12 +52,15 @@ function AcceptInvitation() {
     accepted
       .then(async (role) => {
         if (!active) return;
+        const { data } = await supabase.auth.getUser();
+        const user = data.user;
+        if (user?.invited_at && !user.user_metadata?.["password_set"]) {
+          setStatus("Invitation accepted. Create a password so you can sign in next time.");
+          setPasswordFor(role);
+          return;
+        }
         setStatus("Invitation accepted. Opening your workspace…");
-        await navigate({
-          to: "/$role/$section",
-          params: { role, section: "dashboard" },
-          replace: true,
-        });
+        await openWorkspace(role);
       })
       .catch((cause) => {
         if (!active) return;
@@ -69,6 +79,26 @@ function AcceptInvitation() {
         </Link>
         <h1 className="mt-8">Accept invitation</h1>
         {status && <p role="status">{status}</p>}
+        {passwordFor && (
+          <div className="mt-4">
+            <SetPasswordForm
+              submitLabel="Save password and continue"
+              onDone={async () => {
+                setStatus("Password saved. Opening your workspace…");
+                const role = passwordFor;
+                setPasswordFor(null);
+                await openWorkspace(role);
+              }}
+            />
+            <Button
+              variant="link"
+              className="mt-2 px-0 text-sm"
+              onClick={() => void openWorkspace(passwordFor)}
+            >
+              Skip for now (use “Forgot password” on the sign-in page later)
+            </Button>
+          </div>
+        )}
         {error && (
           <div>
             <p role="alert" className="form-error">
