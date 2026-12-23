@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ThemeToggle } from "@/components/bati/theme-toggle";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -44,6 +45,7 @@ function LandingPage() {
           <Link className="landing-nav-link" to="/guide">
             User guide
           </Link>
+          <ThemeToggle className="landing-theme-toggle" />
           <Button asChild variant="outline">
             <Link to="/auth">
               Sign in <ArrowUpRight />

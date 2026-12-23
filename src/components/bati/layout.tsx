@@ -31,6 +31,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Brand } from "./primitives";
 import { NotificationBell } from "./notification-bell";
+import { ThemeToggle } from "./theme-toggle";
 import type { DashboardRole } from "@/features/bati/model";
 const groups = [
   {
@@ -212,6 +213,7 @@ export function AppLayout({
                 <CircleHelp size={17} />
               </Link>
             </Button>
+            <ThemeToggle />
             <NotificationBell demo={demo} />
             <span className="topbar-divider" />
             {demo ? (

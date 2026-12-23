@@ -327,6 +327,11 @@ export function UserGuideContent() {
           Open <strong>Settings</strong> in the left menu to change your display name, your password
           (at least 10 characters) or whether notifications are emailed to you.
         </p>
+        <Note>
+          Prefer a dark screen? Use the moon icon in the top bar (or on the public pages) to switch
+          to the dark theme, and the sun icon to switch back. Your choice is remembered on this
+          browser; until you choose, the platform follows your device&apos;s setting.
+        </Note>
       </Section>
 
       <Section id="org-admins" title="Guide for organisation administrators">

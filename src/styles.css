@@ -60,6 +60,75 @@
   --radius: 4px;
   --font-display: "Source Serif 4", Georgia, serif;
 }
+:root {
+  color-scheme: light;
+}
+/* Dark theme: the same hues as the light palette, with lightness inverted. */
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.17 0.012 215);
+  --foreground: oklch(0.93 0.008 190);
+  --card: oklch(0.21 0.014 212);
+  --primary: oklch(0.72 0.09 195);
+  --primary-foreground: oklch(0.17 0.02 210);
+  --secondary: oklch(0.255 0.014 210);
+  --muted-foreground: oklch(0.72 0.016 200);
+  --accent: oklch(0.3 0.03 200);
+  --border: oklch(0.32 0.014 205);
+  --destructive: oklch(0.68 0.16 25);
+  --success: oklch(0.72 0.12 160);
+  --warning: oklch(0.78 0.13 75);
+  --sidebar: oklch(0.19 0.013 213);
+  --sidebar-foreground: oklch(0.86 0.012 195);
+  --sidebar-muted: oklch(0.68 0.016 200);
+  --sidebar-active: oklch(0.29 0.03 200);
+  --ink: oklch(0.26 0.04 207);
+  --chart-blue: oklch(0.72 0.09 205);
+  --chart-teal: oklch(0.72 0.1 160);
+  --chart-light: oklch(0.55 0.05 205);
+  --chart-gold: oklch(0.8 0.12 80);
+  --chart-muted: oklch(0.38 0.012 200);
+  --landing-band: oklch(0.21 0.016 200);
+}
+/* Fixed status colours used in components, adjusted for contrast on dark surfaces. */
+.dark .text-emerald-700,
+.dark .text-emerald-800,
+.dark .text-emerald-900,
+.dark .text-green-700 {
+  color: oklch(0.8 0.13 160);
+}
+.dark .text-amber-700,
+.dark .text-amber-800,
+.dark .text-amber-900 {
+  color: oklch(0.83 0.13 80);
+}
+.dark .text-red-800,
+.dark .text-red-900 {
+  color: oklch(0.78 0.13 25);
+}
+.dark .bg-emerald-50,
+.dark .bg-emerald-100 {
+  background-color: oklch(0.3 0.05 160 / 0.55);
+}
+.dark .bg-amber-50,
+.dark .bg-amber-100 {
+  background-color: oklch(0.32 0.06 75 / 0.55);
+}
+.dark .bg-red-50,
+.dark .bg-red-100 {
+  background-color: oklch(0.3 0.07 25 / 0.55);
+}
+.dark .border-emerald-300,
+.dark .border-emerald-600 {
+  border-color: oklch(0.5 0.09 160);
+}
+.dark .border-amber-300,
+.dark .border-amber-600 {
+  border-color: oklch(0.55 0.1 75);
+}
+.dark .border-red-300 {
+  border-color: oklch(0.5 0.12 25);
+}
 @layer base {
   * {
     border-color: var(--border);
@@ -1655,6 +1724,9 @@ h1 {
   --landing-on-image-muted: oklch(0.88 0.012 180);
   --landing-highlight: oklch(0.75 0.1 165);
   --landing-band: oklch(0.95 0.012 175);
+}
+.dark {
+  --landing-band: oklch(0.21 0.016 200);
 }
 .bati-landing {
   background: var(--card);

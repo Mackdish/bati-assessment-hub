@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ThemeToggle } from "@/components/bati/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Brand } from "@/components/bati/primitives";
 import { UserGuideContent, guideSections } from "@/components/bati/user-guide";
@@ -22,6 +23,7 @@ function GuidePage() {
             <Brand />
           </Link>
           <div className="flex gap-2">
+            <ThemeToggle />
             <Button variant="ghost" asChild>
               <Link to="/verify">Verify a report</Link>
             </Button>
