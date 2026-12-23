@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assessmentSchema, evaluationSchema } from "./model";
+import { sectorSchema } from "@/features/bati/scoring-config";
 import { computeBati } from "./scoring";
 import { deriveOperationalOas } from "./operational";
 import { z } from "zod";
@@ -424,6 +425,40 @@ export const deleteAssessment = createServerFn({ method: "POST" })
       score_runs: number;
       reports: number;
     };
+  });
+/** Organisation administrators request a Draft assessment; super admins assign and schedule it. */
+export const requestAssessment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z
+      .object({
+        organization_id: z.uuid(),
+        period: z.string().trim().min(1).max(80),
+        scope: z.string().trim().min(1).max(10000),
+        sector: sectorSchema,
+        reference_date: z.iso.date(),
+        start_date: z.iso.date(),
+        end_date: z.iso.date(),
+        priority: z.enum(["Low", "Normal", "High", "Critical"]),
+      })
+      .refine((v) => v.end_date >= v.start_date, {
+        message: "The end date must be on or after the start date",
+        path: ["end_date"],
+      }),
+  )
+  .handler(async ({ data, context }) => {
+    const result = await (context.supabase as any).rpc("request_bati_assessment", {
+      _organization_id: data.organization_id,
+      _period: data.period,
+      _scope: data.scope,
+      _sector: data.sector,
+      _reference_date: data.reference_date,
+      _start_date: data.start_date,
+      _end_date: data.end_date,
+      _priority: data.priority,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return { id: result.data as string };
   });
 export const saveEvaluation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

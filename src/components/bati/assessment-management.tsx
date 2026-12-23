@@ -7,7 +7,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus, ArrowUpRight, Pencil, History, Save, X, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, Progress, Empty } from "./primitives";
-import { deleteAssessment, manageAssessment } from "@/features/assessments/data.functions";
+import {
+  deleteAssessment,
+  manageAssessment,
+  requestAssessment,
+} from "@/features/assessments/data.functions";
+import { useReportPermissions } from "./formal-reports";
 import { assessmentWorkspaceQuery, type WorkspaceData } from "@/features/assessments/queries";
 import {
   assessmentSchema,
@@ -30,6 +35,7 @@ export function AssessmentManagement({
     [history, setHistory] = useState(""),
     [deleting, setDeleting] = useState<Assessment | null>(null),
     [deletedMessage, setDeletedMessage] = useState(""),
+    [requesting, setRequesting] = useState(false),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState("");
   const rows = data.assessments.filter(
@@ -53,6 +59,17 @@ export function AssessmentManagement({
           </h1>
           <p>{demo ? "Demonstration records" : "Your authorised assessments"} · BATI v1.2</p>
         </div>
+        {role === "client" && !demo && data.organizations.length > 0 && (
+          <Button
+            onClick={() => {
+              setDeletedMessage("");
+              setRequesting(true);
+            }}
+          >
+            <Plus />
+            Request an assessment
+          </Button>
+        )}
         {role === "admin" &&
           (demo ? (
             <Button asChild>
@@ -219,6 +236,16 @@ export function AssessmentManagement({
         <p role="status" className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm">
           {deletedMessage}
         </p>
+      )}
+      {requesting && (
+        <RequestAssessmentPanel
+          organizations={data.organizations}
+          onClose={() => setRequesting(false)}
+          onRequested={(message) => {
+            setRequesting(false);
+            setDeletedMessage(message);
+          }}
+        />
       )}
       {deleting && (
         <DeleteAssessmentPanel
@@ -621,6 +648,181 @@ function DeleteAssessmentPanel({
           <Button type="submit" variant="destructive" disabled={!matches || busy}>
             <Trash2 />
             {busy ? "Deleting…" : "Delete assessment"}
+          </Button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+function RequestAssessmentPanel({
+  organizations,
+  onClose,
+  onRequested,
+}: {
+  organizations: { id: string; name: string; sector?: string | null }[];
+  onClose: () => void;
+  onRequested: (message: string) => void;
+}) {
+  const request = useServerFn(requestAssessment);
+  const queryClient = useQueryClient();
+  const year = new Date().getFullYear();
+  const [form, setForm] = useState({
+    organization_id: organizations[0]?.id ?? "",
+    period: String(year),
+    scope: "",
+    sector: ((organizations[0]?.sector as Sector) || "") as Sector | "",
+    reference_date: `${year}-12-31`,
+    start_date: new Date().toISOString().slice(0, 10),
+    end_date: `${year}-12-31`,
+    priority: "Normal" as "Low" | "Normal" | "High" | "Critical",
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const { canRevoke: isOrgAdmin } = useReportPermissions(form.organization_id || undefined);
+  const update = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!form.sector) {
+      setError("Choose a sector.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await request({ data: { ...form, sector: form.sector } });
+      await queryClient.invalidateQueries({ queryKey: assessmentWorkspaceQuery.queryKey });
+      const org =
+        organizations.find((o) => o.id === form.organization_id)?.name ?? "your organisation";
+      onRequested(
+        `Assessment requested for ${org} (${form.period}). It appears below as a Draft; Backspace AI Trust will assign an assessor and schedule it. You will be notified when the results are available.`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The assessment could not be requested.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel title="Request an assessment">
+      <form className="panel-body form-grid md:grid-cols-2" onSubmit={submit}>
+        <p className="col-span-full text-sm text-muted-foreground">
+          Your request is created as a Draft. A Backspace AI Trust administrator then assigns an
+          independent assessor and schedules it. Only organisation administrators can request
+          assessments.
+        </p>
+        <label className="field">
+          Organisation
+          <select
+            value={form.organization_id}
+            onChange={(e) =>
+              update({
+                organization_id: e.target.value,
+                sector: ((organizations.find((o) => o.id === e.target.value)?.sector as Sector) ||
+                  "") as Sector | "",
+              })
+            }
+          >
+            {organizations.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {form.organization_id && !isOrgAdmin && (
+          <p className="form-error col-span-full">
+            You are not an administrator of this organisation, so you cannot request an assessment
+            for it. Ask your organisation administrator.
+          </p>
+        )}
+        <label className="field">
+          Period
+          <input
+            required
+            maxLength={80}
+            value={form.period}
+            onChange={(e) => update({ period: e.target.value })}
+            placeholder="e.g. 2027 or 2027 H1"
+          />
+        </label>
+        <label className="field">
+          Sector
+          <select
+            required
+            value={form.sector}
+            onChange={(e) => update({ sector: e.target.value as Sector })}
+          >
+            <option value="">Choose a sector</option>
+            {SECTORS.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Priority
+          <select
+            value={form.priority}
+            onChange={(e) => update({ priority: e.target.value as typeof form.priority })}
+          >
+            {["Low", "Normal", "High", "Critical"].map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Preferred start
+          <input
+            type="date"
+            required
+            value={form.start_date}
+            onChange={(e) => update({ start_date: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          Preferred end
+          <input
+            type="date"
+            required
+            value={form.end_date}
+            onChange={(e) => update({ end_date: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          Reference date (the date the result describes)
+          <input
+            type="date"
+            required
+            value={form.reference_date}
+            onChange={(e) => update({ reference_date: e.target.value })}
+          />
+        </label>
+        <label className="field col-span-full">
+          Scope
+          <textarea
+            required
+            rows={3}
+            maxLength={10000}
+            value={form.scope}
+            onChange={(e) => update({ scope: e.target.value })}
+            placeholder="Which AI systems, business units and services should be assessed?"
+          />
+        </label>
+        {error && (
+          <p role="alert" className="form-error col-span-full">
+            {error}
+          </p>
+        )}
+        <div className="col-span-full flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={busy || !isOrgAdmin}>
+            {busy ? "Sending…" : "Request assessment"}
           </Button>
         </div>
       </form>

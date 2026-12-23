@@ -109,3 +109,7 @@ Each notification is also emailed through Resend using `pg_net`, unless the user
 ## Spreadsheet import of control scores
 
 Apply `0023_import_evaluations.sql` after `0022`. It adds `import_bati_evaluations(assessment, rows)`, used by **Import from spreadsheet** on an assessment's controls page. It saves every row through `save_bati_evaluation` in a single transaction (all rows or none), with the caller's own permissions, and checks each row's revision so an import never overwrites a control someone changed after the file was checked. The browser reads the Excel or CSV file and validates every row before anything is sent.
+
+## Assessment requests
+
+Apply `0024_request_assessment.sql` after `0023`. It adds `request_bati_assessment`, used by **Request an assessment** on the Assessments page. Organisation administrators can create a Draft assessment for their own organisation (one per period), and every super administrator is notified. Only super administrators assign assessors and schedule the work, so scoring stays independent.

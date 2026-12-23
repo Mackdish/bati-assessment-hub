@@ -4,12 +4,34 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Brand } from "@/components/bati/primitives";
 import { batiHead } from "@/features/bati/routing";
-import { dashboardForRole } from "@/features/bati/model";
+import { landingFor } from "@/features/bati/landing";
 
 export const Route = createFileRoute("/auth")({
   head: () => batiHead("Sign in", "Sign in to your Backspace AI Trust™ assessment workspace."),
   component: SignIn,
 });
+
+/** Sends a signed-in user to their workspace, or to create an organisation if they have none. */
+async function goToLanding(userId: string, navigate: ReturnType<typeof useNavigate>) {
+  const [roles, memberships] = await Promise.all([
+    supabase.from("user_roles").select("role").eq("user_id", userId),
+    supabase
+      .from("organization_members")
+      .select("organization_id", { count: "exact", head: true })
+      .eq("user_id", userId),
+  ]);
+  if (roles.error) throw roles.error;
+  const landing = landingFor(
+    (roles.data ?? []).map((row) => row.role),
+    memberships.error ? 0 : (memberships.count ?? 0),
+  );
+  if (landing.kind === "create-organisation") await navigate({ to: "/create-organisation" });
+  else
+    await navigate({
+      to: "/$role/$section",
+      params: { role: landing.role, section: "dashboard" },
+    });
+}
 
 function SignIn() {
   const navigate = useNavigate();
@@ -22,16 +44,11 @@ function SignIn() {
     async function resume() {
       const { data } = await supabase.auth.getUser();
       if (!data.user || !active) return;
-      const roles = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
-      if (roles.error || !active) return;
-      if (!roles.data.length) {
-        await navigate({ to: "/create-organisation" });
-        return;
+      try {
+        await goToLanding(data.user.id, navigate);
+      } catch {
+        /* Stay on the sign-in page if the workspace cannot be resolved. */
       }
-      await navigate({
-        to: "/$role/$section",
-        params: { role: dashboardForRole(roles.data.map((row) => row.role)), section: "dashboard" },
-      });
     }
     void resume();
     return () => {
@@ -47,19 +64,7 @@ function SignIn() {
       if (result.error) throw result.error;
       const user = await supabase.auth.getUser();
       if (user.error || !user.data.user) throw new Error("Please sign in again.");
-      const roles = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.data.user.id);
-      if (roles.error) throw roles.error;
-      if (!roles.data.length) {
-        await navigate({ to: "/create-organisation" });
-        return;
-      }
-      await navigate({
-        to: "/$role/$section",
-        params: { role: dashboardForRole(roles.data.map((row) => row.role)), section: "dashboard" },
-      });
+      await goToLanding(user.data.user.id, navigate);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sign-in failed. Please try again.");
     } finally {

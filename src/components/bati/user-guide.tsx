@@ -328,6 +328,13 @@ export function UserGuideContent() {
           must always keep at least one administrator: hand over administrator access before
           removing or demoting yourself.
         </p>
+        <H3>Request an assessment</H3>
+        <p>
+          On <strong>Assessments</strong> choose <strong>Request an assessment</strong>, then give
+          the period, sector, preferred dates, the reference date and the scope. The assessment is
+          created as a Draft and Backspace AI Trust administrators are notified. They assign an
+          independent assessor and schedule it, and you are notified when the results are available.
+        </p>
         <H3>Create a custom role</H3>
         <p>
           In User management, create a role, give it a name and tick the permissions it needs (for
