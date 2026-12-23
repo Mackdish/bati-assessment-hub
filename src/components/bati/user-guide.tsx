@@ -415,6 +415,16 @@ export function UserGuideContent() {
           &quot;verify current version&quot;: check each instrument against the regulator&apos;s
           current publication before relying on it, then set its coverage status and gap.
         </p>
+        <H3>Record results from before the platform</H3>
+        <p>
+          On <strong>History &amp; simulator</strong>, administrators can choose{" "}
+          <strong>Add prior result</strong> to record a BATI result issued before you used the
+          platform: assessment ID, date, period, methodology version, sector, score, trust level,
+          confidence, trust gap and release status (the workbook&apos;s BATI History columns). Prior
+          results appear in the score history marked as entered, because the platform did not issue
+          or verify them. When you create the next assessment, the latest one is suggested as its
+          prior assessment if there is no completed assessment on the platform.
+        </p>
         <H3>Manage issued reports</H3>
         <p>
           Issued reports appear under Reports &amp; Certification. If a report should no longer be
@@ -571,7 +581,7 @@ export function UserGuideContent() {
             ],
             [
               "History & simulator",
-              "Score history across formally released assessments, a comparison with the previous release, and a simulator that shows how improving chosen controls or evidence would change the score. The simulator never changes real data.",
+              "Score history across formally released assessments and prior results your administrators entered, a comparison with the previous release, and a simulator that shows how improving chosen controls or evidence would change the score. The simulator never changes real data.",
             ],
             ["Assessors (administrators)", "Platform assessors and their assignments."],
             [

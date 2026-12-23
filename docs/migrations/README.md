@@ -154,3 +154,7 @@ The register forms also no longer send null for required text columns left empty
 ## Spreadsheet import: Primary AI ID and Primary Model ID
 
 Apply `0030_import_primary_ai_and_model.sql` after `0029`. The import template has two more columns, Primary AI ID and Primary Model ID (references from the AI inventory and model register). `import_bati_evaluations(assessment, rows, links)` saves the evaluation rows and adds the control links in one transaction, refusing records from another organisation's registers. Links are only added, never removed.
+
+## Prior results (History)
+
+Apply `0031_prior_results.sql` after `0030`. Table `bati_prior_results` holds BATI results issued before the platform (the workbook's BATI History columns). Members with `assessment.read` can read them; organisation administrators add, edit and delete them. The History page plots them with issued results, marked "entered", and the assessment form suggests the latest one as the prior assessment when no completed platform assessment exists.

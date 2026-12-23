@@ -15,6 +15,8 @@ import { simulateBati, type ProjectedControl } from "@/features/assessments/simu
 import { selectIssuedAssessments } from "@/features/assessments/phase5";
 import type { BatiScoreInput } from "@/features/assessments/scoring";
 import { Panel, Empty } from "./primitives";
+import { mergeHistory } from "@/features/assessments/history";
+import { PriorResultsSection, usePriorResults } from "./prior-results";
 
 type Projection = { selected: boolean; controlScore: number; evidenceScore: number };
 type ProjectionMap = Record<string, Projection>;
@@ -38,11 +40,18 @@ export function Phase5Workspace({ data }: { data: Phase5WorkspaceData }) {
     );
   const latest = history.at(-1),
     previous = history.at(-2);
-  const chartRows = history.map(({ assessment, run }) => ({
-    date: assessment.reference_date ?? assessment.period,
-    reference: assessment.reference,
-    score: Number(run.final_score),
-  }));
+  const prior = usePriorResults(organizationId);
+  // Issued results and entered prior results on one timeline.
+  const chartRows = mergeHistory(
+    history.map(({ assessment, run }) => ({
+      date: String(assessment.reference_date ?? assessment.period ?? ""),
+      reference: assessment.reference ?? "",
+      score: Number(run.final_score),
+    })),
+    prior.rows,
+  );
+  const lastPoint = chartRows.at(-1),
+    previousPoint = chartRows.at(-2);
   const eligible = data.assessments.filter(
     (a: any) => a.lifecycle_status !== "Draft" && a.lifecycle_status !== "Closed",
   );
@@ -162,32 +171,28 @@ export function Phase5Workspace({ data }: { data: Phase5WorkspaceData }) {
             </select>
           </label>
         </div>
-        {!history.length ? (
+        {!chartRows.length ? (
           <Empty
             title="No formally issued assessments"
-            description="Only assessments with a current READY release gate and matching score revision appear here."
+            description="Only assessments with a current READY release gate and matching score revision appear here. Organisation administrators can add results issued before this platform below."
           />
         ) : (
           <>
             <div className="grid gap-4 md:grid-cols-3 mt-5">
               <Metric
-                label="Latest issued score"
-                value={Number(latest!.run.final_score).toFixed(1)}
+                label={`Latest score (${lastPoint!.source.toLowerCase()})`}
+                value={lastPoint!.score.toFixed(1)}
               />
               <Metric
-                label="Previous issued score"
-                value={previous ? Number(previous.run.final_score).toFixed(1) : "—"}
+                label="Previous score"
+                value={previousPoint ? previousPoint.score.toFixed(1) : "—"}
               />
               <Metric
                 label="Observed movement"
                 value={
-                  previous
-                    ? (Number(latest!.run.final_score) - Number(previous.run.final_score) > 0
-                        ? "+"
-                        : "") +
-                      (Number(latest!.run.final_score) - Number(previous.run.final_score)).toFixed(
-                        1,
-                      )
+                  previousPoint
+                    ? (lastPoint!.score - previousPoint.score > 0 ? "+" : "") +
+                      (lastPoint!.score - previousPoint.score).toFixed(1)
                     : "—"
                 }
               />
@@ -202,7 +207,12 @@ export function Phase5Workspace({ data }: { data: Phase5WorkspaceData }) {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="date" />
                   <YAxis domain={[0, 100]} />
-                  <Tooltip formatter={(value) => [Number(value).toFixed(1), "BATI score"]} />
+                  <Tooltip
+                    formatter={(value, _name, item) => [
+                      Number(value).toFixed(1),
+                      `BATI score (${(item?.payload as { source?: string })?.source ?? "Issued"})`,
+                    ]}
+                  />
                   <Line
                     type="monotone"
                     dataKey="score"
@@ -215,8 +225,9 @@ export function Phase5Workspace({ data }: { data: Phase5WorkspaceData }) {
               </ResponsiveContainer>
             </div>
             <p className="text-xs text-muted-foreground">
-              Each point is a formally issued assessment. Drafts, in-progress assessments, stale
-              score runs and invalidated releases are excluded.
+              Each point is a formally issued assessment or a prior result entered by the
+              organisation (marked as entered). Drafts, in-progress assessments, stale score runs
+              and invalidated releases are excluded.
             </p>
             {previous && latest && (
               <div className="grid gap-5 lg:grid-cols-2 mt-6">
@@ -233,6 +244,13 @@ export function Phase5Workspace({ data }: { data: Phase5WorkspaceData }) {
               </div>
             )}
           </>
+        )}
+        {organizationId && (
+          <PriorResultsSection
+            organizationId={organizationId}
+            rows={prior.rows}
+            reload={prior.reload}
+          />
         )}
       </Panel>
       <Panel title="Remediation simulator">

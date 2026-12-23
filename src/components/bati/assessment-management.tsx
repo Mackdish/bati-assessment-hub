@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, Progress, Empty } from "./primitives";
+import { usePriorResults } from "./prior-results";
 import {
   deleteAssessment,
   importEvaluations,
@@ -422,12 +423,21 @@ function AssessmentForm({
     return [...members, ...platform];
   }, [team.data, data.roles, data.profiles, isSuperAdmin]);
   const update = (values: Partial<AssessmentInput>) => setForm((f) => ({ ...f, ...values }));
-  const priorSuggestion = suggestPrior(
-    data.assessments as any[],
-    data.scoreRuns as any[],
-    form.organization_id,
-    assessment?.id,
-  );
+  // The last completed assessment, or else the latest prior result entered in History.
+  const priorEntered = usePriorResults(form.organization_id).rows.at(-1);
+  const priorSuggestion =
+    suggestPrior(
+      data.assessments as any[],
+      data.scoreRuns as any[],
+      form.organization_id,
+      assessment?.id,
+    ) ??
+    (priorEntered
+      ? {
+          reference: priorEntered.assessment_reference,
+          score: Number(priorEntered.bati_score),
+        }
+      : null);
   const setTeam = (key: string, value: string) =>
     setForm((f) => ({ ...f, assessment_team: { ...(f.assessment_team ?? {}), [key]: value } }));
   const setScope = (index: number, patch: Partial<ScopeItem>) =>
