@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GLOSSARY } from "@/features/bati/glossary";
 
 // The BATI user guide. Keep this in step with the product: when a workflow,
 // permission or scoring rule changes, update the matching section here.
@@ -358,6 +359,13 @@ export function UserGuideContent() {
           when it is done and has a button that takes you there. You can hide the checklist with the
           close button.
         </p>
+        <H3>Understand the score terms</H3>
+        <p>
+          On the results page, each score has a small information icon. Select it for a
+          plain-language explanation of that figure, for example what the trust gap or a gate cap
+          means and how it is calculated. The same definitions are in the{" "}
+          <a href="#glossary">glossary</a>.
+        </p>
         <H3>See what happens next</H3>
         <p>
           Every assessment shows its <strong>next step</strong> and who owns it, on the dashboard
@@ -437,7 +445,9 @@ export function UserGuideContent() {
           for vendors; customer, financial and regulatory impact, notification and root cause
           analysis for incidents; finding, severity and root cause for remediation; and document
           link, period, version, tester and test date for evidence. Evidence and remediation records
-          can be linked to a control. These fields are optional.
+          can be linked to a control. These fields are optional and folded away under the section
+          heading; open it to fill them in. It opens by itself for records that already have values
+          there.
         </p>
         <p>
           On <strong>Regulatory mapping</strong>, choose{" "}
@@ -771,12 +781,7 @@ export function UserGuideContent() {
             ["Control", "One requirement in the methodology, scored 0–4. There are 120."],
             ["Service", "One of the ten groups of controls, such as AI Cybersecurity."],
             ["Trust dimension", "One of five themes that services roll up into."],
-            [
-              "CES / EAS / OAS",
-              "Control effectiveness, evidence assurance and operational scores.",
-            ],
-            ["Gate cap", "A ceiling on the final score caused by a critical weakness."],
-            ["Release gate", "The seven conditions that must pass before formal issue."],
+            ...Object.values(GLOSSARY).map((g) => [g.term, g.short]),
             [
               "Snapshot hash",
               "A SHA-256 fingerprint of the result. Sign-offs and reports are tied to it.",

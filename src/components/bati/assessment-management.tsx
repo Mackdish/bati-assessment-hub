@@ -783,9 +783,12 @@ function AssessmentForm({
               &ldquo;Independent assessment&rdquo;)
             </label>
           )}
-          <details className="rounded-md border p-3" open={!assessment}>
+          <details className="rounded-md border p-3">
             <summary className="cursor-pointer text-sm font-medium">
               Assessment governance: type, prior assessment, team and scope checklist
+              <span className="ml-2 font-normal text-muted-foreground">
+                Optional · shown on the reports
+              </span>
             </summary>
             <div className="mt-3 space-y-4">
               <div className="form-two-columns">

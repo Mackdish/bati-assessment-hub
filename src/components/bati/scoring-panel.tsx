@@ -1,4 +1,6 @@
 import { STANDARD_ATTESTATIONS } from "@/features/assessments/governance";
+import { Term } from "./term";
+import type { GlossaryKey } from "@/features/bati/glossary";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -353,20 +355,25 @@ export function AssessmentScoringPanel({
             <span className="rounded-full border px-3 py-1 text-sm">{latest.trust_level}</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <Metric label="Final BATI score" value={latest.final_score} />
-            <Metric label="Trust level" value={latest.trust_level} />
+            <Metric label="Final BATI score" value={latest.final_score} term="final" />
+            <Metric label="Trust level" value={latest.trust_level} term="trustLevel" />
             <Metric
               label="Confidence"
               value={`${latest.confidence}% · ${latest.confidence_level}`}
+              term="confidence"
             />
-            <Metric label="Trust gap (CES − EAS)" value={latest.trust_gap} />
-            <Metric label="Gate cap" value={latest.gate_cap} />
+            <Metric label="Trust gap" value={latest.trust_gap} term="trustGap" />
+            <Metric
+              label="Gate cap"
+              value={Number(latest.gate_cap) >= 100 ? "None (100)" : latest.gate_cap}
+              term="gateCap"
+            />
           </div>
           <div className="grid gap-3 md:grid-cols-4">
-            <Metric label="CES" value={latest.ces} />
-            <Metric label="EAS" value={latest.eas} />
-            <Metric label="OAS" value={latest.oas} />
-            <Metric label="Raw BATI" value={latest.raw_score} />
+            <Metric label="Controls (CES) · 70%" value={latest.ces} term="ces" />
+            <Metric label="Evidence (EAS) · 20%" value={latest.eas} term="eas" />
+            <Metric label="Operations (OAS) · 10%" value={latest.oas} term="oas" />
+            <Metric label="Raw BATI score" value={latest.raw_score} term="raw" />
           </div>
           <div className="grid gap-5 xl:grid-cols-2">
             <div className="rounded-lg border bg-card p-4">
@@ -562,10 +569,20 @@ export function AssessmentScoringPanel({
     </section>
   );
 }
-function Metric({ label, value }: { label: string; value: string | number | null | undefined }) {
+function Metric({
+  label,
+  value,
+  term,
+}: {
+  label: string;
+  value: string | number | null | undefined;
+  term?: GlossaryKey;
+}) {
   return (
     <div className="rounded-lg border bg-card p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">
+        {term ? <Term k={term}>{label}</Term> : label}
+      </p>
       <p className="mt-2 text-xl font-semibold">{value ?? "—"}</p>
     </div>
   );

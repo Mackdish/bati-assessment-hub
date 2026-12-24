@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { assessmentWorkspaceQuery } from "@/features/assessments/queries";
@@ -1135,10 +1135,8 @@ export function OperationalWorkspace({
       </Panel>
       {editing !== null && (
         <Panel title={editing.id ? "Edit record" : `New ${cfg.title.toLowerCase()} record`}>
-          <div className="grid gap-3 md:grid-cols-2">
-            {cfg.fields.map((f, index) => {
-              const previous = cfg.fields[index - 1];
-              const heading = f.group && f.group !== previous?.group ? f.group : null;
+          {(() => {
+            const renderField = (f: Field) => {
               const options: { value: string; label: string }[] = f.options
                 ? f.options.map((o) => ({ value: o, label: o }))
                 : f.source === "controls"
@@ -1148,62 +1146,83 @@ export function OperationalWorkspace({
               if (f.type === "select" && current && !options.some((o) => o.value === current))
                 options.push({ value: current, label: current });
               return (
-                <Fragment key={f.key}>
-                  {heading && (
-                    <h3 className="mt-3 text-sm font-semibold md:col-span-2">
-                      {heading}
-                      <span className="block text-xs font-normal text-muted-foreground">
-                        Optional fields matching the BATI workbook registers.
-                      </span>
-                    </h3>
-                  )}
-                  <label
-                    className={`block text-sm ${f.type === "textarea" ? "md:col-span-2" : ""}`}
-                  >
-                    {f.label}
-                    {f.type === "textarea" ? (
-                      <Textarea
+                <label
+                  key={f.key}
+                  className={`block text-sm ${f.type === "textarea" ? "md:col-span-2" : ""}`}
+                >
+                  {f.label}
+                  {f.required ? <span aria-hidden> *</span> : null}
+                  {f.type === "textarea" ? (
+                    <Textarea
+                      className="mt-1"
+                      value={current}
+                      onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
+                    />
+                  ) : f.type === "select" ? (
+                    <select
+                      className="mt-1 block w-full rounded-md border bg-background p-2"
+                      value={current}
+                      onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
+                    >
+                      <option value="">Select…</option>
+                      {options.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <>
+                      <Input
                         className="mt-1"
+                        type={f.type ?? "text"}
+                        required={f.required}
                         value={current}
+                        list={f.suggestions ? `${section}-${f.key}-options` : undefined}
                         onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
                       />
-                    ) : f.type === "select" ? (
-                      <select
-                        className="mt-1 block w-full rounded-md border bg-background p-2"
-                        value={current}
-                        onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
-                      >
-                        <option value="">Select…</option>
-                        {options.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <>
-                        <Input
-                          className="mt-1"
-                          type={f.type ?? "text"}
-                          required={f.required}
-                          value={current}
-                          list={f.suggestions ? `${section}-${f.key}-options` : undefined}
-                          onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
-                        />
-                        {f.suggestions && (
-                          <datalist id={`${section}-${f.key}-options`}>
-                            {f.suggestions.map((o) => (
-                              <option key={o} value={o} />
-                            ))}
-                          </datalist>
-                        )}
-                      </>
-                    )}
-                  </label>
-                </Fragment>
+                      {f.suggestions && (
+                        <datalist id={`${section}-${f.key}-options`}>
+                          {f.suggestions.map((o) => (
+                            <option key={o} value={o} />
+                          ))}
+                        </datalist>
+                      )}
+                    </>
+                  )}
+                </label>
               );
-            })}
-          </div>
+            };
+            const main = cfg.fields.filter((f) => !f.group);
+            const groups = [...new Set(cfg.fields.map((f) => f.group).filter(Boolean))] as string[];
+            return (
+              <>
+                <div className="grid gap-3 md:grid-cols-2">{main.map(renderField)}</div>
+                {groups.map((group) => {
+                  const fields = cfg.fields.filter((f) => f.group === group);
+                  const filled = fields.filter((f) => (form[f.key] ?? "") !== "").length;
+                  return (
+                    <details
+                      key={`${group}-${editing?.id ?? "new"}`}
+                      className="mt-4 rounded-md border p-3"
+                      open={filled > 0}
+                    >
+                      <summary className="cursor-pointer text-sm font-semibold">
+                        {group}
+                        <span className="ml-2 font-normal text-muted-foreground">
+                          Optional · {fields.length} fields
+                          {filled ? ` · ${filled} filled in` : ""}
+                        </span>
+                      </summary>
+                      <div className="mt-3 grid gap-3 md:grid-cols-2">
+                        {fields.map(renderField)}
+                      </div>
+                    </details>
+                  );
+                })}
+              </>
+            );
+          })()}
           {section === "evidence" && (
             <label className="mt-4 block text-sm">
               Evidence file (private bucket)
