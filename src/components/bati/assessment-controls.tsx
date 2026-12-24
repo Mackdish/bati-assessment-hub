@@ -1,4 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  CONTROL_VIEWS,
+  inView,
+  nextUnresolved,
+  shortcutFor,
+  type ControlView,
+} from "@/features/assessments/scoring-flow";
 import { NextStepBanner } from "./next-step-banner";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,6 +20,7 @@ import {
   CheckCircle2,
   Clock,
   ShieldAlert,
+  SkipForward,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,17 +60,39 @@ export function AssessmentControls({
   );
   const evaluations = data.evaluations.filter((e) => e.assessment_id === assessment.id);
   const progress = completion(controls, evaluations);
-  const [selected, setSelected] = useState(controls[0]?.id ?? ""),
+  // Open on the first control still to score.
+  const [selected, setSelected] = useState(
+      () => nextUnresolved(controls, evaluations) ?? controls[0]?.id ?? "",
+    ),
     [service, setService] = useState(""),
     [search, setSearch] = useState(""),
-    [outstanding, setOutstanding] = useState(false);
+    [view, setView] = useState<ControlView>("all");
+  const evidenced = new Set(
+    data.evidenceRecords
+      .filter((r: any) => r.assessment_id === assessment.id && r.control_id)
+      .map((r: any) => r.control_id as string),
+  );
   const filtered = controls.filter(
     (c) =>
       (!service || c.service_id === service) &&
       (!search ||
         `${c.control_id} ${c.requirement}`.toLowerCase().includes(search.toLowerCase())) &&
-      (!outstanding || !isResolved(evaluations.find((e) => e.control_id === c.id))),
+      inView(
+        view,
+        c,
+        evaluations.find((e) => e.control_id === c.id),
+        evidenced,
+      ),
   );
+  // Moves to a control, clearing the filters if they hide it.
+  const goTo = (id: string) => {
+    if (!filtered.some((c) => c.id === id)) {
+      setService("");
+      setSearch("");
+      setView("all");
+    }
+    setSelected(id);
+  };
   const control = controls.find((c) => c.id === selected);
   const ownRoles = data.roles.filter((r) => r.user_id === data.userId).map((r) => r.role);
   // Any assigned assessor can score: a Backspace assessor or, for self-assessments,
@@ -217,8 +247,8 @@ export function AssessmentControls({
       <div className="mb-6">
         <Progress value={progress.percent} />
       </div>
-      <details className="assessment-service-progress">
-        <summary>Service completion</summary>
+      <details className="assessment-service-progress" open>
+        <summary>Service completion · select a service to show only its controls</summary>
         <div className="service-progress-grid">
           {services.map((s) => {
             const p = completion(
@@ -226,7 +256,14 @@ export function AssessmentControls({
               evaluations,
             );
             return (
-              <div key={s.id}>
+              <button
+                type="button"
+                key={s.id}
+                title={s.name}
+                aria-pressed={service === s.id}
+                className={`rounded-md p-2 text-left hover:bg-secondary ${service === s.id ? "ring-2 ring-primary" : ""}`}
+                onClick={() => setService(service === s.id ? "" : s.id)}
+              >
                 <div className="flex justify-between gap-2 mb-2">
                   <strong>{s.code}</strong>
                   <span>
@@ -234,7 +271,7 @@ export function AssessmentControls({
                   </span>
                 </div>
                 <Progress value={p.percent} />
-              </div>
+              </button>
             );
           })}
         </div>
@@ -259,13 +296,15 @@ export function AssessmentControls({
             ))}
           </select>
         </label>
-        <label className="check-field">
-          <input
-            type="checkbox"
-            checked={outstanding}
-            onChange={(e) => setOutstanding(e.target.checked)}
-          />
-          Outstanding only
+        <label className="field">
+          Show
+          <select value={view} onChange={(e) => setView(e.target.value as ControlView)}>
+            {CONTROL_VIEWS.map((v) => (
+              <option key={v.value} value={v.value}>
+                {v.label}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
       {control ? (
@@ -276,6 +315,8 @@ export function AssessmentControls({
           control={control}
           filtered={filtered}
           select={setSelected}
+          goTo={goTo}
+          nextUnscoredId={nextUnresolved(controls, evaluations, control.id)}
           editable={editable}
         />
       ) : (
@@ -308,6 +349,8 @@ function ControlSession({
   control,
   filtered,
   select,
+  goTo,
+  nextUnscoredId,
   editable,
 }: {
   data: WorkspaceData;
@@ -315,6 +358,8 @@ function ControlSession({
   control: Control;
   filtered: Control[];
   select: (id: string) => void;
+  goTo: (id: string) => void;
+  nextUnscoredId: string | null;
   editable: boolean;
 }) {
   const evaluation = data.evaluations.find(
@@ -335,6 +380,43 @@ function ControlSession({
   async function choose(id: string) {
     if (await flush()) select(id);
   }
+  async function nextUnscored() {
+    if (nextUnscoredId && (await flush())) goTo(nextUnscoredId);
+  }
+  // Keyboard scoring: 0–4 score, X not applicable, arrows move, U next unscored, Ctrl/⌘+S save.
+  const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyHandler.current = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || blocker.status === "blocked") return;
+    const target = e.target as HTMLElement | null;
+    const action = shortcutFor({
+      key: e.key,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      altKey: e.altKey,
+      targetTag: target?.tagName ?? "",
+      targetEditable: !!target?.isContentEditable,
+    });
+    if (!action) return;
+    if (action.type === "score" || action.type === "not-applicable" || action.type === "save") {
+      if (!editable) return;
+      e.preventDefault();
+      if (action.type === "score") update({ applicability: "Yes", score: action.score });
+      else if (action.type === "not-applicable") update({ applicability: "No", score: null });
+      else void flush();
+      return;
+    }
+    e.preventDefault();
+    if (action.type === "next-unscored") void nextUnscored();
+    else {
+      const c = filtered[index + (action.type === "next" ? 1 : -1)];
+      if (c) void choose(c.id);
+    }
+  };
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => keyHandler.current(e);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
   const service = data.services.find((s) => s.id === control.service_id);
   const linkRecord = useServerFn(linkAssessmentControlRegisterRecord);
   const queryClient = useQueryClient();
@@ -699,6 +781,18 @@ function ControlSession({
                     : `Revision ${draft.expected_revision}`}
                 </span>
                 <div className="flex gap-2">
+                  {nextUnscoredId && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      title="Next unscored control (U)"
+                      onClick={() => void nextUnscored()}
+                    >
+                      Next unscored
+                      <SkipForward />
+                    </Button>
+                  )}
                   {editable && (
                     <Button
                       type="submit"
@@ -739,6 +833,13 @@ function ControlSession({
                 </div>
               </div>
             </form>
+            {editable && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                Keyboard: <kbd>0</kbd>–<kbd>4</kbd> score · <kbd>X</kbd> not applicable ·{" "}
+                <kbd>←</kbd> <kbd>→</kbd> previous / next · <kbd>U</kbd> next unscored ·{" "}
+                <kbd>Ctrl</kbd>+<kbd>S</kbd> save. Changes save automatically.
+              </p>
+            )}
           </div>
         </Panel>
       </div>

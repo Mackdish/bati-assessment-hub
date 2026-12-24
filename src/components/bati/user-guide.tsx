@@ -359,6 +359,18 @@ export function UserGuideContent() {
           when it is done and has a button that takes you there. You can hide the checklist with the
           close button.
         </p>
+        <H3>Score controls quickly</H3>
+        <p>
+          The controls page opens on the first control still to score. Use{" "}
+          <strong>Next unscored</strong> (or press <kbd>U</kbd>) to jump to the next one. While you
+          are not typing in a field, press <kbd>0</kbd>–<kbd>4</kbd> to score the control,{" "}
+          <kbd>X</kbd> to mark it not applicable, <kbd>←</kbd> and <kbd>→</kbd> to move between
+          controls, and <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>⌘</kbd>+<kbd>S</kbd> on a Mac) to save
+          now; changes also save automatically. The <strong>Show</strong> filter lists outstanding
+          controls, applicable controls missing evidence, critical controls, or controls with high
+          or critical findings, and selecting a service under Service completion shows only its
+          controls.
+        </p>
         <H3>Understand the score terms</H3>
         <p>
           On the results page, each score has a small information icon. Select it for a
