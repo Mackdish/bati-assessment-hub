@@ -45,3 +45,33 @@ export const updateOrganisationRaci = createServerFn({ method: "POST" })
     if (result.error) throw new Error(result.error.message);
     return { success: true };
   });
+
+/** Counts behind the organisation setup checklist, read under the caller's row-level security. */
+export const getSetupChecklist = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ organization_id: z.uuid() }))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase as any;
+    const org = data.organization_id;
+    const count = async (table: string, filter: (q: any) => any = (q) => q) => {
+      const r = await filter(
+        db.from(table).select("id", { count: "exact", head: true }).eq("organization_id", org),
+      );
+      return r.error ? 0 : (r.count ?? 0);
+    };
+    const [profile, members, invitations, regulations, aiSystems, reports] = await Promise.all([
+      db.from("organizations").select("legal_name,country").eq("id", org).maybeSingle(),
+      count("organization_members"),
+      count("user_invitations"),
+      count("regulatory_mappings"),
+      count("ai_systems"),
+      count("bati_issued_reports"),
+    ]);
+    return {
+      profileComplete: !!profile.data?.legal_name?.trim(),
+      teamInvited: members > 1 || invitations > 0,
+      regulationsLoaded: regulations > 0,
+      aiSystemsAdded: aiSystems > 0,
+      reportsIssued: reports > 0,
+    };
+  });

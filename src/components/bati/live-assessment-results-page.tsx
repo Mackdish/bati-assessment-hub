@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { NextStepBanner } from "./next-step-banner";
 import { assessmentWorkspaceQuery } from "@/features/assessments/queries";
 import type { DashboardRole } from "@/features/bati/model";
 import { AppLayout } from "./layout";
@@ -30,6 +31,7 @@ export function LiveAssessmentResultsPage({ role, id }: { role: DashboardRole; i
           </p>
         </div>
       </div>
+      <NextStepBanner data={data} assessmentId={assessment.id} role={role} hideAction="results" />
       <AssessmentScoringPanel data={data} assessment={assessment} role={role} canEdit={false} />
       <div className="mt-6">
         <ServiceReadinessHeatmap data={data} assessment={assessment as any} />

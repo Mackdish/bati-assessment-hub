@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NextStepBanner } from "./next-step-banner";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useBlocker } from "@tanstack/react-router";
@@ -149,6 +150,14 @@ export function AssessmentControls({
         <span className="badge">{editable ? "Assessment input" : "Read only"}</span>
       </div>
       {(demo || assessment.is_demo) && <DemoBanner />}
+      {!demo && (
+        <NextStepBanner
+          data={data}
+          assessmentId={assessment.id}
+          role={role}
+          hideAction="controls"
+        />
+      )}
       <AssessmentScoringPanel
         key={assessment.id}
         data={data}

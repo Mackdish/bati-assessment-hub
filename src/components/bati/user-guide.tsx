@@ -349,6 +349,23 @@ export function UserGuideContent() {
           must always keep at least one administrator: hand over administrator access before
           removing or demoting yourself.
         </p>
+        <H3>Follow the setup checklist</H3>
+        <p>
+          When you sign in as an organisation administrator, the dashboard shows a{" "}
+          <strong>Get started</strong> checklist: complete your client profile, invite your team,
+          load the regulatory library, register your AI systems, create an assessment, score the
+          controls, collect the four sign-offs and issue your reports. Each step ticks itself off
+          when it is done and has a button that takes you there. You can hide the checklist with the
+          close button.
+        </p>
+        <H3>See what happens next</H3>
+        <p>
+          Every assessment shows its <strong>next step</strong> and who owns it, on the dashboard
+          and at the top of its controls and results pages: for example &quot;42 controls left to
+          score: Jane (lead assessor)&quot;, &quot;Fix before sign-off: Evidence coverage ≥
+          75%&quot;, &quot;Waiting for the management attestation sign-off&quot; or &quot;Your board
+          or committee sign-off is needed&quot;. The button beside it opens the right page.
+        </p>
         <H3>Complete your client profile</H3>
         <p>
           On <strong>Organisations</strong>, fill in the <strong>Client profile</strong>: legal and

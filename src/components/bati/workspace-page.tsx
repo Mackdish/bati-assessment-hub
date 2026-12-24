@@ -17,6 +17,7 @@ import { AssessorManagement } from "./assessor-management";
 import { Phase5Workspace } from "./phase5-workspace";
 import { AccountSettings } from "./account-settings";
 import { ClientAssessments } from "./client-assessments";
+import { SetupChecklist } from "./setup-checklist";
 import { OrganisationProfilePanel } from "./organisation-profile";
 import { OrganisationRaciPanel } from "./organisation-raci";
 
@@ -98,6 +99,11 @@ export function WorkspacePage({
         />
       ) : section === "dashboard" ? (
         <>
+          {!demo && assessmentData && (
+            <div className="mb-6">
+              <SetupChecklist data={assessmentData} role={role} />
+            </div>
+          )}
           {!demo && role === "client" && assessmentData && (
             <div className="mb-6">
               <ClientAssessments data={assessmentData} role={role} />

@@ -1,5 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, PenLine } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { NextStepLine, nextStepFromData } from "./next-step-banner";
 import { Button } from "@/components/ui/button";
 import type { DashboardRole } from "@/features/bati/model";
 import type { WorkspaceData } from "@/features/assessments/queries";
@@ -79,12 +82,21 @@ export function summariseAssessments(data: WorkspaceData): ClientAssessmentSumma
 /** Institution dashboard: each assessment with one-click access to its results. */
 export function ClientAssessments({ data, role }: { data: WorkspaceData; role: DashboardRole }) {
   const items = summariseAssessments(data);
+  const issued = useQuery({
+    queryKey: ["bati", "issued-report-assessments"],
+    queryFn: async () => {
+      const r = await (supabase as any)
+        .from("bati_issued_reports")
+        .select("assessment_id")
+        .is("revoked_at", null)
+        .limit(1000);
+      return new Set<string>((r.data ?? []).map((x: any) => x.assessment_id));
+    },
+    staleTime: 30000,
+  });
   if (!items.length) return null;
   return (
-    <Panel
-      title="Your assessments"
-      subtitle="Open an assessment's results to review the score, sign off and download reports."
-    >
+    <Panel title="Your assessments" subtitle="Each assessment shows its next step and who owns it.">
       <ul className="divide-y">
         {items.map((item) => (
           <li
@@ -99,12 +111,10 @@ export function ClientAssessments({ data, role }: { data: WorkspaceData; role: D
               <p className="text-sm text-muted-foreground">
                 {item.organization} · {item.period}
               </p>
-              <p
-                className={`mt-1 flex items-center gap-1.5 text-sm ${item.signOffNeeded ? "font-medium text-primary" : "text-muted-foreground"}`}
-              >
-                {item.signOffNeeded && <PenLine size={14} aria-hidden />}
-                {item.stageText}
-              </p>
+              {(() => {
+                const step = nextStepFromData(data, item.id, issued.data?.has(item.id) ?? false);
+                return step ? <NextStepLine step={step} /> : null;
+              })()}
             </div>
             <div className="w-36">
               {item.score != null ? (
