@@ -359,6 +359,23 @@ export function UserGuideContent() {
           when it is done and has a button that takes you there. You can hide the checklist with the
           close button.
         </p>
+        <H3>Enter scores in the table</H3>
+        <p>
+          The controls page opens with <strong>a table</strong> laid out like the BATI
+          workbook&apos;s Assessment Input Form: one row per control, grouped by service, with
+          Applicable, Score (0–4), Evidence ID, Test result, Finding severity, Owner, Due date,
+          Primary AI ID, Primary Model ID and Assessor notes. Each row saves on its own a moment
+          after you change it; the line above the table says when everything is saved, and a row
+          that could not be saved turns red. Tab moves across a row and Enter moves down a column.
+          The score cell unlocks once a control is marked applicable, and marking a control not
+          applicable clears its score.
+        </p>
+        <p>
+          Tick rows (or the box in the header to select every row shown) to set applicability, owner
+          or due date, or link one evidence record, for all of them at once. Choose{" "}
+          <strong>One control at a time</strong> for the detailed form with the full requirement,
+          minimum evidence and register links; the page remembers your choice.
+        </p>
         <H3>Score controls quickly</H3>
         <p>
           The controls page opens on the first control still to score. Use{" "}

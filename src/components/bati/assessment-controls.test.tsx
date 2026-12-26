@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   RouterProvider,
@@ -24,7 +24,8 @@ vi.mock("./next-step-banner", () => ({ NextStepBanner: () => null }));
 
 import { AssessmentControls } from "./assessment-controls";
 
-function setup() {
+function setup(layout: "table" | "form" = "form") {
+  localStorage.setItem("bati-controls-layout", layout);
   const base = demoWorkspaceForRole("admin") as any;
   const assessment = {
     ...base.assessments[0],
@@ -82,6 +83,13 @@ function setup() {
   return { ordered };
 }
 
+/** Direct lookup by accessible label; Testing Library's label search is slow on a 120-row table. */
+const cell = (label: string) => {
+  const el = document.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+  if (!el) throw new Error(`No element labelled ${label}`);
+  return el;
+};
+
 const heading = () => document.querySelector(".panel-header h2, .panel-header h3")?.textContent;
 
 describe("controls page scoring flow", () => {
@@ -129,5 +137,61 @@ describe("controls page scoring flow", () => {
     await waitFor(() => expect(screen.getByText(/Keyboard:/)).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText("Show"), { target: { value: "outstanding" } });
     expect(screen.getByText(`${ordered.length - 2} controls`)).toBeInTheDocument();
+  });
+
+  it("scores controls in the table, row by row", { timeout: 15000 }, async () => {
+    saved.length = 0;
+    const { ordered } = setup("table");
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: /Control input table/i })).toBeInTheDocument(),
+    );
+    const third = ordered[2];
+    const score = cell(`${third} score`) as HTMLSelectElement;
+    // Not decided yet: the score cell is locked until the control is applicable.
+    expect(score.disabled).toBe(true);
+    fireEvent.change(cell(`${third} applicable`), { target: { value: "Yes" } });
+    fireEvent.change(cell(`${third} score`), { target: { value: "2" } });
+    fireEvent.change(cell(`${third} owner`), { target: { value: "Risk team" } });
+    await waitFor(
+      () =>
+        expect(saved.at(-1)).toMatchObject({
+          control_id: expect.any(String),
+          applicability: "Yes",
+          score: 2,
+          control_owner: "Risk team",
+        }),
+      { timeout: 3000 },
+    );
+    await waitFor(() => expect(screen.getByText("All changes saved")).toBeInTheDocument());
+
+    // Marking a control not applicable clears its score.
+    fireEvent.change(cell(`${third} applicable`), { target: { value: "No" } });
+    expect((cell(`${third} score`) as HTMLSelectElement).value).toBe("");
+
+    // Enter moves to the same column in the next row.
+    const owner = cell(`${third} owner`);
+    owner.focus();
+    fireEvent.keyDown(owner, { key: "Enter" });
+    expect(document.activeElement).toBe(cell(`${ordered[3]} owner`));
+  });
+
+  it("applies a bulk owner to the selected rows", { timeout: 15000 }, async () => {
+    saved.length = 0;
+    const { ordered } = setup("table");
+    await waitFor(() => expect(cell(`Select ${ordered[4]}`)).toBeInTheDocument());
+    fireEvent.click(cell(`Select ${ordered[4]}`));
+    fireEvent.click(cell(`Select ${ordered[5]}`));
+    const bar = screen.getByRole("region", { name: "Bulk actions" });
+    expect(bar).toHaveTextContent("2 selected");
+    const ownerInput = bar.querySelector("input") as HTMLInputElement;
+    fireEvent.change(ownerInput, { target: { value: "Compliance" } });
+    fireEvent.click(within(bar).getAllByRole("button", { name: "Set" })[0]!);
+    expect((cell(`${ordered[4]} owner`) as HTMLInputElement).value).toBe("Compliance");
+    expect((cell(`${ordered[5]} owner`) as HTMLInputElement).value).toBe("Compliance");
+    expect((cell(`${ordered[6]} owner`) as HTMLInputElement).value).toBe("");
+    await waitFor(
+      () => expect(saved.filter((r) => r.control_owner === "Compliance")).toHaveLength(2),
+      { timeout: 3000 },
+    );
   });
 });

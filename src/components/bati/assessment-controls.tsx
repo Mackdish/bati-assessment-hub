@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ControlGrid } from "./control-grid";
 import {
   CONTROL_VIEWS,
   inView,
@@ -65,7 +66,23 @@ export function AssessmentControls({
     ),
     [service, setService] = useState(""),
     [search, setSearch] = useState(""),
-    [view, setView] = useState<ControlView>("all");
+    [view, setView] = useState<ControlView>("all"),
+    [layout, setLayout] = useState<"table" | "form">("table");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("bati-controls-layout") === "form") setLayout("form");
+    } catch {
+      /* storage unavailable: use the table */
+    }
+  }, []);
+  const chooseLayout = (next: "table" | "form") => {
+    setLayout(next);
+    try {
+      localStorage.setItem("bati-controls-layout", next);
+    } catch {
+      /* storage unavailable */
+    }
+  };
   const evidenced = new Set(
     data.evidenceRecords
       .filter((r: any) => r.assessment_id === assessment.id && r.control_id)
@@ -305,7 +322,34 @@ export function AssessmentControls({
           </select>
         </label>
       </div>
-      {control ? (
+      <div className="mb-3 flex items-center gap-2" role="group" aria-label="Layout">
+        <span className="text-sm text-muted-foreground">Enter scores in</span>
+        <Button
+          size="sm"
+          variant={layout === "table" ? "default" : "outline"}
+          aria-pressed={layout === "table"}
+          onClick={() => chooseLayout("table")}
+        >
+          A table
+        </Button>
+        <Button
+          size="sm"
+          variant={layout === "form" ? "default" : "outline"}
+          aria-pressed={layout === "form"}
+          onClick={() => chooseLayout("form")}
+        >
+          One control at a time
+        </Button>
+      </div>
+      {layout === "table" && controls.length ? (
+        <ControlGrid
+          data={data}
+          assessment={assessment}
+          controls={filtered}
+          services={services as any}
+          editable={editable}
+        />
+      ) : control ? (
         <ControlSession
           key={control.id}
           data={data}

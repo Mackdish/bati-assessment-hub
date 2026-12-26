@@ -2599,3 +2599,59 @@ kbd {
   text-align: center;
   color: var(--foreground);
 }
+
+/* Control input table (workbook Assessment Input Form). */
+.control-grid th,
+.control-grid td {
+  border-bottom: 1px solid var(--border);
+  padding: 4px 6px;
+  vertical-align: middle;
+}
+.control-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--secondary);
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.control-grid select,
+.control-grid input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 70px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  padding: 3px 4px;
+  color: var(--foreground);
+}
+.control-grid select:hover:not(:disabled),
+.control-grid input:hover:not(:disabled) {
+  border-color: var(--border);
+}
+.control-grid select:focus,
+.control-grid input:focus {
+  border-color: var(--primary);
+  outline: 2px solid color-mix(in oklch, var(--primary) 30%, transparent);
+  background: var(--card);
+}
+.control-grid select:disabled,
+.control-grid input:disabled {
+  color: var(--muted-foreground);
+  opacity: 0.8;
+}
+.control-grid-group td {
+  background: var(--card);
+  padding-top: 10px;
+}
+.control-grid-missing {
+  border-color: var(--warning) !important;
+}
+.control-grid-selected {
+  background: color-mix(in oklch, var(--primary) 7%, transparent);
+}
+.control-grid-error {
+  background: color-mix(in oklch, var(--destructive) 9%, transparent);
+}
