@@ -99,10 +99,11 @@ describe("controls page scoring flow", () => {
     await waitFor(() => expect(screen.getByText(/Keyboard:/)).toBeInTheDocument());
     expect(heading()).toBe(ordered[2]);
 
-    await act(async () => {
+    // The keyboard listener is attached after the first paint; retry until it is.
+    await waitFor(() => {
       fireEvent.keyDown(window, { key: "3" });
+      expect((screen.getByLabelText("Control score") as HTMLSelectElement).value).toBe("3");
     });
-    expect((screen.getByLabelText("Control score") as HTMLSelectElement).value).toBe("3");
     expect((screen.getByLabelText("Applicability") as HTMLSelectElement).value).toBe("Yes");
 
     // Next unscored saves the current control first, then moves on.
