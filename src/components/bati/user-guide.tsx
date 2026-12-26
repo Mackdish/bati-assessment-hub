@@ -473,6 +473,13 @@ export function UserGuideContent() {
           affect assessments that are already completed.
         </p>
         <p>
+          In every register list you can change a record&apos;s owner, status, risk and due date
+          directly in the table; each change saves as soon as you make it. To add records quickly,
+          type a title in the first row of the list and press Enter: the next reference (for example
+          REM-005) is used unless you type your own. Use <strong>Edit</strong> for the remaining
+          fields. Statuses, risk tiers and priorities use the BATI workbook&apos;s lists.
+        </p>
+        <p>
           Each register form also has a <strong>BATI workbook register details</strong> section with
           the remaining columns of the workbook&apos;s registers, for example purpose, decision
           impact, data sensitivity and autonomy for AI systems; developer, validation owner,

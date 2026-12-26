@@ -2655,3 +2655,20 @@ kbd {
 .control-grid-error {
   background: color-mix(in oklch, var(--destructive) 9%, transparent);
 }
+.register-cell {
+  width: 100%;
+  min-width: 90px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  padding: 3px 4px;
+  color: var(--foreground);
+}
+.register-cell:hover:not(:disabled) {
+  border-color: var(--border);
+}
+.register-cell:focus {
+  border-color: var(--primary);
+  outline: 2px solid color-mix(in oklch, var(--primary) 30%, transparent);
+  background: var(--card);
+}

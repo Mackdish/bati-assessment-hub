@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { nextReference } from "@/features/governance/references";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { assessmentWorkspaceQuery } from "@/features/assessments/queries";
@@ -37,6 +38,16 @@ const EVIDENCE_STATUSES = ["Requested", "Received", "Validated", "Rejected", "Ex
 const AI_STATUSES = ["Proposed", "Development", "Testing", "Approved", "Production", "Retired"];
 const VENDOR_STATUSES = ["Proposed", "Due Diligence", "Approved", "Restricted", "Exited"];
 const REMEDIATION_STATUSES = ["Open", "In Progress", "Blocked", "Pending Validation", "Closed"];
+/** Reference series per register, used to suggest the next ID. */
+const REFERENCE_PREFIX: Record<string, string> = {
+  evidence: "EV",
+  "ai-inventory": "AI",
+  "model-register": "MOD",
+  vendors: "VEN",
+  incidents: "INC",
+  remediation: "REM",
+  regulations: "RM",
+};
 const RISK_TIERS = [
   "Not assessed",
   "Tier 1 - Low",
@@ -575,6 +586,81 @@ export function OperationalWorkspace({
     setFile(null);
     setMessage("");
   };
+  // Inline edits in the list: one field at a time, saved straight away.
+  const [cellBusy, setCellBusy] = useState<string | null>(null);
+  const saveCell = async (row: any, key: string, value: string) => {
+    if ((row[key] ?? "") === value) return;
+    setCellBusy(`${row.id}:${key}`);
+    setError("");
+    setMessage("");
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Your session has expired. Sign in again.");
+      const optional = key === "due_date" || key === "risk_level";
+      const result = await supabase
+        .from(cfg.table as any)
+        .update({ [key]: value === "" && optional ? null : value, updated_by: u.user.id })
+        .eq("id", row.id)
+        .eq("organization_id", orgId);
+      if (result.error)
+        throw new Error(
+          section === "incidents" && key === "risk_level" && value === "Critical"
+            ? "A critical open incident needs a containment deadline: open Edit to add it."
+            : result.error.message,
+        );
+      setRows((list) => list.map((r) => (r.id === row.id ? { ...r, [key]: value } : r)));
+      if (
+        ["evidence", "incidents", "remediation", "model-register", "ai-inventory"].includes(section)
+      )
+        void queryClient.invalidateQueries({ queryKey: assessmentWorkspaceQuery.queryKey });
+    } catch (e: any) {
+      setError(`${row.reference}: ${e.message ?? "the change was not saved"}`);
+    } finally {
+      setCellBusy(null);
+    }
+  };
+  // Quick add: a reference and a title create the record; the rest is filled in later.
+  const [quick, setQuick] = useState({ reference: "", title: "" });
+  const suggestedReference = nextReference(
+    REFERENCE_PREFIX[section] ?? "REC",
+    rows.map((r) => r.reference),
+  );
+  const quickAdd = async () => {
+    const reference = (quick.reference || suggestedReference).trim();
+    const title = quick.title.trim();
+    if (!title) return setError("Enter a title for the new record.");
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Your session has expired. Sign in again.");
+      const defaults = emptyForm(cfg.fields);
+      const payload: any = {
+        reference,
+        title,
+        organization_id: orgId,
+        created_by: u.user.id,
+        updated_by: u.user.id,
+      };
+      for (const k of ["status", "risk_level"]) if (defaults[k]) payload[k] = defaults[k];
+      const result = await supabase.from(cfg.table as any).insert(payload);
+      if (result.error)
+        throw new Error(
+          result.error.code === "23505"
+            ? `${reference} already exists. Choose another reference.`
+            : result.error.message,
+        );
+      setQuick({ reference: "", title: "" });
+      setMessage(`${reference} added. Use Edit to fill in the remaining fields.`);
+      await load();
+    } catch (e: any) {
+      setError(e.message ?? "Unable to add the record");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const canQuickAdd = !!orgId && section !== "reports";
   const editRecord = (row: any) => {
     setEditing(row);
     const keys =
@@ -1094,7 +1180,7 @@ export function OperationalWorkspace({
         <IncidentControlMapper />
       )}
       <Panel title={cfg.title} subtitle={`${filtered.length} of ${rows.length} records`}>
-        {filtered.length ? (
+        {filtered.length || canQuickAdd ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -1115,14 +1201,92 @@ export function OperationalWorkspace({
                 </tr>
               </thead>
               <tbody>
+                {canQuickAdd && (
+                  <tr className="border-b bg-secondary/40">
+                    <td className="p-2">
+                      <input
+                        aria-label="New record reference"
+                        className="w-28 rounded border bg-background px-2 py-1"
+                        placeholder={suggestedReference}
+                        value={quick.reference}
+                        onChange={(e) => setQuick((q) => ({ ...q, reference: e.target.value }))}
+                      />
+                    </td>
+                    <td className="p-2" colSpan={2}>
+                      <input
+                        aria-label="New record title"
+                        className="w-full rounded border bg-background px-2 py-1"
+                        placeholder={`Quick add: type a title and press Enter`}
+                        value={quick.title}
+                        onChange={(e) => setQuick((q) => ({ ...q, title: e.target.value }))}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void quickAdd();
+                          }
+                        }}
+                      />
+                    </td>
+                    <td className="p-2" colSpan={cfg.risk ? 4 : 3}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => void quickAdd()}
+                      >
+                        <Plus className="mr-1 h-4 w-4" />
+                        Add
+                      </Button>
+                    </td>
+                  </tr>
+                )}
                 {filtered.map((r) => (
                   <tr className="border-b" key={r.id}>
                     <td className="p-3 font-medium">{r.reference}</td>
                     <td className="p-3">{r.title}</td>
-                    <td className="p-3">{r.owner || "—"}</td>
-                    <td className="p-3">{r.status}</td>
-                    {cfg.risk && <td className="p-3">{r.risk_level || "—"}</td>}
-                    <td className="p-3">{r.due_date || "—"}</td>
+                    <td className="p-2">
+                      <input
+                        aria-label={`${r.reference} owner`}
+                        className="register-cell"
+                        defaultValue={r.owner ?? ""}
+                        maxLength={200}
+                        disabled={cellBusy === `${r.id}:owner`}
+                        onBlur={(e) => void saveCell(r, "owner", e.target.value.trim())}
+                        onKeyDown={(e) =>
+                          e.key === "Enter" && (e.target as HTMLInputElement).blur()
+                        }
+                      />
+                    </td>
+                    <td className="p-2">
+                      <InlineSelect
+                        label={`${r.reference} status`}
+                        value={r.status ?? ""}
+                        field={cfg.fields.find((f) => f.key === "status")}
+                        busy={cellBusy === `${r.id}:status`}
+                        save={(v) => void saveCell(r, "status", v)}
+                      />
+                    </td>
+                    {cfg.risk && (
+                      <td className="p-2">
+                        <InlineSelect
+                          label={`${r.reference} risk`}
+                          value={r.risk_level ?? ""}
+                          field={cfg.fields.find((f) => f.key === "risk_level")}
+                          busy={cellBusy === `${r.id}:risk_level`}
+                          save={(v) => void saveCell(r, "risk_level", v)}
+                        />
+                      </td>
+                    )}
+                    <td className="p-2">
+                      <input
+                        type="date"
+                        aria-label={`${r.reference} due date`}
+                        className="register-cell"
+                        defaultValue={r.due_date ?? ""}
+                        disabled={cellBusy === `${r.id}:due_date`}
+                        onBlur={(e) => void saveCell(r, "due_date", e.target.value)}
+                      />
+                    </td>
                     <td className="p-3 flex gap-1">
                       <Button size="sm" variant="outline" onClick={() => editRecord(r)}>
                         Edit
@@ -1312,5 +1476,39 @@ function FormActions({
         Cancel
       </Button>
     </div>
+  );
+}
+
+/** A status or risk dropdown in the register list, saved as soon as it changes. */
+function InlineSelect({
+  label,
+  value,
+  field,
+  busy,
+  save,
+}: {
+  label: string;
+  value: string;
+  field: Field | undefined;
+  busy: boolean;
+  save: (value: string) => void;
+}) {
+  const options = field?.options ?? [];
+  const all = value && !options.includes(value) ? [...options, value] : options;
+  return (
+    <select
+      aria-label={label}
+      className="register-cell"
+      value={value}
+      disabled={busy}
+      onChange={(e) => save(e.target.value)}
+    >
+      {!value && <option value="">–</option>}
+      {all.map((o) => (
+        <option key={o} value={o}>
+          {field?.optionLabels?.[o] ?? o}
+        </option>
+      ))}
+    </select>
   );
 }
