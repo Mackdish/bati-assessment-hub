@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { EVIDENCE_SCALE } from "@/features/assessments/scales";
 import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -151,9 +152,9 @@ export function QuickEvidenceDialog({
               Evidence score (0–4)
               <select value={form.evidence_score} onChange={set("evidence_score")}>
                 <option value="">Not scored yet</option>
-                {[0, 1, 2, 3, 4].map((v) => (
-                  <option key={v} value={v}>
-                    {v}
+                {EVIDENCE_SCALE.map((v) => (
+                  <option key={v.score} value={v.score}>
+                    {v.score} · {v.label}
                   </option>
                 ))}
               </select>

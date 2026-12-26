@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { CONTROL_SCALE } from "@/features/assessments/scales";
+import { ControlQuestionnaire } from "./control-questionnaire";
 import { QuickEvidenceDialog } from "./quick-evidence";
 import { ControlGrid } from "./control-grid";
 import {
@@ -68,15 +70,16 @@ export function AssessmentControls({
     [service, setService] = useState(""),
     [search, setSearch] = useState(""),
     [view, setView] = useState<ControlView>("all"),
-    [layout, setLayout] = useState<"table" | "form">("table");
+    [layout, setLayout] = useState<"table" | "form" | "guided">("table");
   useEffect(() => {
     try {
-      if (localStorage.getItem("bati-controls-layout") === "form") setLayout("form");
+      const saved = localStorage.getItem("bati-controls-layout");
+      if (saved === "form" || saved === "guided") setLayout(saved);
     } catch {
       /* storage unavailable: use the table */
     }
   }, []);
-  const chooseLayout = (next: "table" | "form") => {
+  const chooseLayout = (next: "table" | "form" | "guided") => {
     setLayout(next);
     try {
       localStorage.setItem("bati-controls-layout", next);
@@ -341,8 +344,24 @@ export function AssessmentControls({
         >
           One control at a time
         </Button>
+        <Button
+          size="sm"
+          variant={layout === "guided" ? "default" : "outline"}
+          aria-pressed={layout === "guided"}
+          onClick={() => chooseLayout("guided")}
+        >
+          Guided questions
+        </Button>
       </div>
-      {layout === "table" && controls.length ? (
+      {layout === "guided" && controls.length ? (
+        <ControlQuestionnaire
+          data={data}
+          assessment={assessment}
+          controls={filtered}
+          services={services as any}
+          editable={editable}
+        />
+      ) : layout === "table" && controls.length ? (
         <ControlGrid
           data={data}
           assessment={assessment}
@@ -651,9 +670,9 @@ function ControlSession({
                       }
                     >
                       <option value="">Not scored</option>
-                      {[0, 1, 2, 3, 4].map((v) => (
-                        <option key={v} value={v}>
-                          {v}
+                      {CONTROL_SCALE.map((v) => (
+                        <option key={v.score} value={v.score}>
+                          {v.score} · {v.label}
                         </option>
                       ))}
                     </select>

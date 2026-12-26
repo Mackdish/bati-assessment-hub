@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { CONTROL_SCALE } from "@/features/assessments/scales";
 import { QuickEvidenceDialog } from "./quick-evidence";
 import { useBlocker } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -499,9 +500,9 @@ const GridRow = memo(function GridRow({
           onChange={(e) => update({ score: e.target.value === "" ? null : Number(e.target.value) })}
         >
           <option value="">–</option>
-          {[0, 1, 2, 3, 4].map((v) => (
-            <option key={v} value={v}>
-              {v}
+          {CONTROL_SCALE.map((v) => (
+            <option key={v.score} value={v.score}>
+              {v.score} · {v.label}
             </option>
           ))}
         </select>

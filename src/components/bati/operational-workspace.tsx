@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EVIDENCE_SCALE } from "@/features/assessments/scales";
 import { nextReference } from "@/features/governance/references";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -87,6 +88,9 @@ const configs: Record<string, Config> = {
         label: "Evidence score (0–4)",
         type: "select",
         options: ["0", "1", "2", "3", "4"],
+        optionLabels: Object.fromEntries(
+          EVIDENCE_SCALE.map((v) => [String(v.score), `${v.score} · ${v.label}`]),
+        ),
       },
       { key: "review_date", label: "Expiry / review date", type: "date" },
       { key: "due_date", label: "Due date", type: "date" },

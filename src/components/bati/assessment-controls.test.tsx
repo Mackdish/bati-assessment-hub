@@ -24,7 +24,7 @@ vi.mock("./next-step-banner", () => ({ NextStepBanner: () => null }));
 
 import { AssessmentControls } from "./assessment-controls";
 
-function setup(layout: "table" | "form" = "form") {
+function setup(layout: "table" | "form" | "guided" = "form") {
   localStorage.setItem("bati-controls-layout", layout);
   const base = demoWorkspaceForRole("admin") as any;
   const assessment = {
@@ -193,5 +193,23 @@ describe("controls page scoring flow", () => {
       () => expect(saved.filter((r) => r.control_owner === "Compliance")).toHaveLength(2),
       { timeout: 3000 },
     );
+  });
+
+  it("guides a contributor through questions with the workbook's score meanings", async () => {
+    saved.length = 0;
+    const { ordered } = setup("guided");
+    const region = await screen.findByRole("region", { name: "Guided questions" });
+    expect(region).toHaveTextContent(ordered[2]!);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, it applies" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /3\s*Implemented \/ operating effectively/ }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Save and next/ }));
+    await waitFor(() => expect(region).toHaveTextContent(ordered[3]!));
+    expect(saved.at(-1)).toMatchObject({ applicability: "Yes", score: 3 });
+    // "No, not applicable" can be saved without a score.
+    fireEvent.click(screen.getByRole("button", { name: "No, not applicable" }));
+    expect(screen.queryByText("2. How well is it in place today?")).toBeNull();
+    expect(screen.getByRole("button", { name: /Save and next/ })).not.toBeDisabled();
   });
 });

@@ -381,7 +381,11 @@ export function UserGuideContent() {
           Tick rows (or the box in the header to select every row shown) to set applicability, owner
           or due date, or link one evidence record, for all of them at once. Choose{" "}
           <strong>One control at a time</strong> for the detailed form with the full requirement,
-          minimum evidence and register links; the page remembers your choice.
+          minimum evidence and register links, or <strong>Guided questions</strong> to answer one
+          control at a time in plain language: whether it applies, how well it is in place (with the
+          workbook&apos;s meaning for each score, from 0 &quot;Absent / failed&quot; to 4
+          &quot;Optimised / continuously improved&quot;), which evidence shows it, and any notes.
+          The page remembers your choice.
         </p>
         <H3>Score controls quickly</H3>
         <p>
