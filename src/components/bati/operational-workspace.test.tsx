@@ -70,7 +70,7 @@ describe("register lists", () => {
   beforeEach(() => {
     updates.length = 0;
     inserts.length = 0;
-    db.remediation_actions = [
+    db["remediation_actions"] = [
       {
         id: "r1",
         organization_id: "o1",
@@ -82,7 +82,7 @@ describe("register lists", () => {
         due_date: null,
       },
     ];
-    db.incidents = [
+    db["incidents"] = [
       {
         id: "i1",
         organization_id: "o1",
