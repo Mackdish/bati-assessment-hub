@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { QuickEvidenceDialog } from "./quick-evidence";
 import { useBlocker } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -44,6 +45,8 @@ export function ControlGrid({
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [command, setCommand] = useState<BulkCommand | null>(null);
+  const [evidenceFor, setEvidenceFor] = useState<Control | null>(null);
+  const addEvidence = useMemo(() => (c: Control) => setEvidenceFor(c), []);
   const [states, setStates] = useState<Record<string, RowState>>({});
   const reportState = useMemo(
     () => (controlId: string, state: RowState) =>
@@ -161,6 +164,23 @@ export function ControlGrid({
           Tab moves across, Enter moves down. Each row saves automatically.
         </span>
       </div>
+      {evidenceFor && (
+        <QuickEvidenceDialog
+          assessment={assessment}
+          control={evidenceFor}
+          existingReferences={(data.evidenceRecords as any[])
+            .filter((r) => r.organization_id === assessment.organization_id)
+            .map((r) => r.reference)}
+          close={() => setEvidenceFor(null)}
+          created={(id) =>
+            setCommand({
+              id: Date.now(),
+              targets: new Set([evidenceFor.id]),
+              patch: { evidence_id: id },
+            })
+          }
+        />
+      )}
       {editable && selected.size > 0 && (
         <BulkBar
           count={selected.size}
@@ -237,6 +257,7 @@ export function ControlGrid({
                     toggle={toggle}
                     command={command}
                     reportState={reportState}
+                    addEvidence={addEvidence}
                   />
                 ))}
               </tbody>
@@ -353,6 +374,7 @@ const GridRow = memo(function GridRow({
   toggle,
   command,
   reportState,
+  addEvidence,
 }: {
   index: number;
   evaluation: WorkspaceData["evaluations"][number] | undefined;
@@ -367,6 +389,7 @@ const GridRow = memo(function GridRow({
   toggle: (id: string) => void;
   command: BulkCommand | null;
   reportState: (controlId: string, state: RowState) => void;
+  addEvidence: (control: Control) => void;
 }) {
   const { draft, update, state, error } = useEvaluationDraft(
     assessment.id,
@@ -380,7 +403,11 @@ const GridRow = memo(function GridRow({
   useEffect(() => {
     if (!command || applied.current === command.id || !command.targets.has(control.id)) return;
     applied.current = command.id;
-    if (command.patch.evidence_id === undefined || draft.applicability !== "No")
+    if (
+      command.patch.evidence_id === undefined ||
+      command.targets.size === 1 ||
+      draft.applicability !== "No"
+    )
       update(command.patch);
   }, [command, control.id, draft.applicability, update]);
 
@@ -480,21 +507,34 @@ const GridRow = memo(function GridRow({
         </select>
       </td>
       <td>
-        <select
-          data-col="evidence"
-          className="min-w-[110px]"
-          aria-label={`${control.control_id} evidence`}
-          disabled={ro}
-          value={draft.evidence_id}
-          onChange={(e) => update({ evidence_id: e.target.value })}
-        >
-          <option value="">–</option>
-          {evidence.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.reference}
-            </option>
-          ))}
-        </select>
+        <span className="flex items-center gap-1">
+          <select
+            data-col="evidence"
+            className="min-w-[110px]"
+            aria-label={`${control.control_id} evidence`}
+            disabled={ro}
+            value={draft.evidence_id}
+            onChange={(e) => update({ evidence_id: e.target.value })}
+          >
+            <option value="">–</option>
+            {evidence.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.reference}
+              </option>
+            ))}
+          </select>
+          {!ro && (
+            <button
+              type="button"
+              className="rounded px-1 text-base leading-none text-primary hover:bg-secondary"
+              aria-label={`Add evidence for ${control.control_id}`}
+              title="Add evidence for this control"
+              onClick={() => addEvidence(control)}
+            >
+              +
+            </button>
+          )}
+        </span>
       </td>
       <td>
         <select

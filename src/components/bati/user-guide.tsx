@@ -371,6 +371,13 @@ export function UserGuideContent() {
           applicable clears its score.
         </p>
         <p>
+          To add evidence while scoring, select <strong>+</strong> in a row&apos;s Evidence ID cell
+          (or <strong>Add new evidence for this control</strong> in the one-at-a-time form). Enter
+          the evidence ID (the next EV number is suggested), description, status, evidence score,
+          review date and a link or file; saving creates the evidence record, uploads the file and
+          links it to that control.
+        </p>
+        <p>
           Tick rows (or the box in the header to select every row shown) to set applicability, owner
           or due date, or link one evidence record, for all of them at once. Choose{" "}
           <strong>One control at a time</strong> for the detailed form with the full requirement,

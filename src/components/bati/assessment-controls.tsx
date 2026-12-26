@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { QuickEvidenceDialog } from "./quick-evidence";
 import { ControlGrid } from "./control-grid";
 import {
   CONTROL_VIEWS,
@@ -467,6 +468,7 @@ function ControlSession({
   >("remediation");
   const [selectedRegisterRecord, setSelectedRegisterRecord] = useState("");
   const [linkError, setLinkError] = useState("");
+  const [addingEvidence, setAddingEvidence] = useState(false);
   const existingLinks = data.registerLinks.filter(
     (link: any) => link.assessment_id === assessment.id && link.control_id === control.id,
   );
@@ -702,6 +704,28 @@ function ControlSession({
                       onChange={(e) => update({ due_date: e.target.value })}
                     />
                   </label>
+                </div>
+                {addingEvidence && (
+                  <QuickEvidenceDialog
+                    assessment={assessment}
+                    control={control}
+                    existingReferences={data.evidenceRecords
+                      .filter((r: any) => r.organization_id === assessment.organization_id)
+                      .map((r: any) => r.reference)}
+                    close={() => setAddingEvidence(false)}
+                    created={(id) => update({ evidence_id: id })}
+                  />
+                )}
+                <div className="flex items-end justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!editable}
+                    onClick={() => setAddingEvidence(true)}
+                  >
+                    Add new evidence for this control
+                  </Button>
                 </div>
                 <label className="field">
                   Linked evidence record
