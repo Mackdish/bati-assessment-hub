@@ -22,7 +22,7 @@ export function readOnlyReason(input: {
       : {
           title: `Scores can't be entered yet: this assessment is ${input.status}`,
           detail: input.canManage
-            ? "Edit the assessment, choose a lead assessor and set the status to In Progress. The controls then unlock for the assigned assessors."
+            ? 'Edit the assessment, pick a person in the "Lead assessor" list next to Status (the Assessment team names only appear on reports) and set the status to In Progress. The controls then unlock for the assigned assessors.'
             : "An organisation administrator needs to set the status to In Progress and assign the assessors.",
           ...(input.canManage ? { fix: "edit-assessment" as const } : {}),
         };

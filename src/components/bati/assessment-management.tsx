@@ -31,6 +31,25 @@ import {
   type AssessmentInput,
 } from "@/features/assessments/model";
 import { SECTORS } from "@/features/bati/scoring-config";
+/** "Jane Doe (Organisation admin)" → "Jane Doe". */
+export function personName(displayName: string) {
+  return displayName.replace(/\s*\([^)]*\)\s*$/, "").trim();
+}
+/** Scheduled and In Progress assessments need a lead assessor chosen from the list. */
+export function needsLead(form: Pick<AssessmentInput, "lifecycle_status" | "lead_id">) {
+  return ["Scheduled", "In Progress"].includes(form.lifecycle_status) && !form.lead_id;
+}
+/** Explains the missing lead, naming the person when only the report name was typed. */
+export function leadMissingMessage(
+  form: Pick<AssessmentInput, "lifecycle_status" | "assessment_team">,
+  assessors: { id: string; display_name: string }[],
+) {
+  const typed = form.assessment_team?.["assessment_lead"]?.trim().toLowerCase();
+  const match = typed && assessors.find((p) => personName(p.display_name).toLowerCase() === typed);
+  return match
+    ? `Choose ${personName(match.display_name)} in the "Lead assessor" list (next to Status). The name under Assessment team only appears on the reports; it does not let anyone enter scores.`
+    : `Choose a lead assessor in the "Lead assessor" list (next to Status) before setting the assessment to ${form.lifecycle_status}. The name under Assessment team only appears on the reports.`;
+}
 export function AssessmentManagement({
   data,
   role,
@@ -457,6 +476,10 @@ function AssessmentForm({
       setError(valid.error.issues[0]?.message ?? "Check the form");
       return;
     }
+    if (needsLead(form)) {
+      setError(leadMissingMessage(form, assessors));
+      return;
+    }
     setBusy(true);
     try {
       const saved = await save({ data: valid.data });
@@ -607,17 +630,28 @@ function AssessmentForm({
           </label>
           <div className="form-two-columns">
             <label className="field">
-              Assessment lead
+              Lead assessor (enters the scores)
               <select
+                aria-label="Lead assessor"
                 value={form.lead_id}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const person = assessors.find((p) => p.id === e.target.value);
                   update({
                     lead_id: e.target.value,
                     additional_assessors: form.additional_assessors.filter(
                       (id) => id !== e.target.value,
                     ),
-                  })
-                }
+                    // Fill the report name too, unless one was already typed.
+                    ...(person && !form.assessment_team?.["assessment_lead"]?.trim()
+                      ? {
+                          assessment_team: {
+                            ...(form.assessment_team ?? {}),
+                            assessment_lead: personName(person.display_name),
+                          },
+                        }
+                      : {}),
+                  });
+                }}
               >
                 <option value="">Unassigned</option>
                 {assessors.map((p) => (
@@ -626,6 +660,11 @@ function AssessmentForm({
                   </option>
                 ))}
               </select>
+              {needsLead(form) && (
+                <span className="text-xs text-amber-700 dark:text-amber-400">
+                  Choose who leads the assessment before setting it to {form.lifecycle_status}.
+                </span>
+              )}
             </label>
             <label className="field">
               Status
@@ -768,7 +807,9 @@ function AssessmentForm({
                 <div className="form-two-columns">
                   {TEAM_ROLES.map((r) => (
                     <label key={r.key} className="field">
-                      {r.label}
+                      {r.key === "assessment_lead"
+                        ? "Assessment Lead (name on the report)"
+                        : r.label}
                       <input
                         maxLength={160}
                         value={form.assessment_team?.[r.key] ?? ""}

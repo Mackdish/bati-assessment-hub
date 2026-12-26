@@ -465,7 +465,7 @@ export function UserGuideContent() {
               period, reference date, dates, scope, sector and priority.
             </>,
             "Under Assessment governance, choose the assessment type (Initial, Periodic, Reassessment or Post-Remediation), the prior assessment and its score (the last completed one is suggested), name the assessment team and complete the scope check.",
-            "Choose a lead assessor and any additional assessors from your team, set the status to In Progress and save. Your assessors are notified.",
+            'Pick the lead in the "Lead assessor" list next to Status, tick any additional assessors, set the status to In Progress and save. Your assessors are notified. (The Assessment team names further down only appear on the reports; they do not give anyone access.)',
             "Your assessors score the controls on the platform, link evidence and enter operational inputs. The score updates as they go.",
             "When every applicable control is scored, edit the assessment and set it to Pending Review, then Completed.",
             "Collect the four sign-offs on the results page, then issue the formal reports.",
