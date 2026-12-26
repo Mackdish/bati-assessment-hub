@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { readOnlyReason } from "@/features/assessments/read-only";
 import { CONTROL_SCALE } from "@/features/assessments/scales";
 import { ControlQuestionnaire } from "./control-questionnaire";
 import { QuickEvidenceDialog } from "./quick-evidence";
@@ -126,6 +127,20 @@ export function AssessmentControls({
       data.assignments.some(
         (a) => a.assessment_id === assessment.id && a.assessor_id === data.userId,
       ));
+  const lockReason = readOnlyReason({
+    demo: demo || !!assessment.is_demo,
+    status: assessment.lifecycle_status,
+    paused: !!assessment.paused,
+    isSuperAdmin: ownRoles.includes("super_admin"),
+    isAssigned: data.assignments.some(
+      (a) => a.assessment_id === assessment.id && a.assessor_id === data.userId,
+    ),
+    canManage:
+      ownRoles.includes("super_admin") ||
+      ((data as any).myOrganizations ?? []).some(
+        (o: { id: string; isAdmin: boolean }) => o.id === assessment.organization_id && o.isAdmin,
+      ),
+  });
   const canUpdate = ((data as any).myOrganizations ?? []).some(
     (o: { id: string; canUpdate: boolean }) => o.id === assessment.organization_id && o.canUpdate,
   );
@@ -327,8 +342,29 @@ export function AssessmentControls({
           </select>
         </label>
       </div>
+      {lockReason && (
+        <div
+          role="status"
+          className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm"
+        >
+          <LockKeyhole size={18} className="shrink-0 text-amber-700" aria-hidden />
+          <div className="min-w-[240px] flex-1">
+            <p className="font-semibold">{lockReason.title}</p>
+            <p className="text-muted-foreground">{lockReason.detail}</p>
+          </div>
+          {lockReason.fix === "edit-assessment" && (
+            <Button size="sm" asChild>
+              <Link to="/$role/$section" params={{ role, section: "assessments" }}>
+                Edit the assessment
+              </Link>
+            </Button>
+          )}
+        </div>
+      )}
       <div className="mb-3 flex items-center gap-2" role="group" aria-label="Layout">
-        <span className="text-sm text-muted-foreground">Enter scores in</span>
+        <span className="text-sm text-muted-foreground">
+          {editable ? "Enter scores in" : "View as"}
+        </span>
         <Button
           size="sm"
           variant={layout === "table" ? "default" : "outline"}

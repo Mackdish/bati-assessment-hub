@@ -231,4 +231,41 @@ describe("controls page scoring flow", () => {
       { timeout: 3000 },
     );
   });
+
+  it("explains why a draft assessment cannot be scored", async () => {
+    const base = demoWorkspaceForRole("admin") as any;
+    const assessment = { ...base.assessments[0], lifecycle_status: "Draft", is_demo: false };
+    const data = {
+      ...base,
+      userId: "me",
+      roles: [{ user_id: "me", role: "super_admin" }],
+      assessments: [assessment],
+      evaluations: [],
+      evidenceRecords: [],
+      registerLinks: [],
+    };
+    localStorage.setItem("bati-controls-layout", "guided");
+    const root = createRootRoute();
+    const page = createRoute({
+      getParentRoute: () => root,
+      path: "/",
+      component: () => (
+        <AssessmentControls data={data} assessment={assessment} role="admin" demo={false} />
+      ),
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([page]),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText("Scores can't be entered yet: this assessment is Draft"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit the assessment" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Yes, it applies" })).toBeDisabled();
+  });
 });

@@ -246,15 +246,17 @@ function Question({
         </p>
       )}
       <div className="flex items-center justify-end gap-3">
-        <span role="status" className="text-xs text-muted-foreground">
-          {state === "saving"
-            ? "Saving…"
-            : state === "saved"
-              ? "Saved"
-              : state === "error"
-                ? "Not saved"
-                : ""}
-        </span>
+        {editable && (
+          <span role="status" className="text-xs text-muted-foreground">
+            {state === "saving"
+              ? "Saving…"
+              : state === "saved"
+                ? "Saved"
+                : state === "error"
+                  ? "Not saved"
+                  : ""}
+          </span>
+        )}
         {editable && (
           <Button type="button" disabled={!ready || state === "saving"} onClick={() => void next()}>
             Save and next <ArrowRight />
