@@ -488,52 +488,6 @@ export const saveEvaluation = createServerFn({ method: "POST" })
     return result.data;
   });
 
-const importRowSchema = evaluationSchema
-  .omit({ assessment_id: true })
-  .extend({ code: z.string().trim().min(1).max(40) });
-
-/** Saves spreadsheet rows in one transaction, then recalculates the score. */
-export const importEvaluations = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator(
-    z
-      .object({
-        assessment_id: z.uuid(),
-        rows: z.array(importRowSchema).max(500),
-        links: z
-          .array(
-            z.object({
-              code: z.string().trim().min(1).max(40),
-              control_id: z.uuid(),
-              entity_type: z.enum(["ai_system", "model"]),
-              entity_id: z.uuid(),
-            }),
-          )
-          .max(1000)
-          .optional(),
-      })
-      .refine((d) => d.rows.length > 0 || (d.links?.length ?? 0) > 0, "There is nothing to import"),
-  )
-  .handler(async ({ data, context }) => {
-    const result = data.links?.length
-      ? await (context.supabase as any).rpc("import_bati_evaluations", {
-          _assessment_id: data.assessment_id,
-          _rows: data.rows,
-          _links: data.links,
-        })
-      : await (context.supabase as any).rpc("import_bati_evaluations", {
-          _assessment_id: data.assessment_id,
-          _rows: data.rows,
-        });
-    if (result.error) throw new Error(result.error.message);
-    try {
-      await computeBatiForContext(context, data.assessment_id);
-    } catch {
-      /* The recompute queue keeps the recalculation if scoring is temporarily unavailable. */
-    }
-    return result.data as { saved: number; linked?: number };
-  });
-
 export const computeBatiAssessment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ assessment_id: z.uuid() }))

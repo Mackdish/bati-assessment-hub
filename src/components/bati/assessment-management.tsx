@@ -4,24 +4,11 @@ import { Link } from "@tanstack/react-router";
 import type { DashboardRole } from "@/features/bati/model";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Plus,
-  ArrowUpRight,
-  Pencil,
-  History,
-  Save,
-  X,
-  Trash2,
-  FileSpreadsheet,
-} from "lucide-react";
+import { Plus, ArrowUpRight, Pencil, History, Save, X, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, Progress, Empty } from "./primitives";
 import { usePriorResults } from "./prior-results";
-import {
-  deleteAssessment,
-  importEvaluations,
-  manageAssessment,
-} from "@/features/assessments/data.functions";
+import { deleteAssessment, manageAssessment } from "@/features/assessments/data.functions";
 import {
   ASSESSMENT_TYPES,
   TEAM_ROLES,
@@ -30,18 +17,6 @@ import {
   suggestPrior,
   type ScopeItem,
 } from "@/features/assessments/governance";
-import {
-  planImport,
-  readImportTable,
-  templateRows,
-  type ImportControl,
-  type ImportPlan,
-} from "@/features/assessments/import";
-import {
-  IMPORT_FILE_ACCEPT,
-  downloadImportTemplate,
-  readImportFile,
-} from "@/features/assessments/import-file";
 import { assessmentWorkspaceQuery, type WorkspaceData } from "@/features/assessments/queries";
 import { getOrganisationAdminData } from "@/features/bati/access.functions";
 import {
@@ -448,81 +423,6 @@ function AssessmentForm({
       ),
     }));
 
-  // Optional spreadsheet of control scores, imported straight after the assessment is saved.
-  const importRun = useServerFn(importEvaluations);
-  const [importPlan, setImportPlan] = useState<ImportPlan | null>(null);
-  const [importFileName, setImportFileName] = useState("");
-  const [importError, setImportError] = useState("");
-  const [importChecking, setImportChecking] = useState(false);
-  const importInputs = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const c of data.controls as any[])
-      counts.set(c.methodology_version_id, (counts.get(c.methodology_version_id) ?? 0) + 1);
-    const versionId =
-      assessment?.methodology_version_id ??
-      [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0];
-    const services = new Map(data.services.map((sv: any) => [sv.id, sv.name ?? sv.code ?? ""]));
-    const controls: ImportControl[] = (data.controls as any[])
-      .filter((c) => c.methodology_version_id === versionId)
-      .map((c) => ({
-        id: c.id,
-        code: c.control_id,
-        requirement: c.requirement ?? "",
-        service: String(services.get(c.service_id) ?? ""),
-        risk_class: c.risk_class ?? "",
-      }));
-    const evaluations = assessment
-      ? (data.evaluations as any[])
-          .filter((e) => e.assessment_id === assessment.id)
-          .map((e) => ({ ...e, revision: e.revision ?? 0 }))
-      : [];
-    const evidence = assessment
-      ? ((data as any).evidenceRecords as any[])
-          .filter((r) => r.assessment_id === assessment.id && r.reference)
-          .map((r) => ({ id: r.id, reference: r.reference }))
-      : [];
-    const orgId = form.organization_id;
-    const registers = {
-      aiSystems: ((data as any).aiSystems ?? [])
-        .filter((r: any) => r.organization_id === orgId && r.reference)
-        .map((r: any) => ({ id: r.id, reference: r.reference })),
-      models: ((data as any).models ?? [])
-        .filter((r: any) => r.organization_id === orgId && r.reference)
-        .map((r: any) => ({ id: r.id, reference: r.reference, ai_system_id: r.ai_system_id })),
-      links: assessment
-        ? ((data as any).registerLinks ?? []).filter((l: any) => l.assessment_id === assessment.id)
-        : [],
-    };
-    return { controls, evaluations, evidence, registers };
-  }, [data, assessment, form.organization_id]);
-  const assignedSelf =
-    form.lead_id === data.userId || form.additional_assessors.includes(data.userId);
-  const canImportNow =
-    form.lifecycle_status === "In Progress" && !form.paused && (isSuperAdmin || assignedSelf);
-
-  async function checkImportFile(file: File) {
-    setImportChecking(true);
-    setImportError("");
-    setImportPlan(null);
-    setImportFileName(file.name);
-    try {
-      const rows = readImportTable(await readImportFile(file));
-      if (!rows.length) throw new Error("The file has a header row but no control rows.");
-      setImportPlan(
-        planImport(
-          rows,
-          importInputs.controls,
-          importInputs.evaluations,
-          importInputs.evidence,
-          importInputs.registers,
-        ),
-      );
-    } catch (e) {
-      setImportError(e instanceof Error ? e.message : "The file could not be read.");
-    } finally {
-      setImportChecking(false);
-    }
-  }
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -534,42 +434,10 @@ function AssessmentForm({
       setError(valid.error.issues[0]?.message ?? "Check the form");
       return;
     }
-    const toImport = importPlan?.changes ?? [];
-    const toLink = importPlan?.links ?? [];
-    if (importPlan?.errors.length) {
-      setError("Fix the errors in the score spreadsheet, or remove it, before saving.");
-      return;
-    }
-    if ((toImport.length || toLink.length) && !canImportNow) {
-      setError(
-        "To import the scores now, set the status to In Progress and assign yourself as an assessor. Or remove the file and import later from the assessment's controls page.",
-      );
-      return;
-    }
     setBusy(true);
     try {
-      const saved = await save({ data: valid.data });
-      let message = "";
-      if (toImport.length || toLink.length) {
-        try {
-          const result = await importRun({
-            data: {
-              assessment_id: saved.id,
-              rows: toImport.map(({ previous: _previous, ...row }) => row),
-              links: toLink.map(({ reference: _reference, ...link }) => link),
-            },
-          });
-          message = `Assessment saved and ${result.saved} control scores imported${
-            result.linked ? `, with ${result.linked} AI system/model links` : ""
-          }. The score has been calculated.`;
-        } catch (importFailure) {
-          message = `Assessment saved, but the scores were not imported: ${
-            importFailure instanceof Error ? importFailure.message : "unknown error"
-          }. Nothing was imported; open the assessment's controls page and use Import from spreadsheet to try again.`;
-        }
-      }
+      await save({ data: valid.data });
       await queryClient.invalidateQueries({ queryKey: assessmentWorkspaceQuery.queryKey });
-      if (message) onMessage?.(message);
       close();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to save");
@@ -918,104 +786,6 @@ function AssessmentForm({
               </fieldset>
             </div>
           </details>
-          <fieldset className="rounded-md border p-3">
-            <legend className="px-1 text-sm font-medium">
-              Import scores from a spreadsheet (optional)
-            </legend>
-            <p className="mb-2 text-xs text-muted-foreground">
-              Already scored the controls in Excel? Download the template, fill it in and attach it
-              here; the scores are imported when you save. Leave Evidence reference empty for a new
-              assessment. You can also import later from the assessment&apos;s controls page.
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!importInputs.controls.length}
-                onClick={() =>
-                  void downloadImportTemplate(
-                    templateRows(
-                      importInputs.controls,
-                      importInputs.evaluations,
-                      importInputs.evidence,
-                      importInputs.registers,
-                    ),
-                    `BATI-${assessment?.reference ?? "new-assessment"}-controls`,
-                    "xlsx",
-                  ).catch((e: unknown) =>
-                    setImportError(e instanceof Error ? e.message : "Template unavailable"),
-                  )
-                }
-              >
-                <FileSpreadsheet /> Download Excel template
-              </Button>
-              <label className="text-sm">
-                <span className="sr-only">Score spreadsheet</span>
-                <input
-                  type="file"
-                  accept={IMPORT_FILE_ACCEPT}
-                  className="text-sm"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (file) void checkImportFile(file);
-                  }}
-                />
-              </label>
-              {importPlan && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setImportPlan(null);
-                    setImportFileName("");
-                  }}
-                >
-                  Remove file
-                </Button>
-              )}
-            </div>
-            {importChecking && <p className="mt-2 text-sm">Checking {importFileName}…</p>}
-            {importError && (
-              <p role="alert" className="form-error mt-2">
-                {importError}
-              </p>
-            )}
-            {importPlan && (
-              <div className="mt-2 space-y-1 text-sm">
-                <p>
-                  <strong>{importFileName}</strong>: {importPlan.changes.length} controls to import,{" "}
-                  {importPlan.skipped} skipped (no applicability)
-                  {importPlan.unchanged ? `, ${importPlan.unchanged} unchanged` : ""}
-                  {importPlan.links.length
-                    ? `, ${importPlan.links.length} AI system/model links to add`
-                    : ""}
-                  .
-                </p>
-                {importPlan.errors.length > 0 && (
-                  <ul className="form-error max-h-32 list-disc overflow-y-auto pl-5">
-                    {importPlan.errors.slice(0, 20).map((issue, i) => (
-                      <li key={i}>
-                        Row {issue.row}
-                        {issue.code ? ` (${issue.code})` : ""}: {issue.message}
-                      </li>
-                    ))}
-                    {importPlan.errors.length > 20 && (
-                      <li>and {importPlan.errors.length - 20} more</li>
-                    )}
-                  </ul>
-                )}
-                {importPlan.changes.length > 0 && !importPlan.errors.length && !canImportNow && (
-                  <p className="text-amber-700">
-                    To import on save, set the status to In Progress and assign yourself as the lead
-                    or an additional assessor.
-                  </p>
-                )}
-              </div>
-            )}
-          </fieldset>
           <label className="check-field">
             <input
               type="checkbox"

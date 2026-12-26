@@ -419,8 +419,7 @@ export function UserGuideContent() {
             </>,
             "Under Assessment governance, choose the assessment type (Initial, Periodic, Reassessment or Post-Remediation), the prior assessment and its score (the last completed one is suggested), name the assessment team and complete the scope check.",
             "Choose a lead assessor and any additional assessors from your team, set the status to In Progress and save. Your assessors are notified.",
-            "If you already have scores in Excel, use Import scores from a spreadsheet in the same form: download the template, fill it in and attach it. The scores are imported when you save, as long as the status is In Progress and you are one of the assessors.",
-            "Your assessors score the controls (one by one or by importing a spreadsheet), link evidence and enter operational inputs. The score updates as they go.",
+            "Your assessors score the controls on the platform, link evidence and enter operational inputs. The score updates as they go.",
             "When every applicable control is scored, edit the assessment and set it to Pending Review, then Completed.",
             "Collect the four sign-offs on the results page, then issue the formal reports.",
           ]}
@@ -554,25 +553,6 @@ export function UserGuideContent() {
             "Changes save automatically; the page shows 'All changes saved'. If someone else edited the same control, reload it before saving again.",
           ]}
         />
-        <H3>Import scores from a spreadsheet</H3>
-        <Steps
-          items={[
-            <>
-              On the assessment's controls page choose <strong>Import from spreadsheet</strong>,
-              then <strong>Download Excel template</strong>. It lists all 120 controls, already
-              filled with the current scores.
-            </>,
-            "Fill in Applicability, Score (0–4), Finding severity, Test result, Control owner, Due date (YYYY-MM-DD), Evidence reference and Assessor notes. Rows with an empty Applicability are skipped and not changed. The Instructions sheet lists the allowed values.",
-            "Optionally fill in Primary AI ID and Primary Model ID with references from your AI inventory and model register (for example AI-001 and MOD-001). Each links the control to that AI system or model, which feeds the Linkage Monitor and the Board Report priorities. Existing links are kept.",
-            "Upload the file (.xlsx or .csv), or copy the rows from Excel, including the header row, and paste them into the box.",
-            "Check the preview: how many controls will change, what changes, and any rows with errors and why. Fix errors in the file and check it again.",
-            "Choose Import. All rows are saved together, or none are, and the score is recalculated straight away.",
-          ]}
-        />
-        <Note>
-          If someone changes a control after you checked the file, the import stops without saving
-          anything. Download a fresh template and try again.
-        </Note>
         <H3>Record evidence</H3>
         <p>
           In <strong>Evidence management</strong>, add each evidence record with its linked

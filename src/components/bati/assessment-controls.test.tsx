@@ -20,7 +20,6 @@ vi.mock("@tanstack/react-start", async (orig) => ({
 }));
 vi.mock("./layout", () => ({ AppLayout: ({ children }: any) => <div>{children}</div> }));
 vi.mock("./scoring-panel", () => ({ AssessmentScoringPanel: () => null }));
-vi.mock("./evaluation-import", () => ({ EvaluationImport: () => null }));
 vi.mock("./next-step-banner", () => ({ NextStepBanner: () => null }));
 
 import { AssessmentControls } from "./assessment-controls";

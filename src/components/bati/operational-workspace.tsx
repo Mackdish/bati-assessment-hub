@@ -20,6 +20,8 @@ type Field = {
   type?: "date" | "email" | "url" | "textarea" | "select";
   /** Fixed choices for a select. Without them a select lists linked records. */
   options?: string[];
+  /** Display text for fixed options, where it differs from the stored value. */
+  optionLabels?: Record<string, string>;
   /** A select of the methodology's controls instead of the linked records. */
   source?: "controls";
   /** Suggested values for a free-text field (from the BATI workbook lists). */
@@ -30,6 +32,18 @@ type Field = {
 };
 const WB = "BATI workbook register details";
 const YES_NO = ["Yes", "No", "Partial", "N/A"];
+// Workbook dropdown lists (BATI v1.2 register sheets).
+const EVIDENCE_STATUSES = ["Requested", "Received", "Validated", "Rejected", "Expired"];
+const AI_STATUSES = ["Proposed", "Development", "Testing", "Approved", "Production", "Retired"];
+const VENDOR_STATUSES = ["Proposed", "Due Diligence", "Approved", "Restricted", "Exited"];
+const REMEDIATION_STATUSES = ["Open", "In Progress", "Blocked", "Pending Validation", "Closed"];
+const RISK_TIERS = [
+  "Not assessed",
+  "Tier 1 - Low",
+  "Tier 2 - Moderate",
+  "Tier 3 - High",
+  "Tier 4 - Critical",
+];
 type Config = {
   table: string;
   title: string;
@@ -43,7 +57,7 @@ const configs: Record<string, Config> = {
     table: "evidence_records",
     title: "Evidence management",
     description: "Collect and securely review evidence linked to BATI assessments and controls.",
-    statuses: ["Draft", "Submitted", "Under Review", "Accepted", "Rejected", "Expired"],
+    statuses: EVIDENCE_STATUSES,
     fields: [
       { key: "reference", label: "Evidence reference", required: true },
       { key: "title", label: "Evidence title", required: true },
@@ -55,7 +69,7 @@ const configs: Record<string, Config> = {
         key: "status",
         label: "Status",
         type: "select",
-        options: ["Draft", "Submitted", "Under Review", "Accepted", "Rejected", "Expired"],
+        options: EVIDENCE_STATUSES,
       },
       {
         key: "evidence_score",
@@ -78,10 +92,10 @@ const configs: Record<string, Config> = {
     title: "AI inventory",
     description:
       "Maintain an organisation-wide inventory of AI systems, owners and lifecycle risks.",
-    statuses: ["Draft", "In Review", "Approved", "Active", "Retired"],
+    statuses: AI_STATUSES,
     risk: true,
     fields: [
-      { key: "reference", label: "System reference", required: true },
+      { key: "reference", label: "AI ID", required: true },
       { key: "title", label: "System name", required: true },
       { key: "description", label: "Description", type: "textarea" },
       { key: "owner", label: "Business owner" },
@@ -92,22 +106,16 @@ const configs: Record<string, Config> = {
         suggestions: ["ML", "GenAI", "Agentic AI", "Rules + AI", "Other"],
       },
       {
-        key: "lifecycle_stage",
-        label: "Lifecycle stage",
-        type: "select",
-        options: ["Ideation", "Development", "Testing", "Deployment", "Monitoring", "Retired"],
-      },
-      {
         key: "status",
         label: "Status",
         type: "select",
-        options: ["Draft", "In Review", "Approved", "Active", "Retired"],
+        options: AI_STATUSES,
       },
       {
         key: "risk_level",
-        label: "Risk level",
+        label: "Risk tier",
         type: "select",
-        options: ["Not assessed", "Low", "Medium", "High", "Critical"],
+        options: RISK_TIERS,
       },
       { key: "due_date", label: "Next review date", type: "date" },
       { key: "purpose", label: "Purpose", type: "textarea", group: WB },
@@ -151,7 +159,7 @@ const configs: Record<string, Config> = {
     table: "model_registry",
     title: "Model register",
     description: "Track model providers, versions, validation and linked AI systems.",
-    statuses: ["Draft", "In Review", "Approved", "Active", "Retired"],
+    statuses: AI_STATUSES,
     risk: true,
     fields: [
       { key: "reference", label: "Model reference", required: true },
@@ -165,15 +173,15 @@ const configs: Record<string, Config> = {
         key: "status",
         label: "Status",
         type: "select",
-        options: ["Draft", "In Review", "Approved", "Active", "Retired"],
+        options: AI_STATUSES,
       },
       {
         key: "risk_level",
-        label: "Risk level",
+        label: "Risk tier",
         type: "select",
-        options: ["Not assessed", "Low", "Medium", "High", "Critical"],
+        options: RISK_TIERS,
       },
-      { key: "due_date", label: "Review due date", type: "date" },
+      { key: "due_date", label: "Next validation", type: "date" },
       {
         key: "monitoring_status",
         label: "Model monitoring status",
@@ -207,7 +215,7 @@ const configs: Record<string, Config> = {
     table: "vendors",
     title: "Vendor management",
     description: "Manage AI suppliers, due diligence, contracts and third-party risk.",
-    statuses: ["Draft", "Due Diligence", "Approved", "Active", "Suspended", "Terminated"],
+    statuses: VENDOR_STATUSES,
     risk: true,
     fields: [
       { key: "reference", label: "Vendor reference", required: true },
@@ -219,15 +227,15 @@ const configs: Record<string, Config> = {
         key: "status",
         label: "Status",
         type: "select",
-        options: ["Draft", "Due Diligence", "Approved", "Active", "Suspended", "Terminated"],
+        options: VENDOR_STATUSES,
       },
       {
         key: "risk_level",
-        label: "Risk level",
+        label: "Risk tier",
         type: "select",
-        options: ["Not assessed", "Low", "Medium", "High", "Critical"],
+        options: RISK_TIERS,
       },
-      { key: "due_date", label: "Review due date", type: "date" },
+      { key: "due_date", label: "Review date", type: "date" },
       { key: "contract_end_date", label: "Contract end date", type: "date" },
       { key: "ai_service", label: "AI service", group: WB },
       { key: "data_type", label: "Data type", group: WB },
@@ -271,9 +279,15 @@ const configs: Record<string, Config> = {
       },
       {
         key: "risk_level",
-        label: "Severity (P1 Critical · P2 High · P3 Medium · P4 Low)",
+        label: "Severity",
         type: "select",
         options: ["Low", "Medium", "High", "Critical"],
+        optionLabels: {
+          Critical: "P1 Critical",
+          High: "P2 High",
+          Medium: "P3 Moderate",
+          Low: "P4 Low",
+        },
       },
       { key: "occurred_at", label: "Date occurred", type: "date" },
       { key: "due_date", label: "Target resolution date", type: "date" },
@@ -319,7 +333,7 @@ const configs: Record<string, Config> = {
     table: "remediation_actions",
     title: "Remediation",
     description: "Assign corrective actions, track due dates and document closure.",
-    statuses: ["Open", "In Progress", "Blocked", "Completed", "Accepted Risk"],
+    statuses: REMEDIATION_STATUSES,
     risk: true,
     fields: [
       { key: "reference", label: "Action reference", required: true },
@@ -332,15 +346,15 @@ const configs: Record<string, Config> = {
         key: "status",
         label: "Status",
         type: "select",
-        options: ["Open", "In Progress", "Blocked", "Completed", "Accepted Risk"],
+        options: REMEDIATION_STATUSES,
       },
       {
         key: "risk_level",
         label: "Priority",
         type: "select",
-        options: ["Low", "Normal", "High", "Critical"],
+        options: ["Low", "Medium", "High", "Critical"],
       },
-      { key: "due_date", label: "Due date", type: "date" },
+      { key: "due_date", label: "Target date", type: "date" },
       { key: "closed_at", label: "Closure date", type: "date" },
       { key: "closure_evidence", label: "Closure evidence", type: "textarea" },
       { key: "resolution_notes", label: "Progress and resolution notes", type: "textarea" },
@@ -1049,9 +1063,12 @@ export function OperationalWorkspace({
             onChange={(e) => setStatus(e.target.value)}
           >
             <option>All statuses</option>
-            {cfg.statuses.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
+            {/* Workbook statuses, plus any older status still used by a record. */}
+            {[...new Set([...cfg.statuses, ...rows.map((r) => r.status).filter(Boolean)])].map(
+              (s) => (
+                <option key={s}>{s}</option>
+              ),
+            )}
           </select>
         </label>
         <Button variant="outline" onClick={() => void load()}>
@@ -1138,7 +1155,7 @@ export function OperationalWorkspace({
           {(() => {
             const renderField = (f: Field) => {
               const options: { value: string; label: string }[] = f.options
-                ? f.options.map((o) => ({ value: o, label: o }))
+                ? f.options.map((o) => ({ value: o, label: f.optionLabels?.[o] ?? o }))
                 : f.source === "controls"
                   ? controlOptions.map((c) => ({ value: c.id, label: c.label }))
                   : links.map((x) => ({ value: x.id, label: `${x.reference} · ${x.title}` }));
