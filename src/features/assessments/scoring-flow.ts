@@ -8,6 +8,7 @@ type Ev = {
   score: number | null;
   finding_severity?: string | null;
   evidence_id?: string | null;
+  needs_confirmation?: boolean;
 };
 
 export const CONTROL_VIEWS = [
@@ -16,6 +17,7 @@ export const CONTROL_VIEWS = [
   { value: "missing-evidence", label: "Applicable, missing evidence" },
   { value: "critical", label: "Critical controls" },
   { value: "findings", label: "High or critical findings" },
+  { value: "to-confirm", label: "Copied answers to confirm" },
 ] as const;
 export type ControlView = (typeof CONTROL_VIEWS)[number]["value"];
 
@@ -28,6 +30,8 @@ export function inView(view: ControlView, c: Ctl, e: Ev | undefined, evidenced: 
       return e?.applicability === "Yes" && !e.evidence_id && !evidenced.has(c.id);
     case "critical":
       return !!c.critical;
+    case "to-confirm":
+      return !!e?.needs_confirmation;
     case "findings":
       return ["High", "Critical"].includes(e?.finding_severity ?? "");
     default:

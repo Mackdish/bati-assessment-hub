@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { sourceMethodology } from "./model";
-import { computeBati, type BatiScoreInput } from "./scoring";
+import { computeBati, effectiveRiskWeight, type BatiScoreInput } from "./scoring";
 
 const asOf = "2026-11-30";
 function referenceFixture(): BatiScoreInput {
@@ -216,5 +216,28 @@ describe("BATI v1.2 scoring engine", () => {
       ],
     };
     expect(computeBati(withExtra)!.eas).toBe(baseline.eas);
+  });
+
+  it("uses the assessment's risk class for a control's weight, as the workbook's Control Engine does", () => {
+    const fixture = referenceFixture();
+    // Two controls of the same methodology class: one scored 4, one scored 0.
+    const [a, b] = fixture.controls.filter((c) => c.risk_class === "Standard");
+    fixture.evaluations = fixture.evaluations.map((e) =>
+      e.control_id === a!.id ? { ...e, score: 4 } : e.control_id === b!.id ? { ...e, score: 0 } : e,
+    );
+    const baseline = computeBati(fixture)!;
+    // Raising the well-run control to Critical (weight 2) raises CES; raising the failed one lowers it.
+    const up = structuredClone(fixture);
+    up.evaluations = up.evaluations.map((e) =>
+      e.control_id === a!.id ? { ...e, risk_class: "Critical" } : e,
+    );
+    const down = structuredClone(fixture);
+    down.evaluations = down.evaluations.map((e) =>
+      e.control_id === b!.id ? { ...e, risk_class: "Critical" } : e,
+    );
+    expect(computeBati(up)!.ces).toBeGreaterThan(baseline.ces);
+    expect(computeBati(down)!.ces).toBeLessThan(baseline.ces);
+    expect(effectiveRiskWeight({ risk_class: "Standard", risk_weight: 1 }, "Low")).toBe(0.75);
+    expect(effectiveRiskWeight({ risk_class: "Critical", risk_weight: 2 }, null)).toBe(2);
   });
 });

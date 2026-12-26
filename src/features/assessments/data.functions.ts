@@ -53,7 +53,9 @@ async function computeBatiForContext(context: any, assessmentId: string) {
       .order("position"),
     db
       .from("control_assessments")
-      .select("control_id,applicability,score,test_result,finding_severity,due_date,evidence_id")
+      .select(
+        "control_id,applicability,score,test_result,finding_severity,due_date,evidence_id,risk_class",
+      )
       .eq("assessment_id", assessment.id),
     db
       .from("evidence_records")
@@ -417,6 +419,23 @@ export const manageAssessment = createServerFn({ method: "POST" })
     const result = await context.supabase.rpc("manage_bati_assessment", { payload: data as any });
     if (result.error) throw new Error(result.error.message);
     return { id: result.data };
+  });
+/** Copies a previous assessment's answers into another, flagged "to confirm" (the database checks access). */
+export const copyAssessmentInputs = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ target_id: z.uuid(), source_id: z.uuid() }))
+  .handler(async ({ data, context }) => {
+    const result = await (context.supabase as any).rpc("copy_bati_assessment_inputs", {
+      _target: data.target_id,
+      _source: data.source_id,
+    });
+    if (result.error) throw new Error(result.error.message);
+    try {
+      await computeBatiForContext(context, data.target_id);
+    } catch {
+      /* The recompute queue keeps the recalculation if scoring is temporarily unavailable. */
+    }
+    return result.data as { copied: number; linked: number };
   });
 /** Permanently deletes an assessment. Organisation administrators (own, self-run) or super administrators; the database checks. */
 export const deleteAssessment = createServerFn({ method: "POST" })

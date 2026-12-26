@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 import { linkAssessmentControlRegisterRecord } from "@/features/assessments/data.functions";
 import { assessmentWorkspaceQuery, type WorkspaceData } from "@/features/assessments/queries";
 import {
+  RISK_CLASSES,
   completion,
   isResolved,
   type Assessment,
   type Control,
+  type Evaluation,
 } from "@/features/assessments/model";
 import type { EvaluationInput } from "@/features/assessments/model";
 import { useEvaluationDraft } from "@/features/assessments/use-evaluation-draft";
@@ -91,6 +93,11 @@ export function ControlGrid({
     () => (data.models as any[]).filter((r) => r.organization_id === assessment.organization_id),
     [data.models, assessment.organization_id],
   );
+  const toConfirm = controls.filter(
+    (c) =>
+      (evaluations.find((e) => e.control_id === c.id) as Evaluation | undefined)
+        ?.needs_confirmation,
+  );
   const links = useMemo(
     () => (data.registerLinks as any[]).filter((l) => l.assessment_id === assessment.id),
     [data.registerLinks, assessment.id],
@@ -164,6 +171,28 @@ export function ControlGrid({
         <span className="text-xs text-muted-foreground">
           Tab moves across, Enter moves down. Each row saves automatically.
         </span>
+        {toConfirm.length > 0 && (
+          <span className="ml-auto flex items-center gap-2 rounded-md bg-amber-100 px-2 py-1 text-xs text-amber-900">
+            {toConfirm.length} answer{toConfirm.length === 1 ? "" : "s"} copied from the previous
+            assessment to confirm. Changing a row confirms it.
+            {editable && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setCommand({
+                    id: Date.now(),
+                    targets: new Set(toConfirm.map((c) => c.id)),
+                    patch: { needs_confirmation: false },
+                  })
+                }
+              >
+                Confirm all {toConfirm.length} shown
+              </Button>
+            )}
+          </span>
+        )}
       </div>
       {evidenceFor && (
         <QuickEvidenceDialog
@@ -209,7 +238,7 @@ export function ControlGrid({
                 )}
               </th>
               <th>Control</th>
-              <th>Risk</th>
+              <th>Risk class</th>
               <th>Applicable*</th>
               <th>Score (0–4)*</th>
               <th>Evidence ID</th>
@@ -354,6 +383,14 @@ function BulkBar({
           ))}
         </select>
       </label>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => apply({ needs_confirmation: false })}
+      >
+        Confirm copied answers
+      </Button>
       <Button type="button" size="sm" variant="ghost" onClick={clear}>
         Clear selection
       </Button>
@@ -457,19 +494,57 @@ const GridRow = memo(function GridRow({
       <th scope="row" className="min-w-[260px] max-w-[340px] text-left font-normal">
         <span className="flex items-center gap-1 font-semibold">
           {control.control_id}
-          {resolved ? (
+          {resolved && !draft.needs_confirmation ? (
             <CheckCircle2 size={13} className="text-success" aria-label="Resolved" />
           ) : null}
+          {draft.needs_confirmation && (
+            <span className="ml-1 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 text-[11px] font-medium text-amber-900">
+              To confirm
+              {!ro && (
+                <button
+                  type="button"
+                  className="font-bold"
+                  aria-label={`Confirm ${control.control_id}`}
+                  title="Confirm the copied answer"
+                  onClick={() => update({ needs_confirmation: false })}
+                >
+                  ✓
+                </button>
+              )}
+            </span>
+          )}
         </span>
         <span className="line-clamp-2 text-xs text-muted-foreground" title={control.requirement}>
           {control.requirement}
         </span>
       </th>
       <td className="whitespace-nowrap text-xs">
-        {control.critical && (
-          <ShieldAlert size={12} className="mr-1 inline text-amber-700" aria-label="Critical" />
-        )}
-        {control.risk_class} · {control.risk_weight}
+        <span className="flex items-center gap-1">
+          {control.critical && (
+            <ShieldAlert
+              size={12}
+              className="inline text-amber-700"
+              aria-label="Critical control"
+            />
+          )}
+          <select
+            data-col="risk"
+            aria-label={`${control.control_id} risk class`}
+            title="Risk class for this assessment (sets the control's weight)"
+            disabled={ro}
+            value={draft.risk_class}
+            onChange={(e) =>
+              update({ risk_class: e.target.value as EvaluationInput["risk_class"] })
+            }
+          >
+            <option value="">{control.risk_class} (default)</option>
+            {RISK_CLASSES.filter((r) => r !== control.risk_class).map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+        </span>
       </td>
       <td>
         <select

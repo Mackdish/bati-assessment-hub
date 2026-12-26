@@ -25,6 +25,9 @@ export function nextStepFromData(
     status: a.lifecycle_status,
     paused: a.paused,
     remaining: progress.outstanding,
+    toConfirm: data.evaluations.filter(
+      (e) => e.assessment_id === a.id && (e as { needs_confirmation?: boolean }).needs_confirmation,
+    ).length,
     leadName: leadId
       ? (data.profiles.find((p) => p.id === leadId)?.display_name ?? "the lead")
       : null,

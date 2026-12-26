@@ -215,7 +215,8 @@ function displayName(data: ReportData) {
   return trading && trading !== legal ? `${legal} (trading as ${trading})` : legal;
 }
 
-const yesNo = (v: boolean | null | undefined) => (v == null ? "Not stated" : v ? "Yes" : "No");
+const yesNo = (v: boolean | string | null | undefined) =>
+  v == null ? "Not stated" : typeof v === "string" ? v : v ? "Yes" : "No";
 
 function governanceSections(w: Writer, data: ReportData) {
   const p = data.client_profile;

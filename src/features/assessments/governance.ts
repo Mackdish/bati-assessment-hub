@@ -36,7 +36,8 @@ export const SCOPE_ELEMENTS = [
 ] as const;
 export type ScopeItem = {
   element: (typeof SCOPE_ELEMENTS)[number];
-  included: boolean | null;
+  /** Yes, No or Partial (workbook scope check); booleans are from before Partial existed. */
+  included: boolean | "Partial" | null;
   notes: string;
 };
 
@@ -59,7 +60,10 @@ export function normaliseScope(saved: unknown): ScopeItem[] {
     const found = list.find((item) => item?.element === element);
     return {
       element,
-      included: typeof found?.included === "boolean" ? found.included : null,
+      included:
+        typeof found?.included === "boolean" || found?.included === "Partial"
+          ? found.included
+          : null,
       notes: typeof found?.notes === "string" ? found.notes.slice(0, 500) : "",
     };
   });

@@ -114,6 +114,9 @@ function Question({
   const ready =
     draft.applicability === "No" || (draft.applicability === "Yes" && draft.score !== null);
   async function next() {
+    // Saving a copied answer as it is confirms it.
+    if (draft.needs_confirmation) update({ needs_confirmation: false });
+    await new Promise((r) => setTimeout(r, 0));
     if (await flush()) onDone();
   }
   return (
@@ -129,6 +132,12 @@ function Question({
           {isResolved(evaluation) && <CheckCircle2 size={15} className="text-success" />}
         </p>
         <h2 className="mt-1 text-xl font-semibold leading-snug">{control.requirement}</h2>
+        {draft.needs_confirmation && (
+          <p className="mt-2 rounded-md bg-amber-100 p-2 text-sm text-amber-900">
+            These answers were copied from the previous assessment. Check them and change anything
+            that is different; Save and next confirms them.
+          </p>
+        )}
         <p className="mt-2 text-sm text-muted-foreground">
           <strong>Evidence expected:</strong> {control.minimum_evidence}
         </p>

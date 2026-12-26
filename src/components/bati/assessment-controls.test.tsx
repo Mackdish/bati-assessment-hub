@@ -24,7 +24,7 @@ vi.mock("./next-step-banner", () => ({ NextStepBanner: () => null }));
 
 import { AssessmentControls } from "./assessment-controls";
 
-function setup(layout: "table" | "form" | "guided" = "form") {
+function setup(layout: "table" | "form" | "guided" = "form", copied = false) {
   localStorage.setItem("bati-controls-layout", layout);
   const base = demoWorkspaceForRole("admin") as any;
   const assessment = {
@@ -55,6 +55,7 @@ function setup(layout: "table" | "form" | "guided" = "form") {
         due_date: null,
         evidence_id: null,
         assessor_notes: "",
+        needs_confirmation: copied,
       })),
     evidenceRecords: [],
     registerLinks: [],
@@ -211,5 +212,23 @@ describe("controls page scoring flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "No, not applicable" }));
     expect(screen.queryByText("2. How well is it in place today?")).toBeNull();
     expect(screen.getByRole("button", { name: /Save and next/ })).not.toBeDisabled();
+  });
+
+  it("confirms copied answers and records a risk class for the assessment", async () => {
+    saved.length = 0;
+    const { ordered } = setup("table", true);
+    expect(await screen.findByText(/2 answers copied from the previous/)).toBeInTheDocument();
+    fireEvent.click(cell(`Confirm ${ordered[0]}`));
+    await waitFor(
+      () => expect(saved.at(-1)).toMatchObject({ needs_confirmation: false, score: 3 }),
+      { timeout: 3000 },
+    );
+    const risk = cell(`${ordered[1]} risk class`) as HTMLSelectElement;
+    expect(risk.options[0]!.text).toMatch(/\(default\)/);
+    fireEvent.change(risk, { target: { value: "Low" } });
+    await waitFor(
+      () => expect(saved.at(-1)).toMatchObject({ risk_class: "Low", needs_confirmation: false }),
+      { timeout: 3000 },
+    );
   });
 });

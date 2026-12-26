@@ -162,3 +162,12 @@ Apply `0031_prior_results.sql` after `0030`. Table `bati_prior_results` holds BA
 ## AI governance RACI
 
 Apply `0032_organisation_raci.sql` after `0031`. `organizations.raci` holds the organisation's RACI (empty means the workbook defaults in `src/features/governance/raci.ts`). Administrators save it with `update_organisation_raci`, which accepts only the workbook's 13 activities, 9 roles and the values R, A, C, I or R/A. The Organisations page shows and edits it.
+
+## Copy forward, risk class per assessment, scope "Partial"
+
+Apply `0033_copy_forward_and_risk_class.sql` after `0032`.
+
+- `control_assessments.risk_class` (Critical, High, Standard, Low; NULL = methodology class) is the assessment's risk class for a control, as in the workbook's Control Engine. The scoring engine, Linkage Monitor and Board Report insights weight the control by it (2, 1.5, 1, 0.75). Whether a control is critical for the gate caps is unchanged.
+- `copy_bati_assessment_inputs(target, source)` copies a completed assessment's answers (matched by control ID) and its AI system, model, incident and remediation links into an assessment that is not yet in review. Copied rows have `needs_confirmation = true`; saving a row through `save_bati_evaluation` with `needs_confirmation = false` confirms it. `manage_bati_assessment` refuses Pending Review or Completed while any copied answer is unconfirmed. Evidence is not copied because evidence records belong to one assessment.
+- The scope check accepts Yes, No or Partial.
+- The spreadsheet import functions (`import_bati_evaluations`) are dropped.

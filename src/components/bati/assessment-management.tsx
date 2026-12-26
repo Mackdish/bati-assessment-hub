@@ -8,7 +8,11 @@ import { Plus, ArrowUpRight, Pencil, History, Save, X, Trash2 } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { Panel, Progress, Empty } from "./primitives";
 import { usePriorResults } from "./prior-results";
-import { deleteAssessment, manageAssessment } from "@/features/assessments/data.functions";
+import {
+  copyAssessmentInputs,
+  deleteAssessment,
+  manageAssessment,
+} from "@/features/assessments/data.functions";
 import {
   ASSESSMENT_TYPES,
   TEAM_ROLES,
@@ -357,6 +361,7 @@ function AssessmentForm({
   });
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const copyForward = useServerFn(copyAssessmentInputs);
   const save = useServerFn(manageAssessment),
     queryClient = useQueryClient();
   // Members of the chosen organisation whose role allows assessment updates; super
@@ -413,6 +418,24 @@ function AssessmentForm({
           score: Number(priorEntered.bati_score),
         }
       : null);
+  // Copy forward: the latest completed assessment of the organisation, into a new assessment
+  // (or one with no answers yet). Copied answers are flagged "to confirm".
+  const copySource = (data.assessments as any[])
+    .filter(
+      (a) =>
+        a.organization_id === form.organization_id &&
+        a.id !== assessment?.id &&
+        ["Completed", "Closed"].includes(a.lifecycle_status),
+    )
+    .sort((a, b) =>
+      String(b.reference_date ?? b.updated_at ?? "").localeCompare(
+        String(a.reference_date ?? a.updated_at ?? ""),
+      ),
+    )[0];
+  const hasAnswers =
+    !!assessment && data.evaluations.some((e) => e.assessment_id === assessment.id);
+  const canCopy = !!copySource && !hasAnswers;
+  const [copyAnswers, setCopyAnswers] = useState(true);
   const setTeam = (key: string, value: string) =>
     setForm((f) => ({ ...f, assessment_team: { ...(f.assessment_team ?? {}), [key]: value } }));
   const setScope = (index: number, patch: Partial<ScopeItem>) =>
@@ -436,7 +459,23 @@ function AssessmentForm({
     }
     setBusy(true);
     try {
-      await save({ data: valid.data });
+      const saved = await save({ data: valid.data });
+      if (canCopy && copyAnswers && copySource) {
+        try {
+          const copied = await copyForward({
+            data: { target_id: saved.id, source_id: copySource.id },
+          });
+          onMessage?.(
+            `Assessment saved. ${copied.copied} answers copied from ${copySource.reference} are marked "To confirm" on the controls page.`,
+          );
+        } catch (copyError) {
+          onMessage?.(
+            `Assessment saved, but the answers were not copied: ${
+              copyError instanceof Error ? copyError.message : "unknown error"
+            }`,
+          );
+        }
+      }
       await queryClient.invalidateQueries({ queryKey: assessmentWorkspaceQuery.queryKey });
       close();
     } catch (e) {
@@ -757,15 +796,29 @@ function AssessmentForm({
                           <td className="p-1.5">
                             <select
                               aria-label={`${item.element} included`}
-                              value={item.included == null ? "" : item.included ? "yes" : "no"}
+                              value={
+                                item.included == null
+                                  ? ""
+                                  : item.included === "Partial"
+                                    ? "partial"
+                                    : item.included
+                                      ? "yes"
+                                      : "no"
+                              }
                               onChange={(e) =>
                                 setScope(i, {
-                                  included: e.target.value === "" ? null : e.target.value === "yes",
+                                  included:
+                                    e.target.value === ""
+                                      ? null
+                                      : e.target.value === "partial"
+                                        ? "Partial"
+                                        : e.target.value === "yes",
                                 })
                               }
                             >
                               <option value="">—</option>
                               <option value="yes">Yes</option>
+                              <option value="partial">Partial</option>
                               <option value="no">No</option>
                             </select>
                           </td>
@@ -786,6 +839,22 @@ function AssessmentForm({
               </fieldset>
             </div>
           </details>
+          {canCopy && (
+            <label className="check-field rounded-md border p-3">
+              <input
+                type="checkbox"
+                checked={copyAnswers}
+                onChange={(e) => setCopyAnswers(e.target.checked)}
+              />
+              <span>
+                Copy the answers from {copySource.reference} ({copySource.period}): applicability,
+                scores, risk class, findings, test results, owners, notes and AI system/model links.
+                Each copied answer is marked &ldquo;To confirm&rdquo; until someone checks it; the
+                assessment cannot be completed before then. Evidence is not copied because it
+                belongs to each assessment.
+              </span>
+            </label>
+          )}
           <label className="check-field">
             <input
               type="checkbox"

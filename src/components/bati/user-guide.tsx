@@ -387,6 +387,25 @@ export function UserGuideContent() {
           &quot;Optimised / continuously improved&quot;), which evidence shows it, and any notes.
           The page remembers your choice.
         </p>
+        <H3>Start from the previous assessment</H3>
+        <p>
+          When you create a periodic assessment or reassessment and your organisation has a
+          completed one, the form offers to <strong>copy its answers</strong>: applicability,
+          scores, risk class, findings, test results, owners, notes and AI system and model links.
+          Evidence is not copied, because each assessment keeps its own evidence. Every copied
+          answer is marked <strong>To confirm</strong>. Changing a row confirms it, the ✓ beside the
+          marker confirms it as it is, and you can confirm selected rows (or all shown) at once. Use
+          the Show filter to list only the answers still to confirm. The assessment cannot go to
+          review or be completed until every copied answer is confirmed.
+        </p>
+        <H3>Set the risk class for this assessment</H3>
+        <p>
+          As in the workbook&apos;s Control Engine, you can confirm or change each control&apos;s
+          risk class for this assessment in the Risk class column: Critical (weight 2), High (1.5),
+          Standard (1) or Low (0.75). The methodology&apos;s class is shown as the default. The
+          weight affects the BATI score and the Board Report priorities. Whether a control counts as
+          critical for the gate caps does not change.
+        </p>
         <H3>Score controls quickly</H3>
         <p>
           The controls page opens on the first control still to score. Use{" "}

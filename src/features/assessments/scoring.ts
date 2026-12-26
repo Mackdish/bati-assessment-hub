@@ -8,6 +8,8 @@ export type ScoreEvaluation = {
   finding_severity: string | null;
   due_date?: string | null;
   evidence_id?: string | null;
+  /** The assessment's risk class for this control (workbook Control Engine); null = methodology's. */
+  risk_class?: string | null;
 };
 export type ScoreEvidence = {
   id: string;
@@ -191,6 +193,14 @@ export function sectorMultiplierFor(sector: string, serviceCode: string) {
 }
 const RISK_WEIGHTS: Record<string, number> = { Critical: 2, High: 1.5, Standard: 1, Low: 0.75 };
 const riskWeight = (risk: string, configured: number) => configured || (RISK_WEIGHTS[risk] ?? 1);
+/** Weight from the assessment's risk class when one was chosen, else the methodology's. */
+export const effectiveRiskWeight = (
+  control: { risk_class: string; risk_weight: number },
+  evaluationClass?: string | null,
+) =>
+  evaluationClass && RISK_WEIGHTS[evaluationClass] !== undefined
+    ? RISK_WEIGHTS[evaluationClass]!
+    : riskWeight(control.risk_class, control.risk_weight);
 const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 const confidenceBand = (n: number) =>
   n >= 90 ? "Very High" : n >= 75 ? "High" : n >= 60 ? "Moderate" : n >= 40 ? "Limited" : "Low";
@@ -247,7 +257,8 @@ export function computeBati(input: BatiScoreInput): BatiScore | null {
   const contribution = (control: (typeof controls)[number], score: number | null) => {
     const service = sourceMethodology.services.find((s) => s.id === control.service_id);
     const multiplier = service ? (sector[service.code] ?? 1) : 1;
-    const weight = riskWeight(control.risk_class, control.risk_weight) * multiplier;
+    const weight =
+      effectiveRiskWeight(control, evaluationByControl.get(control.id)?.risk_class) * multiplier;
     return {
       weight,
       points: score === null ? 0 : (score / 4) * weight,

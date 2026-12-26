@@ -28,6 +28,8 @@ export function nextStepFor(input: {
   /** Applicable controls still to score. */
   remaining: number;
   leadName?: string | null;
+  /** Answers copied from the previous assessment and not yet confirmed. */
+  toConfirm?: number;
   /** The caller is assigned to score this assessment. */
   canScore: boolean;
   gate?: {
@@ -76,6 +78,17 @@ export function nextStepFor(input: {
         owner: input.leadName ? `${input.leadName} (lead assessor)` : "Assigned assessors",
         ...(input.canScore
           ? { action: { label: "Score controls", target: "controls" as const } }
+          : {}),
+      };
+    if (input.toConfirm)
+      return {
+        tone: input.canScore ? "action" : "waiting",
+        title: `${input.toConfirm} copied answer${input.toConfirm === 1 ? "" : "s"} to confirm`,
+        detail:
+          "These were copied from the previous assessment. Check each one, change what is different, or confirm it as it is. The assessment cannot be completed before then.",
+        owner: input.leadName ? `${input.leadName} (lead assessor)` : "Assigned assessors",
+        ...(input.canScore
+          ? { action: { label: "Review copied answers", target: "controls" as const } }
           : {}),
       };
     return {

@@ -89,7 +89,7 @@ export type ReportData = {
     prior_assessment_reference: string;
     prior_bati_score: number | string | null;
     assessment_team: Record<string, string>;
-    scope_checklist: { element: string; included: boolean | null; notes: string }[];
+    scope_checklist: { element: string; included: boolean | string | null; notes: string }[];
   };
   /** Board Reports issued after migration 0027. */
   board?: BoardInsights;

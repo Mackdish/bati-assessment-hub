@@ -52,4 +52,12 @@ describe("nextStepFor", () => {
       nextStepFor({ ...base, status: "Completed", gate: ready, reportsIssued: true }).tone,
     ).toBe("done");
   });
+
+  it("asks for copied answers to be confirmed before completion", () => {
+    const step = nextStepFor({ ...base, status: "In Progress", toConfirm: 12, canScore: true });
+    expect(step).toMatchObject({
+      title: "12 copied answers to confirm",
+      action: { target: "controls" },
+    });
+  });
 });

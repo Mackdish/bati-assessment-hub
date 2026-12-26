@@ -1,3 +1,4 @@
+import { effectiveRiskWeight } from "./scoring";
 export type OasComponentKey = "monitoring" | "incident" | "remediation" | "management";
 export type RegisterRow = {
   id: string;
@@ -216,10 +217,14 @@ export function buildControlLinkage(input: {
     const aiRisk = aiSystems.reduce((max, item) => Math.max(max, aiRiskWeight(item.risk_level)), 0);
     const service = control.service_id;
     const multiplier = input.sectorMultipliers[service] ?? 1;
+    const weight = effectiveRiskWeight(
+      { risk_class: control.risk_class, risk_weight: Number(control.risk_weight ?? 1) },
+      (evaluation as any)?.risk_class,
+    );
     const priority =
       !applicable || controlScore === null
         ? 0
-        : (4 - controlScore) * Number(control.risk_weight ?? 1) * multiplier +
+        : (4 - controlScore) * weight * multiplier +
           severityWeight(evaluation?.finding_severity) +
           aiRisk * 1.5 +
           incidents.length;
@@ -228,8 +233,8 @@ export function buildControlLinkage(input: {
       control_name: control.requirement ?? control.control_id,
       applicable,
       control_score: controlScore,
-      risk_class: control.risk_class,
-      risk_weight: Number(control.risk_weight ?? 1),
+      risk_class: (evaluation as any)?.risk_class || control.risk_class,
+      risk_weight: weight,
       sector_multiplier: multiplier,
       finding_severity: evaluation?.finding_severity ?? null,
       ai_systems: aiSystems,

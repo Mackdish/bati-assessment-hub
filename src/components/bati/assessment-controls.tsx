@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  RISK_CLASSES,
   completion,
   evaluationSchema,
   isResolved,
@@ -641,6 +642,36 @@ function ControlSession({
               }}
             >
               <fieldset disabled={!editable} className="form-grid">
+                {draft.needs_confirmation && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-md bg-amber-100 p-2 text-sm text-amber-900">
+                    Copied from the previous assessment. Check it, change anything that is
+                    different, or confirm it as it is.
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => update({ needs_confirmation: false })}
+                    >
+                      Confirm as it is
+                    </Button>
+                  </div>
+                )}
+                <label className="field">
+                  Risk class for this assessment
+                  <select
+                    value={draft.risk_class}
+                    onChange={(e) =>
+                      update({ risk_class: e.target.value as typeof draft.risk_class })
+                    }
+                  >
+                    <option value="">{control.risk_class} (methodology default)</option>
+                    {RISK_CLASSES.filter((r) => r !== control.risk_class).map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <div className="form-two-columns">
                   <label className="field">
                     Applicability

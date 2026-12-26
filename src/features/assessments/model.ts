@@ -5,7 +5,13 @@ import { sectorSchema } from "@/features/bati/scoring-config";
 import { ASSESSMENT_TYPES, SCOPE_ELEMENTS } from "./governance";
 export const sourceMethodology = methodology;
 export type Control = Database["public"]["Tables"]["controls"]["Row"];
-export type Evaluation = Database["public"]["Tables"]["control_assessments"]["Row"];
+export type Evaluation = Database["public"]["Tables"]["control_assessments"]["Row"] & {
+  /** Risk class chosen for this assessment (migration 0033); null = the methodology's. */
+  risk_class?: string | null;
+  /** Copied from a previous assessment and not yet confirmed (migration 0033). */
+  needs_confirmation?: boolean;
+};
+export const RISK_CLASSES = ["Critical", "High", "Standard", "Low"] as const;
 export type Assessment = Database["public"]["Tables"]["assessments"]["Row"] & {
   reference_date?: string;
   testing_reliability?: number;
@@ -39,6 +45,8 @@ export const evaluationSchema = z.object({
   evidence_id: z.uuid().or(z.literal("")),
   test_result: z.enum(["Pass", "Partial", "Fail", "Not Tested", "N/A"]),
   assessor_notes: z.string().max(10000),
+  risk_class: z.enum(RISK_CLASSES).or(z.literal("")).default(""),
+  needs_confirmation: z.boolean().default(false),
 });
 export type EvaluationInput = z.infer<typeof evaluationSchema>;
 export const assessmentSchema = z
@@ -67,7 +75,7 @@ export const assessmentSchema = z
       .array(
         z.object({
           element: z.enum(SCOPE_ELEMENTS),
-          included: z.boolean().nullable(),
+          included: z.union([z.boolean(), z.literal("Partial")]).nullable(),
           notes: z.string().max(500),
         }),
       )
@@ -139,5 +147,9 @@ export function controlInput(
               ? "N/A"
               : "Not Tested",
     assessor_notes: e?.assessor_notes ?? "",
+    risk_class: (RISK_CLASSES as readonly string[]).includes(e?.risk_class ?? "")
+      ? (e!.risk_class as (typeof RISK_CLASSES)[number])
+      : "",
+    needs_confirmation: e?.needs_confirmation ?? false,
   };
 }

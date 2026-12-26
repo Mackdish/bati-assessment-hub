@@ -26,7 +26,8 @@ export function useEvaluationDraft(
     client = useQueryClient();
 
   const update = useCallback((values: Partial<EvaluationInput>) => {
-    const next = { ...draftRef.current, ...values };
+    // Any change to a row copied from a previous assessment confirms it.
+    const next = { ...draftRef.current, needs_confirmation: false, ...values };
     draftRef.current = next;
     setDraft(next);
     setDirty(true);
