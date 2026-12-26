@@ -269,4 +269,17 @@ describe("controls page scoring flow", () => {
     expect(screen.getByRole("link", { name: "Edit the assessment" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Yes, it applies" })).toBeDisabled();
   });
+  it("keeps the control linkage monitor collapsed so score entry stays near the top", async () => {
+    setup();
+    await waitFor(() =>
+      expect(
+        document.querySelector('details[aria-label="Control linkage monitor"]'),
+      ).not.toBeNull(),
+    );
+    const monitor = document.querySelector(
+      'details[aria-label="Control linkage monitor"]',
+    ) as HTMLDetailsElement;
+    expect(monitor.open).toBe(false);
+    expect(monitor.querySelector("summary")?.textContent).toMatch(/click to expand/);
+  });
 });

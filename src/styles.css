@@ -2672,3 +2672,10 @@ kbd {
   outline: 2px solid color-mix(in oklch, var(--primary) 30%, transparent);
   background: var(--card);
 }
+
+.linkage-monitor > summary {
+  list-style: revert;
+}
+.linkage-monitor > summary::marker {
+  color: var(--muted-foreground);
+}

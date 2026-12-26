@@ -999,16 +999,27 @@ function ControlSession({
   );
 }
 function ControlLinkageMonitor({ rows }: { rows: any[] }) {
+  const missingCount = rows.filter((row: any) => row.missing.length).length;
   return (
-    <section className="mb-6 rounded-lg border bg-card p-5" aria-label="Control linkage monitor">
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold">Control linkage monitor</h2>
-        <p className="text-sm text-muted-foreground">
-          Register links reconciled per control. Missing relationships are shown explicitly;
-          priority follows the BATI workbook index.
-        </p>
-      </div>
-      <div className="overflow-x-auto">
+    // Collapsed by default so score entry is close to the top; expand to review links.
+    <details
+      className="linkage-monitor mb-6 rounded-lg border bg-card"
+      aria-label="Control linkage monitor"
+    >
+      <summary className="cursor-pointer p-5">
+        <h2 className="inline text-lg font-semibold">Control linkage monitor</h2>
+        <span className="ml-2 text-sm text-muted-foreground">
+          {missingCount
+            ? `${missingCount} of ${rows.length} controls have missing links`
+            : `All ${rows.length} controls are linked`}{" "}
+          · click to expand
+        </span>
+      </summary>
+      <p className="px-5 pb-4 text-sm text-muted-foreground">
+        Register links reconciled per control. Missing relationships are shown explicitly; priority
+        follows the BATI workbook index.
+      </p>
+      <div className="overflow-x-auto px-5 pb-5">
         <table className="w-full min-w-[900px] text-sm">
           <thead>
             <tr className="border-b text-left">
@@ -1055,7 +1066,7 @@ function ControlLinkageMonitor({ rows }: { rows: any[] }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </details>
   );
 }
 function linkLabels(items: any[]) {
