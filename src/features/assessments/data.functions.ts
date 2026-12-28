@@ -142,10 +142,15 @@ async function computeBatiForContext(context: any, assessmentId: string) {
     testingReliability: assessment.testing_reliability,
     asOf,
   });
+  // Only the scoring engine saves scores (migration 0035): the caller's permission was checked
+  // above with their own access, then the result is saved with the server key, naming them.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const engine = supabaseAdmin as any;
   if (!score) {
-    const cleared = await db.rpc("clear_bati_current_score", {
+    const cleared = await engine.rpc("clear_bati_current_score", {
       _assessment_id: assessment.id,
       _source_revision: assessment.score_input_revision,
+      _actor: context.userId,
     });
     if (cleared.error) throw new Error(cleared.error.message);
     return { status: "not_yet_scored" as const, score: null };
@@ -166,8 +171,9 @@ async function computeBatiForContext(context: any, assessmentId: string) {
     dimension_scores: score.dimensions,
     methodology_version_id: assessment.methodology_version_id,
     source_revision: assessment.score_input_revision,
+    actor_id: context.userId,
   };
-  const persisted = await db.rpc("persist_bati_score_run", {
+  const persisted = await engine.rpc("persist_bati_score_run", {
     _assessment_id: assessment.id,
     _payload: payload,
   });

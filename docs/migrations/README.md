@@ -180,3 +180,12 @@ Apply `0034_due_date_reminders.sql` after `0033`. It enables `pg_cron` and sched
 - Each person gets at most one digest a day (notification kind `due_reminders`, emailed through `bati_notify` when email is configured), listing everything due within 7 days or overdue. It is sent only when an item is due in 7, 3 or 1 days, due today or became overdue yesterday, and on Mondays when anything is overdue.
 - `bati_due_reminder_items(date)` returns the lines without sending, for checking. Neither function can be called by signed-in users.
 - Turn reminders off with platform setting `reminders_enabled = 'false'`.
+
+## Score lock and security log
+
+Apply `0035_score_lock_and_security_log.sql` after `0034`, together with the app version that calls the scoring engine with the server key (both must go live at the same time; on the VPS run `deploy.sh` right after applying it).
+
+- `persist_bati_score_run` and `clear_bati_current_score(_assessment_id, _source_revision, _actor)` run only for the service role. The app checks the user's `assessment.update` permission with their own session, then saves the computed result with the server key, naming the user, who is checked again in the function. Signed-in users can no longer save a score they made up. `latest_score_run_id` must point at a run of the same assessment. Table write grants on `assessment_score_runs` and `audit_logs` are revoked from `anon` and `authenticated`.
+- `audit_logs` gains `category` (`security` or `activity`), `details`, `ip_address` and `user_agent`. Triggers record sign-ins (`auth.sessions`, with IP and browser), account creation and deletion, password and sign-in email changes (`auth.users`). Existing security-relevant actions are classified automatically. Deleting a user or organisation keeps its entries (references become empty).
+- Organisation administrators can read their organisation's entries and their members' security events; super administrators read everything. The page is Audit logs (super administrators) and the bottom of Users (organisation administrators), with a CSV download.
+- `bati-audit-retention` (monthly) deletes sign-in entries older than a year.

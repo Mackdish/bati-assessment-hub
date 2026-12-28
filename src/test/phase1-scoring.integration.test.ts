@@ -105,35 +105,25 @@ integration("authenticated BATI v1.2 scoring integration", () => {
       methodology_version_id: assessment.methodology_version_id,
       source_revision: assessment.score_input_revision,
     };
-    const persisted = await db().rpc("persist_bati_score_run", {
+    // Signed-in users cannot save a score themselves: only the server's scoring engine can
+    // (migration 0035), so a hand-made payload is refused.
+    const forged = await db().rpc("persist_bati_score_run", {
       _assessment_id: assessment.id,
-      _payload: payload,
+      _payload: { ...payload, final: 99 },
     } as any);
-    expect(persisted.error).toBeNull();
-    const [run, updated] = await Promise.all([
-      (client as any).from("assessment_score_runs").select("*").eq("id", persisted.data).single(),
-      (client as any).from("assessments").select("ces,eas,oas").eq("id", assessment.id).single(),
-    ]);
-    expect(run.error).toBeNull();
-    expect(run.data).toMatchObject({
-      ces: 73.62,
-      eas: 48.62,
-      oas: 74.5,
-      raw_score: 68.71,
-      final_score: 68.71,
-      gate_cap: 100,
-      trust_level: "Controlled",
-      confidence: 73,
-      confidence_level: "Moderate",
-      trust_gap: 25,
-    });
-    expect(updated.error).toBeNull();
-    expect(updated.data).toEqual({ ces: 73.62, eas: 48.62, oas: 74.5 });
+    expect(forged.error?.message ?? "").toMatch(/permission denied|scoring engine only/i);
+    const runs = await (client as any)
+      .from("assessment_score_runs")
+      .select("id,final_score")
+      .eq("assessment_id", assessment.id);
+    expect(runs.error).toBeNull();
+    expect((runs.data ?? []).some((r: any) => Number(r.final_score) === 99)).toBe(false);
     const immutable = await (client as any)
       .from("assessment_score_runs")
       .update({ final_score: 0 })
-      .eq("id", persisted.data);
-    expect(immutable.error).not.toBeNull();
+      .eq("assessment_id", assessment.id)
+      .select("id");
+    expect(immutable.error !== null || (immutable.data ?? []).length === 0).toBe(true);
   });
   it.skipIf(!env.unscoredId)(
     "returns not yet scored for an assessment with no numeric control evaluations",
@@ -181,14 +171,7 @@ integration("authenticated BATI v1.2 scoring integration", () => {
         _assessment_id: assessment.id,
         _source_revision: assessment.score_input_revision,
       } as any);
-      expect(cleared.error).toBeNull();
-      const summary = await (client as any)
-        .from("assessments")
-        .select("ces,eas,oas,latest_score_run_id")
-        .eq("id", assessment.id)
-        .single();
-      expect(summary.error).toBeNull();
-      expect(summary.data).toEqual({ ces: null, eas: null, oas: null, latest_score_run_id: null });
+      expect(cleared.error?.message ?? "").toMatch(/permission denied|scoring engine only/i);
     },
   );
 });

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Panel, Empty } from "./primitives";
+import { AuditLog } from "./audit-log";
 import {
   assignOrganisationRole,
   createOrganisationRole,
@@ -459,6 +460,7 @@ export function OrganisationAccessManagement({
           )}
         </Panel>
       )}
+      {organizationId && <AuditLog scope="organisation" organisationId={organizationId} />}
     </div>
   );
 }

@@ -29,6 +29,9 @@ services:
   caddy:
     environment:
       BATI_DOMAIN: ${BATI_DOMAIN}
+      # Who may open Supabase Studio (space-separated IPs or ranges). Unset or empty = anyone
+      # with the Studio password; the API itself is never restricted by this.
+      BATI_STUDIO_ALLOWED_IPS: ${BATI_STUDIO_ALLOWED_IPS:-0.0.0.0/0 ::/0}
     # Supabase's Caddyfile plus the BATI site (deploy/vps/caddy/Caddyfile).
     volumes: !override
       - ${BATI_APP_DIR:-/opt/bati/app}/deploy/vps/caddy:/etc/caddy:ro

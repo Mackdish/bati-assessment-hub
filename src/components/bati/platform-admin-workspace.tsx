@@ -9,6 +9,7 @@ import { sourceMethodology } from "@/features/assessments/model";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Panel, Empty } from "./primitives";
+import { AuditLog } from "./audit-log";
 
 type Section = "configuration" | "users" | "audit-logs" | "settings";
 type Row = any;
@@ -119,18 +120,9 @@ export function PlatformAdminWorkspace({ section }: { section: Section }) {
         if (roles.error) throw roles.error;
         return { profiles: profiles.data ?? [], roles: roles.data ?? [] };
       }
-      if (section === "audit-logs") {
-        const r = await supabase
-          .from("audit_logs")
-          .select("id,actor_id,organization_id,action,created_at")
-          .order("created_at", { ascending: false })
-          .limit(500);
-        if (r.error) throw r.error;
-        return r.data ?? [];
-      }
       return null;
     },
-    enabled: section === "users" || section === "audit-logs",
+    enabled: section === "users",
     staleTime: 15000,
   });
   useEffect(() => {
@@ -169,16 +161,6 @@ export function PlatformAdminWorkspace({ section }: { section: Section }) {
         [p.display_name, p.id, ...p.roles].join(" ").toLowerCase().includes(search.toLowerCase()),
       );
   }, [data, search]);
-  const logs = useMemo(
-    () =>
-      (Array.isArray(data) ? data : []).filter((r: Row) =>
-        [r.action, r.actor_id, r.organization_id]
-          .join(" ")
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-      ),
-    [data, search],
-  );
   async function refresh() {
     await refetch();
     await queryClient.invalidateQueries({ queryKey: ["bati", "workspace"] });
@@ -373,43 +355,7 @@ export function PlatformAdminWorkspace({ section }: { section: Section }) {
           </Panel>
         </>
       )}
-      {section === "audit-logs" && (
-        <Panel
-          title={`Activity history (${logs.length})`}
-          subtitle="Latest 500 records, newest first. Audit entries are read-only."
-        >
-          <div className="mb-4 max-w-sm relative">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              className="pl-9"
-              placeholder="Search action, actor or organisation"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading audit history…</p>
-          ) : logs.length ? (
-            <Table headers={["Time", "Action", "Actor", "Organisation"]}>
-              {logs.map((r: Row) => (
-                <tr key={r.id} className="border-b last:border-0">
-                  <td className="p-3 whitespace-nowrap">
-                    {new Date(r.created_at).toLocaleString()}
-                  </td>
-                  <td className="p-3">{r.action}</td>
-                  <td className="p-3 font-mono text-xs">{r.actor_id ?? "System"}</td>
-                  <td className="p-3 font-mono text-xs">{r.organization_id ?? "Platform"}</td>
-                </tr>
-              ))}
-            </Table>
-          ) : (
-            <Empty
-              title="No audit events"
-              description="Activity will appear here as administrators and users work in BATI."
-            />
-          )}
-        </Panel>
-      )}
+      {section === "audit-logs" && <AuditLog scope="platform" />}
       {section === "settings" && (
         <>
           <Panel
