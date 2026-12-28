@@ -74,7 +74,7 @@ END;
 $function$;
 
 DROP FUNCTION IF EXISTS public.clear_bati_current_score(uuid, bigint);
-CREATE FUNCTION public.clear_bati_current_score(_assessment_id uuid, _source_revision bigint, _actor uuid DEFAULT NULL)
+CREATE OR REPLACE FUNCTION public.clear_bati_current_score(_assessment_id uuid, _source_revision bigint, _actor uuid DEFAULT NULL)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER

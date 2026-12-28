@@ -8,10 +8,11 @@ sign-in, file storage, scheduled jobs) and Caddy for HTTPS.
 | `https://bati-index.com` | The BATI platform (`www.` redirects here) |
 | `https://api.bati-index.com` | Supabase API; Supabase Studio (admin) behind a password |
 
-The Cloudflare deployment (`bati.macknonvulimu.workers.dev`, Supabase cloud) keeps working
-from the same code. The VPS gets **its own copy** of the data on the day you migrate. After
-that the two are separate: changes made on one do not appear on the other. Choose which one
-your users work on and tell them.
+**The VPS is the main (live) BATI system.** The Cloudflare deployment
+(`bati.macknonvulimu.workers.dev`, Supabase cloud project `iiwaccfkzqhajlrdutby`) is the
+**test system**: changes are tried there first, then deployed to the VPS. It shows a "Test
+system" banner and has daily reminders turned off. Its data stopped being kept in step with the
+VPS when the VPS was set up (28 Dec 2026).
 
 Everything in this folder is Supabase's official self-hosting setup (`self-hosted/v0.8.7`) plus
 three BATI pieces: the app image (`Dockerfile`), a compose overlay
@@ -192,16 +193,24 @@ update public.platform_settings set value = 'Backspace AI Trust <no-reply@bati-i
 
 ## Updating
 
-When new code is pushed to `main`:
+When new code is pushed to `main`, run one command on the server:
 
 ```bash
 /opt/bati/app/deploy/vps/scripts/deploy.sh
 ```
 
-This pulls the code, rebuilds the app image and restarts what changed. Database migrations from
-`docs/migrations/` must be applied to the VPS database too: run them in Studio's SQL editor in
-order. Updates to Supabase itself are done with its `update.sh`; see Supabase's self-hosting
-update guide.
+It backs up, pulls the code, applies new database changes from `docs/migrations/` in number
+order (`migrate.sh`), rebuilds the website, reloads Caddy and refreshes the database API. Each
+database change runs in one transaction; if one fails, nothing of it is saved and the script
+stops before touching the website. Applied changes are recorded in
+`public.bati_schema_migrations` (on the first run, everything up to `0034` is recorded as
+already applied, because the VPS database was copied after it).
+
+`deploy.sh --check` shows the new commits and pending database changes without changing
+anything; `migrate.sh --dry-run` lists pending database changes only.
+
+Updates to Supabase itself are done with its `update.sh`; see Supabase's self-hosting update
+guide.
 
 ## Backups
 
