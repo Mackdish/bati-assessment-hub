@@ -387,6 +387,28 @@ export function UserGuideContent() {
           &quot;Optimised / continuously improved&quot;), which evidence shows it, and any notes.
           The page remembers your choice.
         </p>
+        <H3>Your dashboard</H3>
+        <p>
+          The dashboard shows what needs your attention, with the most urgent items first.
+          <strong> Assessors</strong> see their assigned assessments, controls left, copied answers
+          to confirm and assessments past their end date.{" "}
+          <strong>Organisation administrators</strong> see the latest BATI score, open and overdue
+          remediation, evidence due, open incidents, assessments that need a lead or are ready to
+          start, and sign-offs waiting for them. <strong>Viewers</strong> get a read-only summary:
+          the latest completed result and what is in progress. Platform administrators see
+          assessments awaiting review, past their end date, without a lead assessor, or asking for
+          an independent assessor. Click an item to go straight to it.
+        </p>
+        <H3>Reminders</H3>
+        <p>
+          Every morning (about 07:45 Nairobi time) the platform checks open remediation actions,
+          requested evidence, evidence review dates and assessment end dates. Organisation
+          administrators, and the assessors assigned to an assessment, get{" "}
+          <strong>one reminder a day at most</strong>, listing everything due within 7 days or
+          overdue. It is sent when something is due in 7, 3 or 1 days, due today or has just become
+          overdue, and every Monday while anything is overdue. Reminders appear under notifications
+          and are emailed when email is set up; turn emails off under Settings.
+        </p>
         <H3>Start from the previous assessment</H3>
         <p>
           When you create a periodic assessment or reassessment and your organisation has a

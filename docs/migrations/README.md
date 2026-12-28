@@ -171,3 +171,12 @@ Apply `0033_copy_forward_and_risk_class.sql` after `0032`.
 - `copy_bati_assessment_inputs(target, source)` copies a completed assessment's answers (matched by control ID) and its AI system, model, incident and remediation links into an assessment that is not yet in review. Copied rows have `needs_confirmation = true`; saving a row through `save_bati_evaluation` with `needs_confirmation = false` confirms it. `manage_bati_assessment` refuses Pending Review or Completed while any copied answer is unconfirmed. Evidence is not copied because evidence records belong to one assessment.
 - The scope check accepts Yes, No or Partial.
 - The spreadsheet import functions (`import_bati_evaluations`) are dropped.
+
+## Due-date and expiry reminders
+
+Apply `0034_due_date_reminders.sql` after `0033`. It enables `pg_cron` and schedules `bati-due-reminders` daily at 04:47 UTC (07:47 Nairobi), which runs `bati_send_due_reminders()`.
+
+- Items: open remediation actions by due date (to organisation administrators), requested evidence by due date and evidence by review date, and Scheduled or In Progress assessments by end date (to organisation administrators and the assessment's assigned assessors). Demo organisations are skipped.
+- Each person gets at most one digest a day (notification kind `due_reminders`, emailed through `bati_notify` when email is configured), listing everything due within 7 days or overdue. It is sent only when an item is due in 7, 3 or 1 days, due today or became overdue yesterday, and on Mondays when anything is overdue.
+- `bati_due_reminder_items(date)` returns the lines without sending, for checking. Neither function can be called by signed-in users.
+- Turn reminders off with platform setting `reminders_enabled = 'false'`.
