@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_TEXT_MODEL,
+  restBinding,
   runWorkersAiJson,
   WorkersAiUnavailableError,
 } from "./workers-ai.server";
@@ -38,5 +39,30 @@ describe("runWorkersAiJson", () => {
     await expect(runWorkersAiJson({ system: "s", user: "u", schema })).rejects.toBeInstanceOf(
       WorkersAiUnavailableError,
     );
+  });
+});
+
+describe("restBinding (self-hosted servers)", () => {
+  it("is off unless both the account and token are set", () => {
+    expect(restBinding({})).toBeNull();
+    expect(restBinding({ CLOUDFLARE_ACCOUNT_ID: "acc" })).toBeNull();
+  });
+  it("calls the Workers AI REST API and returns its result", async () => {
+    const fetcher = vi.fn(async () => Response.json({ success: true, result: { response: "{}" } }));
+    const ai = restBinding(
+      { CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_AI_API_TOKEN: "tok" },
+      fetcher as unknown as typeof fetch,
+    );
+    await expect(ai?.run("@cf/meta/model", { messages: [] })).resolves.toEqual({ response: "{}" });
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.cloudflare.com/client/v4/accounts/acc/ai/run/@cf/meta/model");
+    expect((init.headers as Record<string, string>)["Authorization"]).toBe("Bearer tok");
+  });
+  it("reports a failed request", async () => {
+    const ai = restBinding(
+      { CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_AI_API_TOKEN: "tok" },
+      (async () => new Response("no", { status: 403 })) as unknown as typeof fetch,
+    );
+    await expect(ai?.run("m", {})).rejects.toThrow("403");
   });
 });

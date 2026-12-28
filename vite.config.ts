@@ -13,7 +13,9 @@ export default defineConfig({
       },
     }),
     nitro({
-      preset: "cloudflare_module",
+      // Cloudflare Workers by default (Lovable and Workers Builds). Self-hosted servers build
+      // with NITRO_PRESET=node_server (see deploy/vps).
+      preset: process.env["NITRO_PRESET"] || "cloudflare_module",
     }),
     react(),
     tailwindcss(),

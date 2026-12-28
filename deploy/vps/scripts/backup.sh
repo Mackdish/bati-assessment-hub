@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Nightly backup: database (custom-format pg_dump) and uploaded evidence files.
+# Install: sudo crontab -e  →  17 1 * * * /opt/bati/app/deploy/vps/scripts/backup.sh >> /var/log/bati-backup.log 2>&1
+# Copy /opt/bati/backups off the server too (e.g. rclone to object storage): a backup on the
+# same disk does not survive losing the server.
+set -euo pipefail
+SUPABASE_DIR=${SUPABASE_DIR:-/opt/bati/supabase-project}
+BACKUP_DIR=${BACKUP_DIR:-/opt/bati/backups}
+KEEP_DAYS=${KEEP_DAYS:-14}
+set -a; . "$SUPABASE_DIR/.env"; set +a
+umask 077
+mkdir -p "$BACKUP_DIR"
+stamp=$(date -u +%Y%m%d-%H%M)
+docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" supabase-db \
+  pg_dump -h localhost -U supabase_admin -d postgres -Fc > "$BACKUP_DIR/db-$stamp.dump"
+tar -czf "$BACKUP_DIR/storage-$stamp.tar.gz" -C "$SUPABASE_DIR/volumes" storage
+find "$BACKUP_DIR" -type f -mtime +"$KEEP_DAYS" -delete
+ls -lh "$BACKUP_DIR" | tail -4

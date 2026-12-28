@@ -2,7 +2,9 @@
 //
 // The Worker is configured with an `AI` binding (see nitro.config.ts). Nitro's Cloudflare
 // runtime exposes the Worker's bindings on `globalThis.__env__` for the current request, so
-// no API key or secret is needed. Server-only: never import this from browser code.
+// no API key or secret is needed. Self-hosted servers (deploy/vps) have no binding and use the
+// Workers AI REST API instead, with CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_API_TOKEN set in the
+// server environment. Server-only: never import this from browser code.
 
 export const DEFAULT_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
@@ -20,7 +22,33 @@ export class WorkersAiUnavailableError extends Error {
 export function getAiBinding(): AiBinding | null {
   const env = (globalThis as { __env__?: Record<string, unknown> }).__env__;
   const binding = env?.["AI"] as AiBinding | undefined;
-  return binding && typeof binding.run === "function" ? binding : null;
+  if (binding && typeof binding.run === "function") return binding;
+  return restBinding();
+}
+
+/** Workers AI over HTTPS, for servers outside Cloudflare. Null when not configured. */
+export function restBinding(
+  vars: Record<string, string | undefined> = typeof process === "undefined" ? {} : process.env,
+  fetcher: typeof fetch = fetch,
+): AiBinding | null {
+  const account = vars["CLOUDFLARE_ACCOUNT_ID"]?.trim();
+  const token = vars["CLOUDFLARE_AI_API_TOKEN"]?.trim();
+  if (!account || !token) return null;
+  return {
+    async run(model, input) {
+      const res = await fetcher(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/ai/run/${model}`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        },
+      );
+      if (!res.ok) throw new Error(`Workers AI request failed (${res.status})`);
+      const body = (await res.json()) as { result?: unknown };
+      return body.result ?? null;
+    },
+  };
 }
 
 /**

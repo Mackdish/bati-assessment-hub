@@ -1,0 +1,42 @@
+# Adds the BATI web app to the self-hosted Supabase stack and serves both through Caddy.
+# Copy this file into the supabase-project folder and start everything with:
+#   docker compose -f docker-compose.yml -f docker-compose.caddy.yml -f docker-compose.bati.yml up -d
+# Values come from supabase-project/.env (Supabase's own settings plus the BATI_* lines).
+
+services:
+  bati-app:
+    container_name: bati-app
+    build:
+      context: ${BATI_APP_DIR:-/opt/bati/app}
+      dockerfile: deploy/vps/Dockerfile
+      args:
+        VITE_SUPABASE_URL: https://${PROXY_DOMAIN}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+    image: bati-app:latest
+    restart: unless-stopped
+    depends_on:
+      api-gw:
+        condition: service_healthy
+    environment:
+      # The browser uses https://<PROXY_DOMAIN>; the server talks to the gateway directly.
+      SUPABASE_URL: http://api-gw:8000
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SECRET_KEY}
+      # Optional: Workers AI for the incident-to-control mapper (leave empty to turn it off).
+      CLOUDFLARE_ACCOUNT_ID: ${BATI_CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_AI_API_TOKEN: ${BATI_CLOUDFLARE_AI_API_TOKEN:-}
+
+  caddy:
+    environment:
+      BATI_DOMAIN: ${BATI_DOMAIN}
+    # Supabase's Caddyfile plus the BATI site (deploy/vps/caddy/Caddyfile).
+    volumes: !override
+      - ${BATI_APP_DIR:-/opt/bati/app}/deploy/vps/caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Keep Postgres and the pooler off the internet: reachable from the server itself only.
+  supavisor:
+    ports: !override
+      - 127.0.0.1:${POSTGRES_PORT}:5432
+      - 127.0.0.1:${POOLER_PROXY_PORT_TRANSACTION}:6543

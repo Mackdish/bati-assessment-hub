@@ -1,0 +1,33 @@
+# Caddy for the BATI VPS: HTTPS certificates are issued automatically by Let's Encrypt.
+#   {$BATI_DOMAIN}   the web app            (e.g. bati-index.com, www redirects to it)
+#   {$PROXY_DOMAIN}  Supabase API + Studio  (e.g. api.bati-index.com; Studio behind a password)
+
+{$BATI_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy bati-app:3000
+    header -server
+}
+
+www.{$BATI_DOMAIN} {
+    redir https://{$BATI_DOMAIN}{uri} permanent
+}
+
+# Same as Supabase's own docker/volumes/proxy/caddy/Caddyfile (self-hosted/v0.8.7).
+{$PROXY_DOMAIN} {
+    @supabase_api path /auth/v1/* /rest/v1/* /graphql/v1 /realtime/v1/* /storage/v1/* /functions/v1/* /mcp /sso/* /.well-known/oauth-authorization-server/auth/v1
+
+    handle @supabase_api {
+        reverse_proxy api-gw:8000
+    }
+
+    handle {
+        basic_auth {
+            # Written on startup by the caddy service in docker-compose.caddy.yml
+            import /config/dashboard-auth
+        }
+
+        reverse_proxy studio:3000
+    }
+
+    header -server
+}
