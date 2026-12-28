@@ -2,6 +2,9 @@
 #   {$BATI_DOMAIN}   the web app            (e.g. bati-index.com, www redirects to it)
 #   {$PROXY_DOMAIN}  Supabase API + Studio  (e.g. api.bati-index.com; Studio behind a password)
 #
+# Rate limits per visitor IP are in ratelimit/*.caddy (built into the BATI Caddy image; see
+# Dockerfile). Over the limit, visitors get HTTP 429 with a Retry-After header.
+#
 # Optional, in supabase-project/.env:
 #   BATI_STUDIO_ALLOWED_IPS  space-separated IPs or ranges allowed to open Studio, e.g.
 #                            "41.90.12.34" or "41.90.12.0/24 2c0f:fe38::/32". Empty = anyone
@@ -18,6 +21,12 @@
 	}
 }
 
+(too_many_requests) {
+	handle_errors 429 {
+		respond "Too many requests. Please wait a minute and try again." 429
+	}
+}
+
 (security_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -29,6 +38,8 @@
 
 {$BATI_DOMAIN} {
 	import security_headers
+	import /etc/bati-caddy/app-*.caddy
+	import too_many_requests
 	encode zstd gzip
 	reverse_proxy bati-app:3000
 }
@@ -40,6 +51,8 @@ www.{$BATI_DOMAIN} {
 # Based on Supabase's own docker/volumes/proxy/caddy/Caddyfile (self-hosted/v0.8.7).
 {$PROXY_DOMAIN} {
 	import security_headers
+	import /etc/bati-caddy/api-*.caddy
+	import too_many_requests
 
 	@supabase_api path /auth/v1/* /rest/v1/* /graphql/v1 /realtime/v1/* /storage/v1/* /functions/v1/* /mcp /sso/* /.well-known/oauth-authorization-server/auth/v1
 

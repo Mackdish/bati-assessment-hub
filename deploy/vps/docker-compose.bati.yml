@@ -27,11 +27,21 @@ services:
       CLOUDFLARE_AI_API_TOKEN: ${BATI_CLOUDFLARE_AI_API_TOKEN:-}
 
   caddy:
+    # Caddy with the rate-limit plugin (deploy/vps/caddy/Dockerfile).
+    build:
+      context: ${BATI_APP_DIR:-/opt/bati/app}/deploy/vps/caddy
+    image: bati-caddy:latest
     environment:
       BATI_DOMAIN: ${BATI_DOMAIN}
       # Who may open Supabase Studio (space-separated IPs or ranges). Unset or empty = anyone
       # with the Studio password; the API itself is never restricted by this.
       BATI_STUDIO_ALLOWED_IPS: ${BATI_STUDIO_ALLOWED_IPS:-0.0.0.0/0 ::/0}
+      # Rate limits per visitor IP (deploy/vps/caddy/ratelimit). Empty = the defaults shown.
+      BATI_RATE_APP_PER_MINUTE: ${BATI_RATE_APP_PER_MINUTE:-600}
+      BATI_RATE_API_PER_MINUTE: ${BATI_RATE_API_PER_MINUTE:-1200}
+      BATI_RATE_STUDIO_PER_MINUTE: ${BATI_RATE_STUDIO_PER_MINUTE:-300}
+      BATI_RATE_SIGNIN_PER_5MIN: ${BATI_RATE_SIGNIN_PER_5MIN:-20}
+      BATI_RATE_EMAIL_PER_15MIN: ${BATI_RATE_EMAIL_PER_15MIN:-10}
     # Supabase's Caddyfile plus the BATI site (deploy/vps/caddy/Caddyfile).
     volumes: !override
       - ${BATI_APP_DIR:-/opt/bati/app}/deploy/vps/caddy:/etc/caddy:ro
@@ -42,3 +52,16 @@ services:
   # database inside Docker (docker exec), and other software may already use port 5432.
   supavisor:
     ports: !reset []
+
+  # The API gateway is reached through Caddy only. Supabase publishes it on port 8000 of every
+  # network interface, and Docker opens published ports past the firewall, which would let
+  # anyone skip HTTPS, the Studio allow-list and the rate limits.
+  api-gw:
+    ports: !reset []
+
+  # Sign-in service: its own per-IP limits (password sign-in, verification, one-time codes)
+  # only work when it knows which header carries the visitor's IP. Caddy sets
+  # X-Forwarded-For to the real visitor and discards any value a visitor sends.
+  auth:
+    environment:
+      GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For

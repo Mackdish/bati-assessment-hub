@@ -212,6 +212,30 @@ anything; `migrate.sh --dry-run` lists pending database changes only.
 Updates to Supabase itself are done with its `update.sh`; see Supabase's self-hosting update
 guide.
 
+## Rate limits
+
+Caddy limits how many requests one visitor (IP address) can make, using the
+[caddy-ratelimit](https://github.com/mholt/caddy-ratelimit) plugin built into the BATI Caddy image
+(`caddy/Dockerfile`; the limits are in `caddy/ratelimit/`). Over a limit, the visitor gets HTTP
+429 "Too many requests" with a `Retry-After` header. Behind Cloudflare, the limits apply to the
+real visitor, not to Cloudflare.
+
+| Zone | Applies to | Default | `.env` setting |
+| --- | --- | --- | --- |
+| sign_in | Password sign-in (`/auth/v1/token?grant_type=password`) | 20 per 5 minutes | `BATI_RATE_SIGNIN_PER_5MIN` |
+| auth_email | Sign-up, password reset, magic link, resend | 10 per 15 minutes | `BATI_RATE_EMAIL_PER_15MIN` |
+| studio | Supabase Studio, including its password prompt | 300 per minute | `BATI_RATE_STUDIO_PER_MINUTE` |
+| api | All of api.bati-index.com | 1200 per minute | `BATI_RATE_API_PER_MINUTE` |
+| bati_website | bati-index.com | 600 per minute | `BATI_RATE_APP_PER_MINUTE` |
+
+The sign-in service also applies its own per-IP limits (password sign-in and token refresh 150
+per 5 minutes, verification and one-time codes 30 per 5 minutes) now that the overlay tells it
+which header carries the visitor's IP (`GOTRUE_RATE_LIMIT_HEADER`). The overlay also stops
+publishing the API gateway on port 8000, so nobody can bypass Caddy.
+
+If the plugin can't be built, plain Caddy still loads the configuration without the limits, and
+`deploy.sh` never reloads a configuration that fails Caddy's own check.
+
 ## Backups
 
 ```bash

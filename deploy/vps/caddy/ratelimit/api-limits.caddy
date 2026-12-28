@@ -1,0 +1,39 @@
+# Rate limits for the Supabase API and Studio (api.bati-index.com), per visitor IP.
+# A request counts against every zone it matches. Change the numbers in supabase-project/.env.
+rate_limit {
+	# Password sign-in attempts: slows down password guessing.
+	zone sign_in {
+		match {
+			path /auth/v1/token
+			query grant_type=password
+		}
+		key {client_ip}
+		events {$BATI_RATE_SIGNIN_PER_5MIN:20}
+		window 5m
+	}
+	# Requests that send an email (sign-up, password reset, magic link, resend).
+	zone auth_email {
+		match {
+			path /auth/v1/signup /auth/v1/recover /auth/v1/otp /auth/v1/magiclink /auth/v1/resend
+		}
+		key {client_ip}
+		events {$BATI_RATE_EMAIL_PER_15MIN:10}
+		window 15m
+	}
+	# Supabase Studio (everything that isn't the API), including its password prompt.
+	zone studio {
+		match {
+			not path /auth/v1/* /rest/v1/* /graphql/v1 /realtime/v1/* /storage/v1/* /functions/v1/* /mcp /sso/* /.well-known/*
+		}
+		key {client_ip}
+		events {$BATI_RATE_STUDIO_PER_MINUTE:300}
+		window 1m
+	}
+	# All API traffic from one visitor.
+	zone api {
+		key {client_ip}
+		events {$BATI_RATE_API_PER_MINUTE:1200}
+		window 1m
+	}
+	log_key
+}

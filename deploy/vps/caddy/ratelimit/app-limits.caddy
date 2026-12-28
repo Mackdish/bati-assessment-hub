@@ -1,0 +1,10 @@
+# Rate limit for the BATI website (bati-index.com), per visitor IP.
+# Change the number with BATI_RATE_APP_PER_MINUTE in supabase-project/.env.
+rate_limit {
+	zone bati_website {
+		key {client_ip}
+		events {$BATI_RATE_APP_PER_MINUTE:600}
+		window 1m
+	}
+	log_key
+}

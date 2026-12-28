@@ -34,11 +34,17 @@ echo "== 3/4 Database changes"
 
 echo "== 4/4 Website"
 cd "$SUPABASE_DIR"
-docker compose "${FILES[@]}" build bati-app
+docker compose "${FILES[@]}" build bati-app caddy
 docker compose "${FILES[@]}" up -d
-# Caddy reads its configuration from the app folder: reload it so Caddyfile changes apply.
-docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile \
-  || docker compose "${FILES[@]}" restart caddy
+# Caddy reads its configuration from the app folder: reload it so Caddyfile changes apply,
+# but only after checking it, so a broken configuration never replaces the running one.
+if docker exec supabase-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+  docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile \
+    || docker compose "${FILES[@]}" restart caddy
+else
+  echo "WARNING: the new Caddy configuration is not valid; Caddy keeps running the previous one." >&2
+  docker exec supabase-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1 | tail -5 >&2 || true
+fi
 # The database API caches table and function definitions: refresh it after changes.
 docker compose "${FILES[@]}" restart rest
 docker compose "${FILES[@]}" ps
