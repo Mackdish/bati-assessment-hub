@@ -609,7 +609,12 @@ export function UserGuideContent() {
               settings.
             </>,
             <>
-              <strong>Audit logs</strong> — every important action, with who did it and when.
+              <strong>Audit logs</strong> — the security and activity log: sign-ins (with IP address
+              and browser), account and password changes, role and member changes, invitations,
+              deletions, reports and settings. Filter by security events or other activity, search,
+              and download the shown entries as CSV. Entries cannot be edited or deleted.
+              Organisation administrators see their own organisation&apos;s log at the bottom of{" "}
+              <strong>Users</strong>.
             </>,
           ]}
         />
