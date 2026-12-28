@@ -10,4 +10,7 @@ cd "$SUPABASE_DIR"
 FILES=(-f docker-compose.yml -f docker-compose.caddy.yml -f docker-compose.bati.yml)
 docker compose "${FILES[@]}" build bati-app
 docker compose "${FILES[@]}" up -d
+# Caddy reads its configuration from the app folder: reload it so Caddyfile changes apply.
+docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile \
+  || docker compose "${FILES[@]}" restart caddy
 docker compose "${FILES[@]}" ps
