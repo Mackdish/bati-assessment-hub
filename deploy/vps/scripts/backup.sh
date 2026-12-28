@@ -7,7 +7,10 @@ set -euo pipefail
 SUPABASE_DIR=${SUPABASE_DIR:-/opt/bati/supabase-project}
 BACKUP_DIR=${BACKUP_DIR:-/opt/bati/backups}
 KEEP_DAYS=${KEEP_DAYS:-14}
-set -a; . "$SUPABASE_DIR/.env"; set +a
+# Read one value from Supabase's .env (values may contain spaces, so the file is not sourced).
+getenv() { { grep -m1 "^$1=" "$SUPABASE_DIR/.env" || true; } | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+POSTGRES_PASSWORD=$(getenv POSTGRES_PASSWORD)
+: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing from $SUPABASE_DIR/.env}"
 umask 077
 mkdir -p "$BACKUP_DIR"
 stamp=$(date -u +%Y%m%d-%H%M)
