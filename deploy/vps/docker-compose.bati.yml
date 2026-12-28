@@ -35,8 +35,7 @@ services:
       - caddy_data:/data
       - caddy_config:/config
 
-  # Keep Postgres and the pooler off the internet: reachable from the server itself only.
+  # Don't publish Postgres or the pooler on the server at all: BATI's scripts reach the
+  # database inside Docker (docker exec), and other software may already use port 5432.
   supavisor:
-    ports: !override
-      - 127.0.0.1:${POSTGRES_PORT}:5432
-      - 127.0.0.1:${POOLER_PROXY_PORT_TRANSACTION}:6543
+    ports: !reset []

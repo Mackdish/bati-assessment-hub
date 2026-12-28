@@ -51,8 +51,8 @@ sudo ufw allow 443/udp
 sudo ufw enable
 ```
 
-Docker publishes ports past `ufw`, so the overlay binds Postgres and the pooler (5432, 6543)
-to `127.0.0.1` only. Only Caddy (80/443) is reachable from the internet.
+Docker publishes ports past `ufw`, so the overlay publishes no database ports at all (the
+scripts reach Postgres inside Docker). Only Caddy (80/443) is reachable from the internet.
 
 ## 3. Get the code
 
