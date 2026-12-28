@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Building2, ClipboardCheck, CircleCheck, Clock3, FileCheck2 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,16 @@ export function OrganizationTable({
     </>
   );
 }
-export function Dashboard({ role, rows = [] }: { role: DashboardRole; rows?: OrganizationRow[] }) {
+export function Dashboard({
+  role,
+  rows = [],
+  children,
+}: {
+  role: DashboardRole;
+  rows?: OrganizationRow[];
+  /** The role's own summary, shown first. */
+  children?: ReactNode;
+}) {
   const navigate = useNavigate();
   const go = (section: string) => navigate({ to: "/$role/$section", params: { role, section } });
   return (
@@ -75,38 +85,42 @@ export function Dashboard({ role, rows = [] }: { role: DashboardRole; rows?: Org
           Organisations
         </Button>
       </div>
-      <div className="kpi-grid">
-        <Kpi
-          label="Organisations"
-          value={rows.length}
-          icon={Building2}
-          foot="Visible to your account"
-        />
-        <Kpi
-          label="Active assessments"
-          value={rows.filter((r) => r.status === "In progress").length}
-          icon={ClipboardCheck}
-          foot="Currently in progress"
-        />
-        <Kpi
-          label="Completed"
-          value={rows.filter((r) => r.status === "Completed").length}
-          icon={CircleCheck}
-          foot="Assessment records"
-        />
-        <Kpi
-          label="Pending"
-          value={rows.filter((r) => r.status === "Pending").length}
-          icon={Clock3}
-          foot="Not yet started"
-        />
-        <Kpi
-          label="Awaiting review"
-          value={rows.filter((r) => r.status === "Awaiting review").length}
-          icon={FileCheck2}
-          foot="Pending sign-off"
-        />
-      </div>
+      {children}
+      {/* With a role summary present, the platform counts are only useful to administrators. */}
+      {(!children || role === "admin") && (
+        <div className="kpi-grid">
+          <Kpi
+            label="Organisations"
+            value={rows.length}
+            icon={Building2}
+            foot="Visible to your account"
+          />
+          <Kpi
+            label="Active assessments"
+            value={rows.filter((r) => r.status === "In progress").length}
+            icon={ClipboardCheck}
+            foot="Currently in progress"
+          />
+          <Kpi
+            label="Completed"
+            value={rows.filter((r) => r.status === "Completed").length}
+            icon={CircleCheck}
+            foot="Assessment records"
+          />
+          <Kpi
+            label="Pending"
+            value={rows.filter((r) => r.status === "Pending").length}
+            icon={Clock3}
+            foot="Not yet started"
+          />
+          <Kpi
+            label="Awaiting review"
+            value={rows.filter((r) => r.status === "Awaiting review").length}
+            icon={FileCheck2}
+            foot="Pending sign-off"
+          />
+        </div>
+      )}
       {rows.length ? (
         <Panel title="Organisation assessments">
           <OrganizationTable rows={rows} onView={() => go("organizations")} />

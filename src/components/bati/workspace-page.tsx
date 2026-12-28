@@ -4,6 +4,7 @@ import { pageNames, type DashboardRole } from "@/features/bati/model";
 import { demoOrganizations, type OrganizationRow } from "@/features/bati/demo";
 import { AppLayout } from "./layout";
 import { Dashboard, OrganizationTable } from "./dashboards";
+import { RoleFocus } from "./role-focus";
 import { DemoBanner, Empty, Panel } from "./primitives";
 import { AssessmentManagement } from "./assessment-management";
 import { ControlLibrary } from "./control-library";
@@ -109,7 +110,9 @@ export function WorkspacePage({
               <ClientAssessments data={assessmentData} role={role} />
             </div>
           )}
-          <Dashboard role={role} rows={organizations} />
+          <Dashboard role={role} rows={organizations}>
+            {!demo && assessmentData && <RoleFocus data={assessmentData} role={role} />}
+          </Dashboard>
         </>
       ) : !demo && operationalSections.includes(section) ? (
         <OperationalWorkspace

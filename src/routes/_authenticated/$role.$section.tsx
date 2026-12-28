@@ -30,10 +30,7 @@ export const Route = createFileRoute("/_authenticated/$role/$section")({
         to: "/$role/$section",
         params: { role: dashboardForRole(roles), section: "dashboard" },
       });
-    if (
-      context.section === "assessments" ||
-      (context.section === "dashboard" && context.role === "client")
-    )
+    if (context.section === "assessments" || context.section === "dashboard")
       await context.queryClient.ensureQueryData(assessmentWorkspaceQuery);
     if (["history", "simulator"].includes(context.section))
       await context.queryClient.ensureQueryData(phase5WorkspaceQuery);
@@ -73,7 +70,7 @@ function LiveWorkspace() {
   const name = data.profile?.display_name || "My account";
   if (section === "history" || section === "simulator")
     return <LivePhase5 role={role} rows={rows} name={name} section={section} />;
-  if (section === "assessments" || (section === "dashboard" && role === "client"))
+  if (section === "assessments" || section === "dashboard")
     return <LiveAssessments role={role} rows={rows} name={name} section={section} />;
   return <WorkspacePage role={role} section={section} demo={false} rows={rows} name={name} />;
 }

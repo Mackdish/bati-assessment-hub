@@ -307,7 +307,7 @@ export const getAssessmentWorkspace = createServerFn({ method: "GET" })
         (context.supabase as any)
           .from("evidence_records")
           .select(
-            "id,organization_id,assessment_id,control_id,reference,title,evidence_score,review_date",
+            "id,organization_id,assessment_id,control_id,reference,title,evidence_score,review_date,status,due_date",
           )
           .order("updated_at", { ascending: false })
           .range(from, to),
@@ -647,7 +647,7 @@ export const getPhase5Workspace = createServerFn({ method: "GET" })
         (context.supabase as any)
           .from("evidence_records")
           .select(
-            "id,organization_id,assessment_id,control_id,reference,title,evidence_score,review_date",
+            "id,organization_id,assessment_id,control_id,reference,title,evidence_score,review_date,status,due_date",
           )
           .order("updated_at", { ascending: false })
           .range(from, to),
