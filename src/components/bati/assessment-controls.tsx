@@ -230,6 +230,7 @@ export function AssessmentControls({
         assessment={assessment}
         role={role}
         canEdit={editable}
+        collapsible
       />
       <ControlLinkageMonitor rows={linkageRows} />
       <div className="assessment-context">

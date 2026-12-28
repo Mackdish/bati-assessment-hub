@@ -51,11 +51,14 @@ export function AssessmentScoringPanel({
   assessment,
   role,
   canEdit,
+  collapsible = false,
 }: {
   data: WorkspaceData;
   assessment: Assessment;
   role: DashboardRole;
   canEdit: boolean;
+  /** Controls page: fold the panel to one summary line so score entry stays near the top. */
+  collapsible?: boolean;
 }) {
   // Organisation members who run their own assessment see the score while working on it.
   const canUpdateHere = ((data as any).myOrganizations ?? []).some(
@@ -196,8 +199,8 @@ export function AssessmentScoringPanel({
       setBusy(false);
     }
   }
-  return (
-    <section id="results" className="mb-6 space-y-5" aria-label="BATI scoring and results">
+  const body = (
+    <>
       {canEdit && (
         <div className="rounded-lg border bg-card p-5">
           <div className="mb-4">
@@ -566,7 +569,41 @@ export function AssessmentScoringPanel({
           role={role}
         />
       )}
-    </section>
+    </>
+  );
+  if (!collapsible)
+    return (
+      <section id="results" className="mb-6 space-y-5" aria-label="BATI scoring and results">
+        {body}
+      </section>
+    );
+  const release =
+    releaseGate?.release_status === "READY"
+      ? "Ready for issue"
+      : releaseGate
+        ? "Not ready for issue"
+        : null;
+  return (
+    <details
+      id="results"
+      className="scoring-summary mb-6 rounded-lg border bg-card"
+      aria-label="BATI scoring and results"
+    >
+      <summary className="cursor-pointer p-5">
+        <h2 className="inline text-lg font-semibold">Score and release</h2>
+        <span className="ml-2 text-sm text-muted-foreground">
+          {[
+            latest ? `BATI ${latest.final_score} · ${latest.trust_level}` : "Not scored yet",
+            release,
+            canEdit ? "operational inputs and sign-offs inside" : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}{" "}
+          · click to expand
+        </span>
+      </summary>
+      <div className="space-y-5 px-5 pb-5">{body}</div>
+    </details>
   );
 }
 function Metric({

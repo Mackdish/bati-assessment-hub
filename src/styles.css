@@ -2673,9 +2673,11 @@ kbd {
   background: var(--card);
 }
 
+.scoring-summary > summary,
 .linkage-monitor > summary {
   list-style: revert;
 }
+.scoring-summary > summary::marker,
 .linkage-monitor > summary::marker {
   color: var(--muted-foreground);
 }
