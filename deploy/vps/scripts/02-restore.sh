@@ -12,6 +12,10 @@ BATI_DOMAIN=$(getenv BATI_DOMAIN)
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing from $SUPABASE_DIR/.env}"
 : "${BATI_DOMAIN:?Set BATI_DOMAIN in $SUPABASE_DIR/.env}"
 
+for f in roles schema data; do
+  [ -s "$DUMP_DIR/$f.sql" ] || { echo "No $DUMP_DIR/$f.sql: run ./01-dump-cloud.sh first, and check it finished without errors." >&2; exit 1; }
+done
+
 # From the Supabase restore guide: skip a setting that can stop the restore.
 sed -i.bak 's/^SET transaction_timeout/-- &/' "$DUMP_DIR/data.sql"
 
