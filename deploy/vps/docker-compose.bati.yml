@@ -52,6 +52,8 @@ services:
   # database inside Docker (docker exec), and other software may already use port 5432.
   supavisor:
     ports: !reset []
+    deploy:
+      replicas: ${BATI_POOLER:-1}
 
   # The API gateway is reached through Caddy only. Supabase publishes it on port 8000 of every
   # network interface, and Docker opens published ports past the firewall, which would let
@@ -65,3 +67,23 @@ services:
   auth:
     environment:
       GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For
+
+  # Supabase parts BATI doesn't use. They run by default; set the matching line to 0 in
+  # supabase-project/.env to switch one off and save its memory, 1 to bring it back
+  # (then `bati up -d`). BATI has no realtime subscriptions, no edge functions and no image
+  # resizing, and nothing connects through the pooler.
+  realtime:
+    deploy:
+      replicas: ${BATI_REALTIME:-1}
+  functions:
+    deploy:
+      replicas: ${BATI_EDGE_FUNCTIONS:-1}
+  imgproxy:
+    deploy:
+      replicas: ${BATI_IMGPROXY:-1}
+  # Storage only needs the image service for resizing, which BATI doesn't use: don't make it
+  # wait for that service, so switching it off can't stop file uploads.
+  storage:
+    depends_on: !override
+      db:
+        condition: service_healthy
