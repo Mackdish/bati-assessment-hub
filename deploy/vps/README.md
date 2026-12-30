@@ -238,16 +238,55 @@ If the plugin can't be built, plain Caddy still loads the configuration without 
 
 ## Backups
 
+Every night at 01:17 `scripts/backup.sh` writes the database (`db-*.dump`) and the uploaded
+files (`storage-*.tar.gz`) to `/opt/bati/backups`, keeping 14 days:
+
 ```bash
 sudo crontab -e
 # add:
 17 1 * * * /opt/bati/app/deploy/vps/scripts/backup.sh >> /var/log/bati-backup.log 2>&1
 ```
 
-Every night at 01:17 this writes the database (`db-*.dump`) and the uploaded files
-(`storage-*.tar.gz`) to `/opt/bati/backups` and keeps them for 14 days. Also copy that folder
-off the server (for example with `rclone` to object storage), and enable Contabo's snapshot
-or backup add-on. Restore a database dump with `pg_restore` into the `supabase-db` container.
+### Off-site copy to Cloudflare R2
+
+When `/opt/bati/backup.env` exists, `backup.sh` then runs `scripts/offsite-backup.sh`, which
+copies the new backups and an encrypted copy of `supabase-project/.env` to an R2 bucket and deletes
+copies older than `R2_KEEP_DAYS` (default 90). Files are encrypted on the server with rclone crypt
+before upload, so R2 only stores unreadable `.bin` files. Keys are passed to rclone through the
+environment, never written to an rclone config file.
+
+1. In Cloudflare: **R2 Object Storage → Create bucket** (for example `bati-backups`), then
+   **Manage R2 API tokens → Create API token** with **Object Read & Write** on that bucket only.
+   Copy the Access Key ID and Secret Access Key, and the Account ID shown on the R2 page.
+2. On the server: `apt install -y rclone`, then create the settings file, readable by root only:
+
+   ```bash
+   install -m 600 /dev/null /opt/bati/backup.env
+   nano /opt/bati/backup.env
+   ```
+
+   ```ini
+   R2_ACCOUNT_ID=<account id>
+   R2_ACCESS_KEY_ID=<access key id>
+   R2_SECRET_ACCESS_KEY=<secret access key>
+   R2_BUCKET=bati-backups
+   # At least 20 characters. Keep a copy in your password manager: without it the backups
+   # can't be decrypted, and nobody can recover it.
+   BACKUP_ENCRYPTION_PASSWORD=<long random password>
+   R2_KEEP_DAYS=90
+   # Optional: a URL pinged after each successful upload (e.g. a healthchecks.io check), so
+   # you get an email when a night's backup is missing.
+   BACKUP_PING_URL=
+   ```
+
+3. `scripts/offsite-backup.sh check` uploads a test file, reads it back and confirms R2 holds it
+   encrypted. Then run `scripts/backup.sh` once.
+
+`offsite-backup.sh list` shows what's in R2; `offsite-backup.sh fetch backups/<file> <dir>`
+downloads and decrypts one file (on this or a new server with the same `backup.env`).
+
+Also enable Contabo's snapshot or backup add-on. Restore a database dump with `pg_restore` into
+the `supabase-db` container.
 
 ## How the app differs from the Cloudflare build
 

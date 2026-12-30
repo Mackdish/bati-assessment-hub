@@ -19,3 +19,8 @@ docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" supabase-db \
 tar -czf "$BACKUP_DIR/storage-$stamp.tar.gz" -C "$SUPABASE_DIR/volumes" storage
 find "$BACKUP_DIR" -type f -mtime +"$KEEP_DAYS" -delete
 ls -lh "$BACKUP_DIR" | tail -4
+
+# Off-site copy to Cloudflare R2, encrypted, when it has been set up (offsite-backup.sh).
+if [ -f "${BATI_BACKUP_SETTINGS:-/opt/bati/backup.env}" ]; then
+  "$(dirname "$0")/offsite-backup.sh"
+fi
