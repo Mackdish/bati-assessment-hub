@@ -39,6 +39,8 @@ PASSWORD=$(setting BACKUP_ENCRYPTION_PASSWORD)
 KEEP_DAYS=$(setting R2_KEEP_DAYS)
 KEEP_DAYS=${KEEP_DAYS:-90}
 PING_URL=$(setting BACKUP_PING_URL)
+# Buckets with a jurisdiction use their own address: R2_JURISDICTION=eu (or fedramp).
+JURISDICTION=$(setting R2_JURISDICTION)
 for v in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET PASSWORD; do
   [ -n "${!v}" ] || { echo "$v is missing in $SETTINGS" >&2; exit 1; }
 done
@@ -50,7 +52,7 @@ export RCLONE_CONFIG_R2_TYPE=${RCLONE_CONFIG_R2_TYPE:-s3}
 export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
 export RCLONE_CONFIG_R2_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID
 export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY
-export RCLONE_CONFIG_R2_ENDPOINT=https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com
+export RCLONE_CONFIG_R2_ENDPOINT=https://$R2_ACCOUNT_ID${JURISDICTION:+.$JURISDICTION}.r2.cloudflarestorage.com
 export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 export RCLONE_CONFIG_BATI_TYPE=crypt
 export RCLONE_CONFIG_BATI_REMOTE=r2:$R2_BUCKET/bati
@@ -62,6 +64,7 @@ RC=(rclone --config /dev/null --retries 3 --low-level-retries 10 --stats-one-lin
 
 case "${1:-upload}" in
   check)
+    echo "Bucket: $R2_BUCKET   Address: $RCLONE_CONFIG_R2_ENDPOINT"
     probe=$(mktemp -d)
     trap 'rm -rf "$probe"' EXIT
     echo "BATI off-site backup check $(date -u +%FT%TZ)" > "$probe/check.txt"
