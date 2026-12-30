@@ -19,6 +19,13 @@ BACKUP_DIR=${BACKUP_DIR:-/opt/bati/backups}
 
 [ -f "$SETTINGS" ] || { echo "No $SETTINGS: off-site backup is not set up (see deploy/vps/README.md)." >&2; exit 1; }
 command -v rclone >/dev/null || { echo "rclone is not installed: apt install -y rclone" >&2; exit 1; }
+# R2 support ("provider = Cloudflare") arrived in rclone 1.59.
+rclone_version=$(rclone version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+' | head -1)
+if [ "$(printf '%s\n1.59\n' "$rclone_version" | sort -V | head -1)" != "1.59" ]; then
+  echo "rclone $rclone_version is too old for R2 (needs 1.59 or newer). Install the current one:" >&2
+  echo "  curl -fsSL https://rclone.org/install.sh | bash" >&2
+  exit 1
+fi
 if [ "$(stat -c %a "$SETTINGS")" != "600" ]; then
   echo "$SETTINGS must be readable by its owner only: chmod 600 $SETTINGS" >&2
   exit 1
