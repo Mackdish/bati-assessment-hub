@@ -282,4 +282,39 @@ describe("controls page scoring flow", () => {
     expect(monitor.open).toBe(false);
     expect(monitor.querySelector("summary")?.textContent).toMatch(/click to expand/);
   });
+  it("keeps a scoring bar with progress per service and moves to the next unscored control", async () => {
+    const { ordered } = setup("form");
+    await waitFor(() => expect(heading()).toBe(ordered[2]));
+    const bar = screen.getByRole("region", { name: "Scoring progress" });
+    expect(within(bar).getByText(`2/${ordered.length} controls resolved`)).toBeInTheDocument();
+    fireEvent.click(within(bar).getByRole("button", { name: /Next unscored/ }));
+    await waitFor(() => expect(heading()).toBe(ordered[3]));
+    fireEvent.click(within(bar).getByRole("button", { name: /Next unscored/ }));
+    await waitFor(() => expect(heading()).toBe(ordered[4]));
+    const chips = within(bar).getAllByRole("button", { pressed: false });
+    fireEvent.click(chips[0]!);
+    expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(bar).getByRole("button", { name: "All" }));
+    expect(within(bar).getByRole("button", { name: "All" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("moves the table to the next unscored row", { timeout: 15000 }, async () => {
+    const { ordered } = setup("table");
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: /Control input table/i })).toBeInTheDocument(),
+    );
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.getAttribute("data-control-id") ?? "");
+    } as any;
+    fireEvent.click(screen.getByRole("button", { name: /Next unscored/ }));
+    await waitFor(() => expect(scrolled.length).toBe(1));
+    const row = document.querySelector(`tr[data-control-id="${scrolled[0]}"]`)!;
+    // The table opens on the first open control (the third), so Next moves to the fourth.
+    expect(row.querySelector("th")?.textContent).toContain(ordered[3]);
+    expect(document.activeElement).toBe(cell(`${ordered[3]} applicable`));
+  });
 });

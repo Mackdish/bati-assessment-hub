@@ -1,10 +1,10 @@
 import type { Sector } from "@/features/bati/scoring-config";
-import { useMemo, useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { DashboardRole } from "@/features/bati/model";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, ArrowUpRight, Pencil, History, Save, X, Trash2 } from "lucide-react";
+import { Plus, ArrowUpRight, Pencil, History, Save, X, Trash2, Play, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, Progress, Empty } from "./primitives";
 import { usePriorResults } from "./prior-results";
@@ -31,6 +31,12 @@ import {
   type AssessmentInput,
 } from "@/features/assessments/model";
 import { SECTORS } from "@/features/bati/scoring-config";
+import {
+  newAssessmentDates,
+  planStart,
+  prefillForOrganisation,
+  type Prefill,
+} from "@/features/assessments/new-assessment";
 /** "Jane Doe (Organisation admin)" → "Jane Doe". */
 export function personName(displayName: string) {
   return displayName.replace(/\s*\([^)]*\)\s*$/, "").trim();
@@ -314,6 +320,7 @@ export function AssessmentManagement({
       {editing !== undefined && (
         <AssessmentForm
           assessment={editing}
+          role={role}
           data={data}
           organizations={formOrganizations}
           isSuperAdmin={isSuperAdmin}
@@ -326,6 +333,7 @@ export function AssessmentManagement({
 }
 function AssessmentForm({
   assessment,
+  role,
   data,
   organizations,
   isSuperAdmin,
@@ -333,6 +341,7 @@ function AssessmentForm({
   onMessage,
 }: {
   assessment: Assessment | null;
+  role: DashboardRole;
   data: WorkspaceData;
   organizations: WorkspaceData["organizations"];
   isSuperAdmin: boolean;
@@ -341,14 +350,28 @@ function AssessmentForm({
 }) {
   const assignments = data.assignments.filter((a) => a.assessment_id === assessment?.id);
   const today = new Date().toISOString().slice(0, 10);
-  const [form, setForm] = useState<AssessmentInput>({
+  const navigate = useNavigate();
+  const intent = useRef<"save" | "start">("save");
+  // New assessments start today, run 30 days, and take what the platform already knows about
+  // the organisation (sector, last assessment's team, scope and checklist).
+  const fresh = newAssessmentDates(today);
+  const [prefill, setPrefill] = useState<Prefill | null>(() =>
+    assessment
+      ? null
+      : prefillForOrganisation(
+          organizations[0]?.id ?? "",
+          organizations as any,
+          data.assessments as any,
+        ),
+  );
+  const [form, setForm] = useState<AssessmentInput>(() => ({
     ...(assessment ? { id: assessment.id } : {}),
     organization_id: assessment?.organization_id ?? organizations[0]?.id ?? "",
-    period: assessment?.period ?? "2026",
+    period: assessment?.period ?? fresh.period,
     reference_date: assessment?.reference_date ?? today,
     sector: (assessment?.sector || organizations[0]?.sector || "") as Sector,
     start_date: assessment?.start_date ?? today,
-    end_date: assessment?.end_date ?? today,
+    end_date: assessment?.end_date ?? fresh.end_date,
     scope: assessment?.scope ?? "",
     priority:
       assessment?.priority === "High"
@@ -377,7 +400,8 @@ function AssessmentForm({
         : null,
     assessment_team: normaliseTeam(assessment?.assessment_team) as Record<string, string>,
     scope_checklist: normaliseScope(assessment?.scope_checklist),
-  });
+    ...(assessment ? {} : (prefill?.values ?? {})),
+  }));
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const copyForward = useServerFn(copyAssessmentInputs);
@@ -468,16 +492,34 @@ function AssessmentForm({
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    // "Create and start scoring" (new assessments): In Progress, with a lead, then the controls.
+    const starting = !assessment && intent.current === "start";
+    intent.current = "save";
+    let target = form;
+    let selfLead = false;
+    if (starting) {
+      const plan = planStart(
+        form,
+        data.userId,
+        assessors.map((p) => p.id),
+      );
+      if (!plan.ok) {
+        setError(plan.error);
+        return;
+      }
+      target = { ...form, ...plan.values };
+      selfLead = plan.selfLead;
+    }
     const valid = assessmentSchema.safeParse({
-      ...form,
-      assessment_team: normaliseTeam(form.assessment_team),
+      ...target,
+      assessment_team: normaliseTeam(target.assessment_team),
     });
     if (!valid.success) {
       setError(valid.error.issues[0]?.message ?? "Check the form");
       return;
     }
-    if (needsLead(form)) {
-      setError(leadMissingMessage(form, assessors));
+    if (needsLead(target)) {
+      setError(leadMissingMessage(target, assessors));
       return;
     }
     setBusy(true);
@@ -501,6 +543,13 @@ function AssessmentForm({
       }
       await queryClient.invalidateQueries({ queryKey: assessmentWorkspaceQuery.queryKey });
       close();
+      if (starting) {
+        if (selfLead) onMessage?.("Assessment started. You are the lead assessor.");
+        await navigate({
+          to: "/$role/assessments/$id/controls",
+          params: { role, id: saved.id },
+        });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to save");
     } finally {
@@ -530,21 +579,52 @@ function AssessmentForm({
           </Button>
         </div>
         <form className="form-grid" onSubmit={submit}>
+          {!assessment && (
+            <p className="flex items-start gap-2 rounded-md bg-secondary p-3 text-sm">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+              <span>
+                {prefill?.filled.length
+                  ? `Filled in from ${prefill.source ? `the organisation and ${prefill.source}` : "the organisation profile"}: ${prefill.filled.join(", ")}. Dates start today and run 30 days.`
+                  : "Dates start today and run 30 days."}{" "}
+                Change anything you need, then choose <strong>Create and start scoring</strong> to
+                begin straight away, or save it as a draft.
+              </span>
+            </p>
+          )}
           <div className="form-two-columns">
             <label className="field">
               Organisation
               <select
                 required
                 value={form.organization_id}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const orgId = e.target.value;
+                  if (assessment) {
+                    update({
+                      organization_id: orgId,
+                      sector: (organizations.find((o) => o.id === orgId)?.sector ?? "") as Sector,
+                      lead_id: "",
+                      additional_assessors: [],
+                    });
+                    return;
+                  }
+                  const next = prefillForOrganisation(
+                    orgId,
+                    organizations as any,
+                    data.assessments as any,
+                  );
+                  setPrefill(next);
                   update({
-                    organization_id: e.target.value,
-                    sector: (organizations.find((o) => o.id === e.target.value)?.sector ??
-                      "") as Sector,
+                    organization_id: orgId,
+                    sector: (next.values.sector ?? "") as Sector,
+                    scope: next.values.scope ?? "",
+                    assessment_team: next.values.assessment_team ?? {},
+                    scope_checklist: next.values.scope_checklist ?? normaliseScope([]),
+                    assessment_type: next.values.assessment_type ?? "Initial",
                     lead_id: "",
                     additional_assessors: [],
-                  })
-                }
+                  });
+                }}
               >
                 {organizations.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -931,10 +1011,30 @@ function AssessmentForm({
             <Button type="button" variant="outline" onClick={close} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy}>
-              <Save />
-              {busy ? "Saving…" : "Save assessment"}
-            </Button>
+            {assessment ? (
+              <Button type="submit" disabled={busy}>
+                <Save />
+                {busy ? "Saving…" : "Save assessment"}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => (intent.current = "save")}
+                >
+                  <Save />
+                  {form.lifecycle_status === "Draft"
+                    ? "Save as draft"
+                    : `Save as ${form.lifecycle_status}`}
+                </Button>
+                <Button type="submit" disabled={busy} onClick={() => (intent.current = "start")}>
+                  <Play />
+                  {busy ? "Saving…" : "Create and start scoring"}
+                </Button>
+              </>
+            )}
           </div>
         </form>
       </section>

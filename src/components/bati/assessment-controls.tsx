@@ -4,6 +4,8 @@ import { CONTROL_SCALE } from "@/features/assessments/scales";
 import { ControlQuestionnaire } from "./control-questionnaire";
 import { QuickEvidenceDialog } from "./quick-evidence";
 import { ControlGrid } from "./control-grid";
+import { ScoringBar, useLiveScore } from "./scoring-bar";
+import { serviceProgress } from "@/features/assessments/scoring-bar";
 import {
   CONTROL_VIEWS,
   inView,
@@ -115,6 +117,14 @@ export function AssessmentControls({
     }
     setSelected(id);
   };
+  // Next unscored: the first open control after the one last moved to, in every layout.
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
+  const goToNextUnscored = () => {
+    const next = nextUnresolved(controls, evaluations, focus?.id ?? selected);
+    if (!next) return;
+    goTo(next);
+    setFocus({ id: next, n: (focus?.n ?? 0) + 1 });
+  };
   const control = controls.find((c) => c.id === selected);
   const ownRoles = data.roles.filter((r) => r.user_id === data.userId).map((r) => r.role);
   // Any assigned assessor can score: a Backspace assessor or, for self-assessments,
@@ -144,6 +154,11 @@ export function AssessmentControls({
   const canUpdate = ((data as any).myOrganizations ?? []).some(
     (o: { id: string; canUpdate: boolean }) => o.id === assessment.organization_id && o.canUpdate,
   );
+  // The official score, recalculated a moment after answers are saved. Shown to whoever can
+  // see results: assessors and administrators, and everyone once the assessment is completed.
+  const showScore =
+    editable || role !== "client" || assessment.lifecycle_status === "Completed" || canUpdate;
+  const live = useLiveScore(data, assessment, editable);
   const name = data.profiles.find((p) => p.id === data.userId)?.display_name;
   const organization = data.organizations.find((o) => o.id === assessment.organization_id);
   const directEvidenceLinks = evaluations
@@ -256,62 +271,16 @@ export function AssessmentControls({
           </p>
         </div>
       </div>
-      <div className="methodology-summary">
-        <div>
-          <strong>{progress.percent}%</strong>
-          <span>Completion</span>
-        </div>
-        <div>
-          <strong>
-            {progress.assessed}/{progress.total}
-          </strong>
-          <span>Resolved controls</span>
-        </div>
-        <div>
-          <strong>{progress.applicable}</strong>
-          <span>Applicable</span>
-        </div>
-        <div>
-          <strong>{progress.excluded}</strong>
-          <span>Excluded</span>
-        </div>
-        <div>
-          <strong>{progress.outstanding}</strong>
-          <span>Outstanding</span>
-        </div>
-      </div>
-      <div className="mb-6">
-        <Progress value={progress.percent} />
-      </div>
-      <details className="assessment-service-progress" open>
-        <summary>Service completion · select a service to show only its controls</summary>
-        <div className="service-progress-grid">
-          {services.map((s) => {
-            const p = completion(
-              controls.filter((c) => c.service_id === s.id),
-              evaluations,
-            );
-            return (
-              <button
-                type="button"
-                key={s.id}
-                title={s.name}
-                aria-pressed={service === s.id}
-                className={`rounded-md p-2 text-left hover:bg-secondary ${service === s.id ? "ring-2 ring-primary" : ""}`}
-                onClick={() => setService(service === s.id ? "" : s.id)}
-              >
-                <div className="flex justify-between gap-2 mb-2">
-                  <strong>{s.code}</strong>
-                  <span>
-                    {p.assessed}/{p.total} · {p.percent}%
-                  </span>
-                </div>
-                <Progress value={p.percent} />
-              </button>
-            );
-          })}
-        </div>
-      </details>
+      <ScoringBar
+        progress={progress}
+        services={serviceProgress(services as any, controls as any, evaluations as any)}
+        service={service}
+        setService={setService}
+        live={live}
+        showScore={showScore}
+        remaining={progress.outstanding}
+        onNext={goToNextUnscored}
+      />
       <div className="assessment-filters">
         <label className="field grow">
           Search controls
@@ -398,6 +367,7 @@ export function AssessmentControls({
           controls={filtered}
           services={services as any}
           editable={editable}
+          focus={focus}
         />
       ) : layout === "table" && controls.length ? (
         <ControlGrid
@@ -406,6 +376,7 @@ export function AssessmentControls({
           controls={filtered}
           services={services as any}
           editable={editable}
+          focus={focus}
         />
       ) : control ? (
         <ControlSession

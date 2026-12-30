@@ -437,8 +437,18 @@ export function UserGuideContent() {
           controls, and <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>⌘</kbd>+<kbd>S</kbd> on a Mac) to save
           now; changes also save automatically. The <strong>Show</strong> filter lists outstanding
           controls, applicable controls missing evidence, critical controls, or controls with high
-          or critical findings, and selecting a service under Service completion shows only its
-          controls.
+          or critical findings.
+        </p>
+        <H3>The scoring bar</H3>
+        <p>
+          A bar stays at the top of the controls page while you scroll. It shows how many controls
+          are resolved, the current <strong>BATI score</strong> and how much your last answers moved
+          it, and a chip for each service with its progress (a tick when every control in it is
+          resolved). Select a chip to show only that service&apos;s controls, or{" "}
+          <strong>All</strong> to show everything. <strong>Next unscored</strong> in the bar works
+          in every layout: in the table it scrolls to the next open row and puts the cursor in it.
+          The score is recalculated by the scoring engine about two seconds after you stop changing
+          answers; &ldquo;updating&hellip;&rdquo; shows while it runs.
         </p>
         <H3>Understand the score terms</H3>
         <p>
@@ -483,11 +493,13 @@ export function UserGuideContent() {
               under User management (administrators can also be assessors).
             </>,
             <>
-              Open <strong>Assessments</strong> and choose <strong>New assessment</strong>. Give the
-              period, reference date, dates, scope, sector and priority.
+              Open <strong>Assessments</strong> and choose <strong>New assessment</strong>. The form
+              fills in what BATI already knows: the organisation&apos;s sector, and the scope, scope
+              check and team names of its last assessment (Periodic when it has a completed one).
+              Dates start today and run 30 days. Check them and change anything you need.
             </>,
             "Under Assessment governance, choose the assessment type (Initial, Periodic, Reassessment or Post-Remediation), the prior assessment and its score (the last completed one is suggested), name the assessment team and complete the scope check.",
-            'Pick the lead in the "Lead assessor" list next to Status, tick any additional assessors, set the status to In Progress and save. Your assessors are notified. (The Assessment team names further down only appear on the reports; they do not give anyone access.)',
+            'Choose Create and start scoring: the assessment is set to In Progress and the controls page opens. If nobody is chosen in the "Lead assessor" list, you become the lead when your role can score. To plan it for later, choose Save as draft (or pick Scheduled as the status) and start it when ready. Your assessors are notified. (The Assessment team names only appear on the reports; they do not give anyone access.)',
             "Your assessors score the controls on the platform, link evidence and enter operational inputs. The score updates as they go.",
             "When every applicable control is scored, edit the assessment and set it to Pending Review, then Completed.",
             "Collect the four sign-offs on the results page, then issue the formal reports.",

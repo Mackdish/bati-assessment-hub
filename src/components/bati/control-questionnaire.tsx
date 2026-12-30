@@ -22,12 +22,15 @@ export function ControlQuestionnaire({
   controls,
   services,
   editable,
+  focus,
 }: {
   data: WorkspaceData;
   assessment: Assessment;
   controls: Control[];
   services: { id: string; code: string; name: string }[];
   editable: boolean;
+  /** Show this control's question (Next unscored). */
+  focus?: { id: string; n: number } | null;
 }) {
   const evaluations = data.evaluations.filter((e) => e.assessment_id === assessment.id);
   const firstOpen = controls.findIndex(
@@ -37,6 +40,13 @@ export function ControlQuestionnaire({
   useEffect(() => {
     if (index >= controls.length) setIndex(Math.max(0, controls.length - 1));
   }, [controls.length, index]);
+  useEffect(() => {
+    if (!focus) return;
+    const at = controls.findIndex((c) => c.id === focus.id);
+    if (at >= 0) setIndex(at);
+    // Only when asked to move, not whenever the list changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus]);
   const control = controls[index];
   if (!control)
     return <p className="text-sm text-muted-foreground">No controls match the filters.</p>;

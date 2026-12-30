@@ -38,6 +38,7 @@ export function ControlGrid({
   controls,
   services,
   editable,
+  focus,
 }: {
   data: WorkspaceData;
   assessment: Assessment;
@@ -45,7 +46,22 @@ export function ControlGrid({
   controls: Control[];
   services: { id: string; code: string; name: string }[];
   editable: boolean;
+  /** Scroll to this control's row and put the cursor in it (Next unscored). */
+  focus?: { id: string; n: number } | null;
 }) {
+  useEffect(() => {
+    if (!focus) return;
+    // After the filters that hid the control have been cleared and the row has rendered.
+    const frame = requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>(`tr[data-control-id="${focus.id}"]`);
+      if (!row) return;
+      row.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      row
+        .querySelector<HTMLElement>('[data-col="applicability"], [data-col="score"]')
+        ?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focus]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [command, setCommand] = useState<BulkCommand | null>(null);
   const [evidenceFor, setEvidenceFor] = useState<Control | null>(null);
@@ -479,6 +495,7 @@ const GridRow = memo(function GridRow({
   return (
     <tr
       data-row={index}
+      data-control-id={control.id}
       className={`${error || linkError ? "control-grid-error" : ""} ${selected ? "control-grid-selected" : ""}`}
     >
       <td>
